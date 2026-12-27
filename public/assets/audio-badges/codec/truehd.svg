@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 32" height="32" width="156" role="img" aria-label="Dolby TrueHD">
+  <g fill="#FFFFFF">
+    <path d="M4 5h8.5C19.4 5 24 9.9 24 16s-4.6 11-11.5 11H4V5zm4.8 4.2v13.6h3.6c4.1 0 6.8-2.7 6.8-6.8s-2.7-6.8-6.8-6.8H8.8z"/>
+    <path d="M44 5h-8.5C28.6 5 24 9.9 24 16s4.6 11 11.5 11H44V5zm-4.8 4.2v13.6h-3.6c-4.1 0-6.8-2.7-6.8-6.8s2.7-6.8 6.8-6.8h3.6z"/>
+    <text x="53" y="21.5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="1.2">TRUEHD</text>
+  </g>
+</svg>

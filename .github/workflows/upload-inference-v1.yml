@@ -1,0 +1,66 @@
+name: "Upload Inference Engines (inference-v1)"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inference-v1-publication
+  cancel-in-progress: false
+
+jobs:
+  build-and-upload:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          architecture: x64
+
+      - name: Install Python dependencies
+        run: pip install onnx onnxconverter-common pyinstaller
+
+      - name: Build convert_fp16.exe
+        shell: pwsh
+        run: |
+          Write-Host "Building native FP16 converter..."
+          pyinstaller --onefile scripts/convert_fp16.py
+          if ($LASTEXITCODE -ne 0) { throw "Converter build failed" }
+          Move-Item -Path "dist/convert_fp16.exe" -Destination "l-mpv_convert_fp16.exe" -Force
+          Compress-Archive -Path "l-mpv_convert_fp16.exe" -DestinationPath "l-mpv_convert_fp16.zip" -Force
+          if ((Get-Item "l-mpv_convert_fp16.zip").Length -lt 100KB) { throw "Converter archive is empty or corrupted" }
+          Write-Host "Done! l-mpv_convert_fp16.zip created."
+
+      - name: Download and verify AnimeJaNai 3.10.0 bundle
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/package-dependencies.ps1 -Kind Inference
+
+      - name: Publish inference-v1 release on GitHub
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: inference-v1
+          name: "L-MPV Inference Engines v1"
+          body_path: inference-release-notes.md
+          files: |
+            l-mpv_convert_fp16.zip
+            aji-windows-x64.zip
+            component-trt-runtime.7z
+            component-trt-sm*.7z
+            component-trt-ptx.7z
+            dependency-sources.json
+            inference-release-notes.md
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

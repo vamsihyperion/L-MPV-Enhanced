@@ -1,0 +1,203 @@
+import React from "react";
+import type { MediaInfo, TrackInfo } from "../../contexts/PlayerStateContext";
+import { AudioChannelBadge, AudioCodecBadge } from "../common/AudioBadges";
+
+export interface AudioCornerBadgesProps {
+  visible: boolean;
+  isFullscreen: boolean;
+  mediaInfo: MediaInfo | null;
+  tracks: TrackInfo[];
+}
+
+interface ImaxBadgeInfo {
+  variant: "GT" | "DIGITAL";
+  label: "IMAX GT" | "IMAX Digital";
+  ratio: "1.43:1" | "1.90:1";
+}
+
+function detectImaxBadge(mediaInfo: MediaInfo | null): ImaxBadgeInfo | null {
+  if (!mediaInfo) return null;
+  const w =
+    (mediaInfo.source_width ?? 0) > 0
+      ? mediaInfo.source_width!
+      : mediaInfo.width;
+  const h =
+    (mediaInfo.source_height ?? 0) > 0
+      ? mediaInfo.source_height!
+      : mediaInfo.height;
+  if (!w || !h || w <= 0 || h <= 0) return null;
+
+  const path = (mediaInfo.path || "").toLowerCase();
+  const title = (mediaInfo.media_title || "").toLowerCase();
+  const isStream = /^https?:\/\//i.test(path);
+  const mentionsImax = /\bimax\b/.test(path) || /\bimax\b/.test(title);
+  if (isStream && !mentionsImax) return null;
+
+  const r = w / h;
+  if (r >= 1.42 && r <= 1.44) {
+    return { variant: "GT", label: "IMAX GT", ratio: "1.43:1" };
+  }
+  if (r >= 1.885 && r <= 1.915) {
+    return { variant: "DIGITAL", label: "IMAX Digital", ratio: "1.90:1" };
+  }
+  return null;
+}
+
+const ImaxBadgeSvg: React.FC<{ info: ImaxBadgeInfo }> = ({ info }) => (
+  <svg
+    viewBox="0 0 112 34"
+    height={26}
+    role="img"
+    aria-label={`${info.label} (${info.ratio})`}
+    style={{ display: "block", width: "auto" }}
+  >
+    <rect x="0" y="0" width="112" height="22" rx="3" fill="#0072CE" />
+    <text
+      x="56"
+      y="17"
+      textAnchor="middle"
+      fill="#FFFFFF"
+      fontFamily="'Arial Black', 'Helvetica Neue', Arial, sans-serif"
+      fontWeight="900"
+      fontSize="18"
+      letterSpacing="3.8"
+    >
+      IMAX
+    </text>
+    <text
+      x="111"
+      y="32"
+      textAnchor="end"
+      fill="#66B2FF"
+      fontFamily="'Inter', 'Segoe UI', Arial, sans-serif"
+      fontWeight="700"
+      fontSize="8.5"
+      letterSpacing={info.variant === "GT" ? "2.4" : "1.6"}
+    >
+      {info.variant} · {info.ratio}
+    </text>
+  </svg>
+);
+
+function detectVideoMetaBadges(mediaInfo: MediaInfo | null): Array<{ label: string; bg: string; fg: string; border: string }> {
+  if (!mediaInfo) return [];
+  const badges: Array<{ label: string; bg: string; fg: string; border: string }> = [];
+  const w = (mediaInfo.source_width ?? 0) > 0 ? mediaInfo.source_width! : mediaInfo.width;
+  const h = (mediaInfo.source_height ?? 0) > 0 ? mediaInfo.source_height! : mediaInfo.height;
+  if (w >= 7600 || h >= 4000) {
+    badges.push({ label: "8K", bg: "rgba(15, 23, 42, 0.86)", fg: "#F8FAFC", border: "rgba(148, 163, 184, 0.55)" });
+  } else if (w >= 3800 || h >= 2000) {
+    badges.push({ label: "4K", bg: "rgba(15, 23, 42, 0.86)", fg: "#F8FAFC", border: "rgba(148, 163, 184, 0.55)" });
+  }
+
+  const hdr = (mediaInfo.hdr_info || "").trim();
+  const hdrLower = hdr.toLowerCase();
+  const pathLower = (mediaInfo.path || "").toLowerCase();
+  const isDovi =
+    hdrLower.includes("dolby") ||
+    hdrLower.includes("dovi") ||
+    /(dolby[\s._-]*vision|\bdovi\b|\bdvhe\b|\bdvav\b|\bdav1\b)/.test(pathLower);
+  if (isDovi) {
+    badges.push({ label: "DOLBY VISION", bg: "rgba(56, 15, 74, 0.88)", fg: "#F5D0FE", border: "rgba(217, 70, 239, 0.65)" });
+  } else if (hdrLower.includes("hdr10+") || /\bhdr10\+|\bhdr10plus\b/.test(pathLower)) {
+    badges.push({ label: "HDR10+", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
+  } else if (
+    hdrLower.includes("hdr10") ||
+    hdrLower === "pq" ||
+    hdrLower === "smpte2084" ||
+    /\bhdr10\b/.test(pathLower)
+  ) {
+    badges.push({ label: "HDR10", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
+  } else if (hdrLower.includes("hlg") || /\bhlg\b/.test(pathLower)) {
+    badges.push({ label: "HLG", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
+  } else if (hdrLower.includes("hdr") || /\bhdr\b/.test(pathLower)) {
+    badges.push({ label: "HDR", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
+  }
+  return badges;
+}
+
+/**
+ * Top-right stacked audio codec, channel, IMAX, and video metadata (4K/HDR/DV)
+ * logos shown whenever the OSC is hovered/visible.
+ */
+export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
+  visible,
+  isFullscreen: _isFullscreen,
+  mediaInfo,
+  tracks,
+}) => {
+  const activeAudioTrack = tracks.find((t) => t.type === "audio" && t.selected);
+  const codec = mediaInfo?.audio_codec?.trim() || activeAudioTrack?.codec?.trim() || "";
+  const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
+  const hint = [
+    mediaInfo?.audio_codec_desc,
+    activeAudioTrack?.title,
+    mediaInfo?.media_title,
+    fileName,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const channels =
+    mediaInfo?.audio_channels?.trim() || activeAudioTrack?.channels?.trim() || "";
+  const imax = detectImaxBadge(mediaInfo);
+  const videoBadges = detectVideoMetaBadges(mediaInfo);
+
+  if (!codec && !channels && !imax && videoBadges.length === 0) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        position: "fixed",
+        top: 56,
+        right: 22,
+        zIndex: 40,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-end",
+        gap: 6,
+        pointerEvents: "none",
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translateY(0)" : "translateY(-6px)",
+        transition: "opacity 180ms ease, transform 180ms ease",
+        filter: "drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75))",
+      }}
+    >
+      {imax && <ImaxBadgeSvg info={imax} />}
+      {videoBadges.length > 0 && (
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+          {videoBadges.map((b) => (
+            <span
+              key={b.label}
+              style={{
+                fontSize: 9.5,
+                fontWeight: 800,
+                letterSpacing: "0.06em",
+                lineHeight: 1,
+                padding: "3px 6px",
+                borderRadius: 4,
+                background: b.bg,
+                color: b.fg,
+                border: `1px solid ${b.border}`,
+              }}
+            >
+              {b.label}
+            </span>
+          ))}
+        </div>
+      )}
+      {codec && (
+        <AudioCodecBadge
+          codec={codec}
+          hint={hint}
+          channels={channels}
+          height={20}
+          fallbackText={false}
+        />
+      )}
+      {channels && (
+        <AudioChannelBadge channels={channels} hint={hint} height={18} withText />
+      )}
+    </div>
+  );
+};

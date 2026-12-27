@@ -1,0 +1,49 @@
+name: "Upload Dependencies (deps-v1)"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deps-v1-publication
+  cancel-in-progress: false
+
+jobs:
+  upload-deps:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+      - name: Setup Python for native DLL version checks
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          architecture: x64
+
+      - name: Package latest FFmpeg, MediaInfo, and libmpv for AnimeJaNai 3.10.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/package-dependencies.ps1 -Kind Native
+
+      - name: Publish/Update deps-v1 release on GitHub
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: deps-v1
+          name: "L-MPV Build Dependencies v1"
+          body_path: deps-release-notes.md
+          files: |
+            mpv_libs.zip
+            dependency-sources.json
+            dependency-versions.json
+            deps-release-notes.md
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
