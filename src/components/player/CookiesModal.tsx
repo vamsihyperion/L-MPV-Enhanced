@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useTranslation } from "../../i18n/LanguageContext";
 
 export interface CookiesModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const { dict } = useTranslation();
   const [text, setText] = useState("");
   const [hasSaved, setHasSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -96,12 +98,12 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
         }}
       >
         <div style={{ fontSize: 14, fontWeight: 600, color: "#f8fafc" }}>
-          Paste YouTube / yt-dlp Cookies (Netscape cookies.txt)
+          {dict.enhanced.cookiesModalTitle}
         </div>
         <div style={{ fontSize: 12, color: "rgba(248,250,252,0.72)", lineHeight: 1.45 }}>
           {pendingUrl
-            ? "YouTube asked for sign-in / cookies for this stream. Export cookies.txt from your browser and paste it below to retry."
-            : "Stored locally in config/cookies.txt and passed to yt-dlp for authenticated playback."}
+            ? dict.enhanced.cookiesModalHintPending
+            : dict.enhanced.cookiesModalHintDefault}
         </div>
         <textarea
           ref={areaRef}
@@ -145,7 +147,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
                   cursor: "pointer",
                 }}
               >
-                Clear Saved Cookies
+                {dict.enhanced.cookiesModalClear}
               </button>
             )}
           </div>
@@ -164,7 +166,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
                 cursor: "pointer",
               }}
             >
-              Cancel
+              {dict.enhanced.cookiesModalCancel}
             </button>
             <button
               type="submit"
@@ -180,7 +182,7 @@ export const CookiesModal: React.FC<CookiesModalProps> = ({
                 cursor: text.trim() && !busy ? "pointer" : "not-allowed",
               }}
             >
-              {pendingUrl ? "Save & Retry Stream" : "Save Cookies"}
+              {pendingUrl ? dict.enhanced.cookiesModalSaveRetry : dict.enhanced.cookiesModalSave}
             </button>
           </div>
         </div>

@@ -792,7 +792,7 @@ export function SettingsPanel({ onClose, onShowUpdate }: SettingsPanelProps) {
         download_url: "",
         asset_name: "",
         published_at: "",
-        release_url: `https://github.com/Menely/L-MPV/releases/tag/v${appVersion}`,
+        release_url: `https://github.com/vamsihyperion/L-MPV-Enhanced/releases/tag/v${appVersion}`,
       };
       setFoundUpdate(fallbackInfo);
       onShowUpdate(fallbackInfo);

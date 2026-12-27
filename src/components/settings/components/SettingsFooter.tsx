@@ -71,10 +71,10 @@ export const SettingsFooter = React.memo(function SettingsFooter({
     <>
       <button
         type="button"
-        onClick={() => openUrl("https://github.com/vamsihyperion")}
+        onClick={() => openUrl("https://github.com/vamsihyperion/L-MPV-Enhanced")}
         className="settings-footer__icon-btn"
-        title={dict.settings.integration.githubTooltip}
-        aria-label={dict.settings.integration.githubTooltip}
+        title="L-MPV Enhanced on GitHub (based on Menely/L-MPV)"
+        aria-label="L-MPV Enhanced on GitHub"
       >
         <GithubIcon size={19} />
       </button>

@@ -1555,4 +1555,53 @@ export interface TranslationDict {
     toastRestart: string;
     toastMinimizeToWatch: string;
   };
+
+  /** L-MPV Enhanced additions (GPU, Video/FX, Streams, Cookies, Disc ISO). */
+  enhanced: {
+    activeGpu: string;
+    networkStreamHeader: string;
+    openStreamUrl: string;
+    openClipboardUrl: string;
+    openM3u8File: string;
+    cookiesMenuItem: string;
+    cookiesMenuInfo: string;
+    blurayIso: string;
+    dvdIso: string;
+    dvdIsoInfo: string;
+    streamModalTitle: string;
+    streamModalCancel: string;
+    cookiesModalTitle: string;
+    cookiesModalHintPending: string;
+    cookiesModalHintDefault: string;
+    cookiesModalClear: string;
+    cookiesModalCancel: string;
+    cookiesModalSaveRetry: string;
+    cookiesModalSave: string;
+    videoMenu: string;
+    videoFxMenu: string;
+    toolsMenu: string;
+    gpuAdapter: string;
+    decoderHwdec: string;
+    frameSyncMode: string;
+    hdrMenu: string;
+    colorMenu: string;
+    aspectOverride: string;
+    autoIccProfile: string;
+    streamQuality: string;
+    qualityEditions: string;
+    editions: string;
+    shadersHeader: string;
+    disableAllShaders: string;
+    importShaders: string;
+    anime4kPresets: string;
+    recommendedHeader: string;
+    filtersHeader: string;
+    toggleDeinterlace: string;
+    toggleDeband: string;
+    toggleInterpolation: string;
+    copyFilePath: string;
+    copyVideoMetadata: string;
+    checkForUpdates: string;
+    quitSavePosition: string;
+  };
 }

@@ -98,7 +98,7 @@ export const MediaInfoRenderingSection: React.FC<MediaInfoRenderingSectionProps>
         </div>
         {gpuName && (
           <div className="media-info__row">
-            <span className="media-info__label">Active GPU</span>
+            <span className="media-info__label">{dict.enhanced.activeGpu}</span>
             <span className="media-info__value" title={gpuName}>
               {gpuName}
             </span>

@@ -468,26 +468,26 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
               {
                 type: "item" as const,
                 icon: STATIC_ICONS.film,
-                label: "Blu-ray ISO...",
+                label: dict.enhanced.blurayIso,
                 action: () => handleOpenDiscIso("bluray"),
               },
               {
                 type: "item" as const,
                 icon: STATIC_ICONS.film,
-                label: "DVD ISO...",
-                info: "Opens the main movie title directly (dvd://longest).",
+                label: dict.enhanced.dvdIso,
+                info: dict.enhanced.dvdIsoInfo,
                 action: () => handleOpenDiscIso("dvd"),
               },
             ]
           : []),
         ...(handleOpenStreamUrl || handleOpenClipboardUrl || handleOpenM3u8File
           ? [
-              { type: "header" as const, label: "Network / Stream" },
+              { type: "header" as const, label: dict.enhanced.networkStreamHeader },
               ...(handleOpenStreamUrl
                 ? [
                     {
                       type: "item" as const,
-                      label: "Open Stream URL (M3U8)...",
+                      label: dict.enhanced.openStreamUrl,
                       action: handleOpenStreamUrl,
                     },
                   ]
@@ -496,7 +496,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                 ? [
                     {
                       type: "item" as const,
-                      label: "Open URL from Clipboard",
+                      label: dict.enhanced.openClipboardUrl,
                       action: handleOpenClipboardUrl,
                     },
                   ]
@@ -505,15 +505,15 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                 ? [
                     {
                       type: "item" as const,
-                      label: "Open M3U8 File...",
+                      label: dict.enhanced.openM3u8File,
                       action: handleOpenM3u8File,
                     },
                   ]
                 : []),
               {
                 type: "item" as const,
-                label: "YouTube / yt-dlp Cookies...",
-                info: "Paste Netscape cookies.txt for sign-in / bot-checked YouTube streams.",
+                label: dict.enhanced.cookiesMenuItem,
+                info: dict.enhanced.cookiesMenuInfo,
                 action: () => {
                   window.dispatchEvent(new CustomEvent("l-mpv-open-cookies-modal"));
                   handleClose();
@@ -1225,7 +1225,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
             id: "video_menu",
             type: "submenu",
             icon: STATIC_ICONS.aspectRatio,
-            label: "Video",
+            label: dict.enhanced.videoMenu,
             info: "GPU adapter, hardware decoder, frame sync, HDR, color, aspect, and ICC settings.",
             submenuClassName: "context-menu__submenu--has-nested",
             children: [
@@ -1234,7 +1234,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     {
                       id: "video_gpu_adapter",
                       type: "submenu" as const,
-                      label: "GPU Adapter",
+                      label: dict.enhanced.gpuAdapter,
                       info: "Switch between Integrated GPU (power saving) and Dedicated GPU (4K HDR / Liquid Glass).",
                       children: [
                         { type: "header" as const, label: "GPU Selection" },
@@ -1303,7 +1303,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     {
                       id: "video_decoder",
                       type: "submenu" as const,
-                      label: "Decoder (HWDec)",
+                      label: dict.enhanced.decoderHwdec,
                       info: "Select hardware or software video decoder backend.",
                       children: [
                         { type: "header" as const, label: "Hardware Decoding" },
@@ -1333,7 +1333,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     {
                       id: "video_frame_sync",
                       type: "submenu" as const,
-                      label: "Frame Sync Mode",
+                      label: dict.enhanced.frameSyncMode,
                       info: "Controls how video frame timing aligns with audio and display refresh rate.",
                       children: [
                         { type: "header" as const, label: "Synchronization" },
@@ -1360,7 +1360,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     {
                       id: "video_hdr",
                       type: "submenu" as const,
-                      label: "HDR",
+                      label: dict.enhanced.hdrMenu,
                       info: "Tone mapping, dynamic HDR peak detection, passthrough, TRC, and gamut settings.",
                       children: [
                         { type: "header" as const, label: "HDR Toggles" },
@@ -1434,7 +1434,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     {
                       id: "video_color",
                       type: "submenu" as const,
-                      label: "Color",
+                      label: dict.enhanced.colorMenu,
                       info: "Adjust brightness, contrast, saturation, gamma, and hue.",
                       children: [
                         { type: "header" as const, label: "Color Controls" },
@@ -1504,7 +1504,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     {
                       id: "video_aspect_override",
                       type: "submenu" as const,
-                      label: "Aspect Override",
+                      label: dict.enhanced.aspectOverride,
                       info: "Force a specific display aspect ratio (16:9, 2.39:1, IMAX 1.43:1, etc.).",
                       children: [
                         { type: "header" as const, label: "Aspect Ratio" },
@@ -1528,7 +1528,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     },
                     {
                       type: "item" as const,
-                      label: "Auto ICC Profile",
+                      label: dict.enhanced.autoIccProfile,
                       info: "Automatically loads your monitor's Windows ICC color profile for accurate color reproduction.",
                       active: videoState?.icc_profile_auto === "yes",
                       indicator: "check" as const,
@@ -1544,7 +1544,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                           {
                             id: "video_stream_quality",
                             type: "submenu" as const,
-                            label: "Stream Quality",
+                            label: dict.enhanced.streamQuality,
                             info: "Sets real-time max resolution for YouTube / yt-dlp streams and reloads at current timestamp.",
                             children: [
                               { type: "header" as const, label: "YouTube / Stream Resolution" },
@@ -1583,7 +1583,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                             {
                               id: "video_editions",
                               type: "submenu" as const,
-                              label: looksLikeRes ? "Quality / Editions" : "Editions",
+                              label: looksLikeRes ? dict.enhanced.qualityEditions : dict.enhanced.editions,
                               info: looksLikeRes
                                 ? "Live stream resolutions / formats reported by yt-dlp for this video."
                                 : "Switch between embedded MKV editions (e.g. Theatrical vs Director's Cut).",
@@ -1667,14 +1667,14 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
             id: "video_fx_menu",
             type: "submenu",
             icon: STATIC_ICONS.film,
-            label: "Video FX",
+            label: dict.enhanced.videoFxMenu,
             info: "GLSL shader chains (Anime4K, FSRCNNX, ArtCNN, CuNNy), deinterlace, deband, and interpolation.",
             submenuClassName: "context-menu__submenu--has-nested",
             children: [
-              { type: "header" as const, label: "Shaders" },
+              { type: "header" as const, label: dict.enhanced.shadersHeader },
               {
                 type: "item" as const,
-                label: "Disable All Shaders",
+                label: dict.enhanced.disableAllShaders,
                 info: "Clears all user GLSL shaders (preserves Liquid Glass shader if enabled).",
                 active: !activeShader,
                 indicator: "check" as const,
@@ -1686,7 +1686,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                       type: "item" as const,
                       icon: STATIC_ICONS.openFileSub,
                       iconMotion: "morph" as const,
-                      label: "Import Shaders...",
+                      label: dict.enhanced.importShaders,
                       info: "Copies .glsl / .hook shader files into config/shaders/Custom.",
                       action: handleImportShaders,
                     },
@@ -1697,7 +1697,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     {
                       id: "video_fx_anime4k_chains",
                       type: "submenu" as const,
-                      label: "Anime4K Presets",
+                      label: dict.enhanced.anime4kPresets,
                       info: "Official multi-shader Anime4K Mode A/B/C pipelines (HQ & Fast).",
                       children: ANIME4K_CHAINS.map((preset) => ({
                         type: "item" as const,
@@ -1709,15 +1709,15 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                   ]
                 : []),
               ...(quickItems.length > 0
-                ? [{ type: "header" as const, label: "Recommended" }, ...quickItems]
+                ? [{ type: "header" as const, label: dict.enhanced.recommendedHeader }, ...quickItems]
                 : []),
               ...categorySubmenus,
               ...(handleSetVideoProperty
                 ? [
-                    { type: "header" as const, label: "Filters" },
+                    { type: "header" as const, label: dict.enhanced.filtersHeader },
                     {
                       type: "item" as const,
-                      label: "Toggle Deinterlace",
+                      label: dict.enhanced.toggleDeinterlace,
                       info: "Removes combing artifacts on interlaced TV/DVD video (1080i / 480i).",
                       active: videoState?.deinterlace === "yes",
                       indicator: "check" as const,
@@ -1730,7 +1730,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     },
                     {
                       type: "item" as const,
-                      label: "Toggle Deband",
+                      label: dict.enhanced.toggleDeband,
                       info: "Smooths color banding in dark skies and gradients.",
                       active: videoState?.deband === "yes",
                       indicator: "check" as const,
@@ -1743,7 +1743,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     },
                     {
                       type: "item" as const,
-                      label: "Toggle Interpolation",
+                      label: dict.enhanced.toggleInterpolation,
                       info: "Smooths frame cadence against monitor refresh rate (adds GPU load).",
                       active: videoState?.interpolation === "yes",
                       indicator: "check" as const,
@@ -1764,14 +1764,14 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
             id: "tools_menu",
             type: "submenu",
             icon: STATIC_ICONS.presets,
-            label: "Tools",
+            label: dict.enhanced.toolsMenu,
             info: "Quick utilities: copy file path, copy metadata, update check, and save-position quit.",
             children: [
               ...(handleCopyFilePath
                 ? [
                     {
                       type: "item" as const,
-                      label: "Copy File Path",
+                      label: dict.enhanced.copyFilePath,
                       info: "Copies the current media file path or URL to clipboard.",
                       action: handleCopyFilePath,
                     },
@@ -1781,7 +1781,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                 ? [
                     {
                       type: "item" as const,
-                      label: "Copy Video Metadata",
+                      label: dict.enhanced.copyVideoMetadata,
                       info: "Copies a concise summary of resolution, codec, FPS, and audio to clipboard.",
                       action: handleCopyVideoMetadata,
                     },
@@ -1791,7 +1791,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                 ? [
                     {
                       type: "item" as const,
-                      label: "Check for Updates",
+                      label: dict.enhanced.checkForUpdates,
                       info: "Checks GitHub for a newer L-MPV release.",
                       action: handleCheckForUpdates,
                     },
@@ -1802,7 +1802,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     { type: "divider" as const },
                     {
                       type: "item" as const,
-                      label: "Quit (Save Position)",
+                      label: dict.enhanced.quitSavePosition,
                       shortcut: "Q",
                       info: "Saves current playback timestamp and exits L-MPV.",
                       action: handleQuitApp,

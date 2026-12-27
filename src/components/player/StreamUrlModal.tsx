@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "../../i18n/LanguageContext";
 
 export interface StreamUrlModalProps {
   open: boolean;
@@ -15,6 +16,7 @@ export const StreamUrlModal: React.FC<StreamUrlModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { dict } = useTranslation();
   const [url, setUrl] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -74,7 +76,7 @@ export const StreamUrlModal: React.FC<StreamUrlModalProps> = ({
             letterSpacing: "-0.01em",
           }}
         >
-          Open Stream URL (M3U8 / HTTP / RTSP)
+          {dict.enhanced.streamModalTitle}
         </div>
         <input
           ref={inputRef}
@@ -111,7 +113,7 @@ export const StreamUrlModal: React.FC<StreamUrlModalProps> = ({
               cursor: "pointer",
             }}
           >
-            Cancel
+            {dict.enhanced.streamModalCancel}
           </button>
           <button
             type="submit"

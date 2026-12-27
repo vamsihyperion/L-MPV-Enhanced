@@ -184,20 +184,26 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
     ? selectedRelease.release_url
     : `https://github.com/vamsihyperion/L-MPV-Enhanced/releases/tag/v${targetVersion}`;
 
-  // Show live GitHub release notes once published under vamsihyperion/L-MPV-Enhanced;
-  // fall back to this clean local placeholder on the first build.
+  const acknowledgementNote =
+    "\n\n---\n\n**Acknowledgements:** Based on [L-MPV](https://github.com/Menely/L-MPV/) by Menely.";
+
   const displayReleaseNotes = hasEnhancedReleaseNotes
-    ? selectedRelease.release_notes
+    ? `${selectedRelease.release_notes}${
+        selectedRelease.release_notes.toLowerCase().includes("menely/l-mpv")
+          ? ""
+          : acknowledgementNote
+      }`
     : `### L-MPV Enhanced v${currentVersion}
 
-> **Release notes placeholder.** Live changelog & auto-updates will load automatically once releases are published to \`github.com/vamsihyperion/L-MPV-Enhanced\`.
+> Initial release of **L-MPV Enhanced**. Future updates and rollback versions are fetched automatically from \`github.com/vamsihyperion/L-MPV-Enhanced\`.
 
-#### Highlights in this first build
-- **Spatial & Codec Badges** — Dolby Atmos, TrueHD, DTS:X, Auro-3D, 4K, HDR10/HDR10+, Dolby Vision, and IMAX aspect badges.
-- **GPU Adapter & Smart Auto** — DXGI iGPU / dGPU switching, matched HWDec presets, and \`Active GPU\` telemetry.
-- **Video & Video FX Menus** — Separate \`Video\` (GPU, Decoder, Frame Sync, HDR, Color, Aspect, ICC) and \`Video FX\` (Anime4K chains, shaders, filters) submenus with inline \`i\` tooltips.
-- **Network Streams & Disc ISO** — M3U8/DASH streaming, ClearKey fallback retry, Blu-ray / DVD ISO opening, and remux-tuned cache telemetry.
-`;
+#### Highlights
+- **Spatial & Codec Badges** — Dolby Atmos, TrueHD, DTS:X, Auro-3D, 4K/8K, HDR10/HDR10+, HLG, Dolby Vision, and tightened IMAX GT (1.43:1) / IMAX Digital (1.90:1) badges.
+- **GPU Adapter & Smart Auto** — DXGI iGPU / dGPU switching, matched HWDec presets, and accurate \`Active GPU\` + VRAM telemetry.
+- **Video & Video FX Menus** — Separate \`Video\` (GPU, Decoder, Frame Sync, HDR, Color, Aspect Override, Auto ICC, Stream Quality) and \`Video FX\` (Anime4K chains, shaders, filters) submenus with inline \`i\` tooltips.
+- **Track Language Prefixes** — Crisp \`[LANG]\` tags on audio and subtitle tracks.
+- **Network Streams & Cookies Modal** — M3U8/DASH/YouTube streaming with \`js-runtimes=node\` and local \`config/cookies.txt\` prompt.
+${acknowledgementNote}`;
 
   const handleInstall = async () => {
     if (updater) {
