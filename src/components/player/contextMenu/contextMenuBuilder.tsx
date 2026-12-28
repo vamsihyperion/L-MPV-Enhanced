@@ -224,6 +224,8 @@ export interface ContextMenuBuilderParams {
     ytdl_format?: string;
     is_stream?: boolean;
     vo?: string;
+    display_hdr_supported?: boolean;
+    display_hdr_enabled?: boolean;
   } | null;
   handleSetDvSafeMode?: (enabled: boolean) => void;
   handleSetHwdec?: (mode: string, label: string) => void;
@@ -412,7 +414,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
     handleSetDvSafeMode,
     handleCopyFilePath,
     handleCopyVideoMetadata,
-    handleCheckForUpdates,
+    handleCheckForUpdates: _handleCheckForUpdates,
     handleQuitApp,
     handleSelectSub,
     handleDisableSubs,
@@ -1364,15 +1366,46 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                       id: "video_hdr",
                       type: "submenu" as const,
                       label: dict.enhanced.hdrMenu,
-                      info: "Tone mapping, dynamic HDR peak detection, passthrough, TRC, and gamut settings.",
+                      info: "Controls how HDR and Dolby Vision videos display on your screen so colors never look washed out or too dark.",
                       children: [
-                        { type: "header" as const, label: "HDR Toggles" },
+                        {
+                          type: "header" as const,
+                          label: videoState?.display_hdr_enabled
+                            ? "Detected: HDR Display (ON)"
+                            : videoState?.display_hdr_supported
+                            ? "Detected: HDR Monitor (Windows HDR Off)"
+                            : "Detected: Standard SDR Display",
+                        },
+                        {
+                          type: "item" as const,
+                          label: "Auto-Match Display (Recommended)",
+                          info: videoState?.display_hdr_enabled
+                            ? "Your screen is in HDR mode — sends real HDR directly to preserve bright highlights and accurate colors."
+                            : "Your screen is in SDR mode — converts HDR movies cleanly to normal brightness so colors look rich, not washed out.",
+                          active:
+                            videoState?.display_hdr_enabled
+                              ? videoState?.target_colorspace_hint === "yes"
+                              : videoState?.target_colorspace_hint === "no" &&
+                                videoState?.tone_mapping === "bt.2390",
+                          indicator: "check" as const,
+                          action: () => {
+                            if (videoState?.display_hdr_enabled) {
+                              handleSetHdrOption("target-colorspace-hint", "yes", "HDR Mode: Native HDR");
+                              handleSetHdrOption("tone-mapping", "auto", "Highlight Mapping: Smart Auto");
+                            } else {
+                              handleSetHdrOption("target-colorspace-hint", "no", "HDR Mode: SDR Conversion");
+                              handleSetHdrOption("tone-mapping", "bt.2390", "Highlight Mapping: Balanced (BT.2390)");
+                            }
+                            handleSetHdrOption("hdr-compute-peak", "yes", "Adaptive Brightness");
+                            handleSetHdrOption("gamut-mapping-mode", "perceptual", "Color Preservation: Natural");
+                          },
+                        },
                         ...(handleSetDvSafeMode
                           ? [
                               {
                                 type: "item" as const,
-                                label: dict.enhanced.dvSafeMode,
-                                info: dict.enhanced.dvSafeModeInfo,
+                                label: "Dolby Vision Fix (Use HDR10 Layer)",
+                                info: "Turn this ON only if a Dolby Vision video looks washed out, purple/green, or too dark. Plays its standard HDR10 color layer instead.",
                                 active: videoState?.vo === "gpu",
                                 indicator: "check" as const,
                                 action: () => handleSetDvSafeMode(videoState?.vo !== "gpu"),
@@ -1381,64 +1414,98 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                           : []),
                         {
                           type: "item" as const,
-                          label: "Dynamic HDR (compute-peak)",
-                          info: "Dynamically measures peak luminance per frame for more accurate tone mapping.",
+                          label: "Adaptive Brightness (Per Scene)",
+                          info: "Checks how bright each scene is so dark scenes stay detailed and bright scenes do not look blown out. Recommended ON.",
                           active: videoState?.hdr_compute_peak === "yes",
                           indicator: "check" as const,
                           action: () =>
                             handleSetHdrOption(
                               "hdr-compute-peak",
                               videoState?.hdr_compute_peak === "yes" ? "no" : "yes",
-                              "Dynamic HDR"
+                              "Adaptive Brightness"
                             ),
                         },
                         {
                           type: "item" as const,
-                          label: "HDR Passthrough",
-                          info: "Sends display colorspace metadata hint so Windows HDR monitors trigger HDR mode.",
+                          label: "Send HDR Directly to Monitor",
+                          info: "Turn ON only if your monitor supports HDR and HDR is enabled in Windows Display Settings. Turn OFF on regular SDR screens.",
                           active: videoState?.target_colorspace_hint === "yes",
                           indicator: "check" as const,
                           action: () =>
                             handleSetHdrOption(
                               "target-colorspace-hint",
                               videoState?.target_colorspace_hint === "yes" ? "no" : "yes",
-                              "HDR Passthrough"
+                              "Send HDR Directly"
                             ),
                         },
-                        { type: "header" as const, label: "Tone Mapping" },
-                        ...["auto", "bt.2390", "spline", "hable", "reinhard", "clip"].map((tm) => ({
+                        { type: "header" as const, label: "How Bright Highlights Are Converted" },
+                        ...(
+                          [
+                            ["auto", "Smart Auto", "Lets the player pick the best HDR-to-screen conversion automatically."],
+                            ["bt.2390", "Balanced (Best for SDR)", "Official broadcast look — keeps shadows natural and bright highlights clear without washing out."],
+                            ["spline", "Smooth Highlights", "Gentle transition on very bright areas like skies, sunlight, and explosions."],
+                            ["hable", "Cinematic (Soft Contrast)", "Film-like softer look with slightly darker midtones."],
+                            ["reinhard", "Brighter Midtones", "Lifts dim scenes so they look brighter, though very bright spots may look flatter."],
+                            ["clip", "No Softening (Raw Clip)", "Cuts off brightness above your screen limit — sharpest contrast, but bright details may turn pure white."],
+                          ] as const
+                        ).map(([tm, title, desc]) => ({
                           type: "item" as const,
-                          label: `Tone Map: ${tm.toUpperCase()}`,
-                          info: `Algorithm compressing HDR highlights to display brightness (tone-mapping=${tm}).`,
+                          label: title,
+                          info: desc,
                           active: (videoState?.tone_mapping || "auto") === tm,
                           indicator: "dot" as const,
-                          action: () => handleSetHdrOption("tone-mapping", tm, `Tone Mapping: ${tm}`),
+                          action: () => handleSetHdrOption("tone-mapping", tm, title),
                         })),
-                        { type: "header" as const, label: "Display TRC" },
-                        ...["auto", "srgb", "bt.1886", "pq", "hlg"].map((trc) => ({
+                        { type: "header" as const, label: "Screen Brightness Curve" },
+                        ...(
+                          [
+                            ["auto", "Auto (Recommended)", "Matches your display automatically."],
+                            ["srgb", "Standard PC Monitor", "Use for most desktop monitors and laptops."],
+                            ["bt.1886", "Dark-Room TV", "Slightly deeper blacks designed for dim rooms and TVs."],
+                            ["pq", "HDR10 Output", "Force HDR10 brightness curve (only for HDR screens)."],
+                            ["hlg", "Broadcast HDR (HLG)", "Used by live HDR TV broadcasts and some cameras."],
+                          ] as const
+                        ).map(([trc, title, desc]) => ({
                           type: "item" as const,
-                          label: `TRC: ${trc.toUpperCase()}`,
-                          info: `Target gamma/EOTF curve for your monitor (target-trc=${trc}).`,
+                          label: title,
+                          info: desc,
                           active: (videoState?.target_trc || "auto") === trc,
                           indicator: "dot" as const,
-                          action: () => handleSetHdrOption("target-trc", trc, `Display TRC: ${trc}`),
+                          action: () => handleSetHdrOption("target-trc", trc, title),
                         })),
-                        { type: "header" as const, label: "Reference White & Gamut" },
-                        ...["auto", "100", "203", "400", "1000"].map((pk) => ({
+                        { type: "header" as const, label: "Screen Brightness Limit" },
+                        ...(
+                          [
+                            ["auto", "Auto", "Detects brightness limit automatically."],
+                            ["100", "Standard SDR (100 nits)", "Classic dark-room TV brightness."],
+                            ["203", "Bright SDR / Office (203 nits)", "Best default for most modern laptops and bright rooms."],
+                            ["400", "Entry HDR (400 nits)", "Matches DisplayHDR 400 monitors."],
+                            ["1000", "High-End HDR / OLED (1000 nits)", "Matches bright Mini-LED or OLED HDR displays."],
+                          ] as const
+                        ).map(([pk, title, desc]) => ({
                           type: "item" as const,
-                          label: pk === "auto" ? "Peak: Auto" : `Peak: ${pk} nits`,
-                          info: `HDR reference white luminance in nits (target-peak=${pk}).`,
+                          label: title,
+                          info: desc,
                           active: (videoState?.target_peak || "auto") === pk,
                           indicator: "dot" as const,
-                          action: () => handleSetHdrOption("target-peak", pk, `Peak: ${pk}`),
+                          action: () => handleSetHdrOption("target-peak", pk, title),
                         })),
-                        ...["perceptual", "relative", "saturation", "clip", "desaturate"].map((gm) => ({
+                        { type: "header" as const, label: "Color Preservation Style" },
+                        ...(
+                          [
+                            ["perceptual", "Natural Colors (Recommended)", "Gently scales very vivid HDR colors so skin tones and details look accurate."],
+                            ["relative", "True-to-Source", "Keeps exact color accuracy and only trims colors your screen cannot show."],
+                            ["saturation", "Punchy / Vivid", "Keeps stronger color saturation at the cost of slight hue shifts."],
+                            ["desaturate", "Soft / Avoid Clipping", "Lowers vividness slightly so bright colors never lose texture."],
+                            ["clip", "Unchanged (Raw)", "Passes colors as-is; ultra-bright reds/greens may look blocky."],
+                          ] as const
+                        ).map(([gm, title, desc]) => ({
                           type: "item" as const,
-                          label: `Gamut: ${gm.charAt(0).toUpperCase() + gm.slice(1)}`,
-                          info: `Wide-gamut BT.2020 color mapping (gamut-mapping-mode=${gm}).`,
+                          label: title,
+                          info: desc,
                           active: (videoState?.gamut_mapping_mode || "perceptual") === gm,
                           indicator: "dot" as const,
-                          action: () => handleSetHdrOption("gamut-mapping-mode", gm, `Gamut: ${gm}`),
+                          action: () => handleSetHdrOption("gamut-mapping-mode", gm, title),
                         })),
                       ],
                     },
@@ -1774,13 +1841,13 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
             ],
           });
         }
-        if (entry.id === "settings" && (handleCopyFilePath || handleCopyVideoMetadata || handleCheckForUpdates || handleQuitApp)) {
+        if (entry.id === "settings" && (handleCopyFilePath || handleCopyVideoMetadata || handleQuitApp)) {
           rawItems.push({
             id: "tools_menu",
             type: "submenu",
             icon: STATIC_ICONS.presets,
             label: dict.enhanced.toolsMenu,
-            info: "Quick utilities: copy file path, copy metadata, update check, and save-position quit.",
+            info: "Quick utilities: copy file path, copy metadata, and save-position quit.",
             children: [
               ...(handleCopyFilePath
                 ? [
@@ -1799,16 +1866,6 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                       label: dict.enhanced.copyVideoMetadata,
                       info: "Copies a concise summary of resolution, codec, FPS, and audio to clipboard.",
                       action: handleCopyVideoMetadata,
-                    },
-                  ]
-                : []),
-              ...(handleCheckForUpdates
-                ? [
-                    {
-                      type: "item" as const,
-                      label: dict.enhanced.checkForUpdates,
-                      info: "Checks GitHub for a newer L-MPV release.",
-                      action: handleCheckForUpdates,
                     },
                   ]
                 : []),

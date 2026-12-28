@@ -86,6 +86,8 @@ pub struct UpdateInfo {
     pub asset_name: String,
     pub published_at: String,
     pub release_url: String,
+    #[serde(default)]
+    pub is_critical: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -105,10 +107,28 @@ struct GitHubAsset {
 #[derive(Deserialize, Debug, Clone)]
 struct GitHubRelease {
     tag_name: String,
+    #[serde(default)]
+    name: Option<String>,
     html_url: Option<String>,
     body: Option<String>,
     published_at: Option<String>,
     assets: Vec<GitHubAsset>,
+}
+
+/// Detects whether a GitHub release is marked as critical / mandatory.
+fn is_critical_release(title: Option<&str>, body: &str) -> bool {
+    let haystack = format!("{} {}", title.unwrap_or_default(), body).to_lowercase();
+    [
+        "[critical]",
+        "[mandatory]",
+        "critical:",
+        "critical update",
+        "mandatory update",
+        "security patch",
+        "urgent security",
+    ]
+    .iter()
+    .any(|marker| haystack.contains(marker))
 }
 
 /// Release integrity manifest published alongside the binaries.
@@ -311,8 +331,10 @@ fn release_to_update_info(release: GitHubRelease, current_version: &str) -> Upda
     } else {
         String::new()
     };
+    let release_notes = release.body.unwrap_or_default();
+    let is_critical = is_critical_release(release.name.as_deref(), &release_notes);
     let asset_name = if !portable_assets.is_empty() {
-        format!("Файлов для обновления: {}", portable_assets.len())
+        format!("Update files: {}", portable_assets.len())
     } else {
         String::new()
     };
@@ -324,11 +346,12 @@ fn release_to_update_info(release: GitHubRelease, current_version: &str) -> Upda
         current_version: current_version.to_string(),
         latest_version,
         has_update,
-        release_notes: release.body.unwrap_or_default(),
+        release_notes,
         download_url,
         asset_name,
         published_at: release.published_at.unwrap_or_default(),
         release_url,
+        is_critical,
     }
 }
 
@@ -529,39 +552,45 @@ pub async fn get_available_releases() -> Result<Vec<UpdateInfo>, String> {
 
 #[tauri::command]
 pub async fn check_launch_and_update() -> Result<Option<UpdateInfo>, String> {
-    let mut should_check = false;
+    let mut is_postponed = false;
 
     if get_app_dir().is_ok() {
         let current_version = env!("CARGO_PKG_VERSION");
-        let settings = crate::commands::AppSettings::update_portable(
-            |settings| {
-                if settings.last_version != current_version {
-                    settings.last_version = current_version.to_string();
-                    settings.launch_count = 0;
+        let settings = crate::commands::AppSettings::update_portable(|settings| {
+            if settings.last_version != current_version {
+                settings.last_version = current_version.to_string();
+                settings.launch_count = 0;
+                settings.postponed_until_launch = 0;
+            }
+
+            settings.launch_count = settings.launch_count.saturating_add(1);
+            if settings.postponed_until_launch > 0 {
+                if settings.launch_count >= settings.postponed_until_launch {
                     settings.postponed_until_launch = 0;
+                } else {
+                    is_postponed = true;
                 }
-
-                settings.launch_count = settings.launch_count.saturating_add(1);
-                if settings.postponed_until_launch > 0 {
-                    if settings.launch_count >= settings.postponed_until_launch {
-                        settings.postponed_until_launch = 0;
-                        should_check = true;
-                    }
-                } else if settings.launch_count.is_multiple_of(2) {
-                    should_check = true;
-                }
-            },
-        )?;
-        println!("L-MPV запуск №{}", settings.launch_count);
-    }
-
-    if !should_check {
-        return Ok(None);
+            }
+        })?;
+        println!("L-MPV launch #{}", settings.launch_count);
     }
 
     match fetch_latest_release_internal().await {
         Ok(info) if info.has_update => {
-            println!("Обнаружено обновление: {}", info.latest_version);
+            if info.is_critical {
+                println!(
+                    "Critical mandatory update detected: {}",
+                    info.latest_version
+                );
+                let _ = crate::commands::AppSettings::update_portable(|s| {
+                    s.postponed_until_launch = 0;
+                });
+                return Ok(Some(info));
+            }
+            if is_postponed {
+                return Ok(None);
+            }
+            println!("Update available: {}", info.latest_version);
             Ok(Some(info))
         }
         Ok(_) => Ok(None),

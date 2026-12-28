@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.0.2-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.0.2"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.0.3-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.0.3"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-4f46e5?style=for-the-badge&labelColor=21262d" alt="License GPLv3"></a>

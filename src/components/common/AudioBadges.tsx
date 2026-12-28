@@ -52,8 +52,8 @@ export const AudioCodecBadge: React.FC<AudioCodecBadgeProps> = ({
         height: `${height}px`,
         width: "auto",
         objectFit: "contain",
-        display: "inline-block",
-        verticalAlign: "middle",
+        display: "block",
+        flexShrink: 0,
         ...invertStyle,
       }}
       loading="lazy"
@@ -99,8 +99,9 @@ export const AudioChannelBadge: React.FC<AudioChannelBadgeProps> = ({
       style={{
         display: "inline-flex",
         alignItems: "center",
+        lineHeight: 0,
         gap: "2px",
-        verticalAlign: "middle",
+        flexShrink: 0,
       }}
     >
       <img

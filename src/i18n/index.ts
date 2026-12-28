@@ -46,27 +46,12 @@ export function saveLocale(locale: Locale): void {
 let cachedSystemLocale: Locale | null = null;
 
 /**
- * Auto-detects the preferred system locale.
- * Returns "ru" if Russian is among system/browser languages,
- * and falls back to English ("en") for all other locales.
+ * Default installation locale. Always defaults to English ("en") unless the
+ * user explicitly selects another language in Settings (persisted to both
+ * localStorage and config/settings.json).
  */
 export function detectSystemLocale(): Locale {
   if (cachedSystemLocale) return cachedSystemLocale;
-  try {
-    const lang = navigator.language?.toLowerCase() ?? "";
-    if (lang.startsWith("ru")) {
-      cachedSystemLocale = "ru";
-      return "ru";
-    }
-    if (Array.isArray(navigator.languages)) {
-      if (navigator.languages.some((l) => l.toLowerCase().startsWith("ru"))) {
-        cachedSystemLocale = "ru";
-        return "ru";
-      }
-    }
-  } catch {
-    // navigator unavailable
-  }
   cachedSystemLocale = "en";
   return "en";
 }

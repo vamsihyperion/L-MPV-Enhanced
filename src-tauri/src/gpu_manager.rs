@@ -60,6 +60,160 @@ pub struct VideoMenuState {
     pub ytdl_format: String,
     pub is_stream: bool,
     pub vo: String,
+    pub display_hdr_supported: bool,
+    pub display_hdr_enabled: bool,
+}
+
+/// Detects Windows display HDR capability and whether HDR is currently enabled
+/// in Windows Display Settings using `DisplayConfigGetDeviceInfo`
+/// (`DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO`).
+/// Returns `(hdr_supported, hdr_enabled)`.
+pub fn detect_windows_hdr_panel() -> (bool, bool) {
+    #[cfg(windows)]
+    {
+        #[repr(C)]
+        #[derive(Clone, Copy, Default)]
+        struct Luid {
+            low_part: u32,
+            high_part: i32,
+        }
+        #[repr(C)]
+        #[derive(Clone, Copy, Default)]
+        struct DisplayConfigPathSourceInfo {
+            adapter_id: Luid,
+            id: u32,
+            mode_info_idx: u32,
+            status_flags: u32,
+        }
+        #[repr(C)]
+        #[derive(Clone, Copy, Default)]
+        struct DisplayConfigRational {
+            numerator: u32,
+            denominator: u32,
+        }
+        #[repr(C)]
+        #[derive(Clone, Copy, Default)]
+        struct DisplayConfigPathTargetInfo {
+            adapter_id: Luid,
+            id: u32,
+            mode_info_idx: u32,
+            output_technology: u32,
+            rotation: u32,
+            scaling: u32,
+            refresh_rate: DisplayConfigRational,
+            scan_line_ordering: u32,
+            target_available: i32,
+            status_flags: u32,
+        }
+        #[repr(C)]
+        #[derive(Clone, Copy, Default)]
+        struct DisplayConfigPathInfo {
+            source_info: DisplayConfigPathSourceInfo,
+            target_info: DisplayConfigPathTargetInfo,
+            flags: u32,
+        }
+        #[repr(C)]
+        #[derive(Clone, Copy)]
+        struct DisplayConfigModeInfo {
+            _raw: [u8; 64],
+        }
+        impl Default for DisplayConfigModeInfo {
+            fn default() -> Self {
+                Self { _raw: [0u8; 64] }
+            }
+        }
+        #[repr(C)]
+        #[derive(Clone, Copy, Default)]
+        struct DisplayConfigDeviceInfoHeader {
+            info_type: i32,
+            size: u32,
+            adapter_id: Luid,
+            id: u32,
+        }
+        #[repr(C)]
+        #[derive(Clone, Copy, Default)]
+        struct DisplayConfigGetAdvancedColorInfo {
+            header: DisplayConfigDeviceInfoHeader,
+            value: u32,
+            color_encoding: u32,
+            bits_per_color_channel: u32,
+        }
+
+        const QDC_ONLY_ACTIVE_PATHS: u32 = 0x00000002;
+        const DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO: i32 = 9;
+
+        extern "system" {
+            fn GetDisplayConfigBufferSizes(
+                flags: u32,
+                num_path_array_elements: *mut u32,
+                num_mode_info_array_elements: *mut u32,
+            ) -> i32;
+            fn QueryDisplayConfig(
+                flags: u32,
+                num_path_array_elements: *mut u32,
+                path_array: *mut DisplayConfigPathInfo,
+                num_mode_info_array_elements: *mut u32,
+                mode_info_array: *mut DisplayConfigModeInfo,
+                current_topology_id: *mut u32,
+            ) -> i32;
+            fn DisplayConfigGetDeviceInfo(
+                request_packet: *mut DisplayConfigDeviceInfoHeader,
+            ) -> i32;
+        }
+
+        unsafe {
+            let mut num_paths: u32 = 0;
+            let mut num_modes: u32 = 0;
+            if GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut num_paths, &mut num_modes) != 0
+                || num_paths == 0
+            {
+                return (false, false);
+            }
+            let mut paths = vec![DisplayConfigPathInfo::default(); num_paths as usize];
+            let mut modes = vec![DisplayConfigModeInfo::default(); num_modes as usize];
+            if QueryDisplayConfig(
+                QDC_ONLY_ACTIVE_PATHS,
+                &mut num_paths,
+                paths.as_mut_ptr(),
+                &mut num_modes,
+                modes.as_mut_ptr(),
+                std::ptr::null_mut(),
+            ) != 0
+            {
+                return (false, false);
+            }
+
+            let mut any_supported = false;
+            let mut any_enabled = false;
+            for path in paths.iter().take(num_paths as usize) {
+                let mut info = DisplayConfigGetAdvancedColorInfo {
+                    header: DisplayConfigDeviceInfoHeader {
+                        info_type: DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO,
+                        size: std::mem::size_of::<DisplayConfigGetAdvancedColorInfo>() as u32,
+                        adapter_id: path.target_info.adapter_id,
+                        id: path.target_info.id,
+                    },
+                    value: 0,
+                    color_encoding: 0,
+                    bits_per_color_channel: 0,
+                };
+                if DisplayConfigGetDeviceInfo(&mut info.header) == 0 {
+                    // bit 0: advancedColorSupported, bit 1: advancedColorEnabled
+                    if (info.value & 0x1) != 0 {
+                        any_supported = true;
+                    }
+                    if (info.value & 0x2) != 0 {
+                        any_enabled = true;
+                    }
+                }
+            }
+            (any_supported, any_enabled)
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        (false, false)
+    }
 }
 
 fn vendor_label(vendor_id: u32) -> String {
@@ -442,6 +596,7 @@ pub fn get_video_menu_state(state: State<'_, PlayerState>) -> VideoMenuState {
         || path_lower.starts_with("rtmp://")
         || path_lower.starts_with("rtsp://");
     let edition_count = i("edition-list/count");
+    let (display_hdr_supported, display_hdr_enabled) = detect_windows_hdr_panel();
     let capped = edition_count.clamp(0, 50) as usize;
     let mut edition_titles = Vec::with_capacity(capped);
     for idx in 0..capped {
@@ -478,6 +633,8 @@ pub fn get_video_menu_state(state: State<'_, PlayerState>) -> VideoMenuState {
         ytdl_format: s("ytdl-format"),
         is_stream,
         vo: s("vo"),
+        display_hdr_supported,
+        display_hdr_enabled,
     }
 }
 

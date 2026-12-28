@@ -13,6 +13,7 @@ interface UpdateActionButtonsProps {
   isRestarting?: boolean;
   targetVersion: string;
   isCapsule: boolean;
+  isMandatory?: boolean;
   onPostpone: () => void;
   onInstall: () => void;
   onRestart: () => void;
@@ -32,6 +33,7 @@ export const UpdateActionButtons: React.FC<UpdateActionButtonsProps> = React.mem
   isRestarting = false,
   targetVersion,
   isCapsule,
+  isMandatory = false,
   onPostpone,
   onInstall,
   onRestart,
@@ -49,14 +51,16 @@ export const UpdateActionButtons: React.FC<UpdateActionButtonsProps> = React.mem
   if (isReady) {
     return (
       <>
-        <button
-          type="button"
-          onClick={onMinimizeToWatch}
-          className={secondaryClass}
-          disabled={isRestarting}
-        >
-          {dict.updateModal.toastLater}
-        </button>
+        {!isMandatory && (
+          <button
+            type="button"
+            onClick={onMinimizeToWatch}
+            className={secondaryClass}
+            disabled={isRestarting}
+          >
+            {dict.updateModal.toastLater}
+          </button>
+        )}
         <button
           type="button"
           onClick={onRestart}
@@ -71,6 +75,14 @@ export const UpdateActionButtons: React.FC<UpdateActionButtonsProps> = React.mem
   }
 
   if (isDownloading) {
+    if (isMandatory) {
+      return (
+        <span className={secondaryClass} style={{ opacity: 0.7, cursor: "default" }}>
+          <RefreshMorphIcon size={14} spinning />
+          <span className="nowrap">{dict.updateModal.downloading}</span>
+        </span>
+      );
+    }
     return (
       <button
         type="button"
@@ -86,13 +98,15 @@ export const UpdateActionButtons: React.FC<UpdateActionButtonsProps> = React.mem
   if (isUpgrade) {
     return (
       <>
-        <button
-          type="button"
-          onClick={onPostpone}
-          className={secondaryClass}
-        >
-          {dict.updateModal.remindLater}
-        </button>
+        {!isMandatory && (
+          <button
+            type="button"
+            onClick={onPostpone}
+            className={secondaryClass}
+          >
+            {dict.updateModal.remindLater}
+          </button>
+        )}
 
         <button
           type="button"

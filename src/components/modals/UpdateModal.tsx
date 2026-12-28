@@ -255,13 +255,19 @@ ${acknowledgementNote}`;
     }
   };
 
+  const isMandatory = Boolean(
+    updateInfo.is_critical &&
+      compareVersions(updateInfo.latest_version, updateInfo.current_version) > 0
+  );
+
   const { handleClose } = useSurfaceDismiss({
     onClose,
-    disabled: false,
-    closeOnEscape: true,
+    disabled: isMandatory,
+    closeOnEscape: !isMandatory,
   });
 
   const handlePostpone = () => {
+    if (isMandatory) return;
     invoke("postpone_update").catch(console.error).finally(handleClose);
   };
 
@@ -323,6 +329,7 @@ ${acknowledgementNote}`;
       isRestarting={isRestarting}
       targetVersion={targetVersion}
       isCapsule={isCapsule}
+      isMandatory={isMandatory}
       onPostpone={handlePostpone}
       onInstall={handleInstall}
       onRestart={handleRestart}
@@ -336,7 +343,7 @@ ${acknowledgementNote}`;
     <MotionSurface
       kind="backdrop"
       className="modal-overlay update-modal-overlay"
-      onClick={handleClose}
+      onClick={isMandatory ? undefined : handleClose}
       style={{
         zIndex: "var(--z-modal)",
         display: "flex",
@@ -415,13 +422,15 @@ ${acknowledgementNote}`;
               >
                 <ExpandCornersMorphIcon expanded={isExpanded} size={16} />
               </button>
-              <button
-                onClick={handleClose}
-                className="modal__close"
-                aria-label={dict.updateModal.ariaClose}
-              >
-                <X size={18} strokeWidth={2.4} />
-              </button>
+              {!isMandatory && (
+                <button
+                  onClick={handleClose}
+                  className="modal__close"
+                  aria-label={dict.updateModal.ariaClose}
+                >
+                  <X size={18} strokeWidth={2.4} />
+                </button>
+              )}
             </div>
           </div>
 
@@ -586,14 +595,16 @@ ${acknowledgementNote}`;
               >
                 <ExpandCornersMorphIcon expanded={isExpanded} size={16} />
               </button>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="update-card__action-btn update-card__action-btn--close"
-                aria-label={dict.updateModal.ariaClose}
-              >
-                <X size={18} strokeWidth={2.4} />
-              </button>
+              {!isMandatory && (
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="update-card__action-btn update-card__action-btn--close"
+                  aria-label={dict.updateModal.ariaClose}
+                >
+                  <X size={18} strokeWidth={2.4} />
+                </button>
+              )}
             </div>
           </div>
 
@@ -609,6 +620,32 @@ ${acknowledgementNote}`;
                 <span>{dict.updateModal.openGithub}</span>
               </button>
             </div>
+
+            {isMandatory && (
+              <div
+                role="alert"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "8px 12px",
+                  marginBottom: "10px",
+                  background: "rgba(239, 68, 68, 0.16)",
+                  border: "1px solid rgba(239, 68, 68, 0.4)",
+                  borderRadius: "8px",
+                  color: "#fca5a5",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                }}
+              >
+                <AlertCircle size={15} className="no-shrink" />
+                <span>
+                  {locale === "ru"
+                    ? "Критическое обновление обязательно — установите его для продолжения."
+                    : "Critical update required — install this patch to continue."}
+                </span>
+              </div>
+            )}
 
             <div className="update-card__notes-wrap">
               <MarkdownRenderer content={displayReleaseNotes} />

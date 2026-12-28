@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { MediaInfo } from "../../../contexts/PlayerStateContext";
+import type { MediaInfo, TrackInfo } from "../../../contexts/PlayerStateContext";
 import { useTranslation } from "../../../i18n/LanguageContext";
 import { getIntlLocale } from "../../../i18n";
 import {
@@ -14,6 +14,8 @@ import {
 export interface MediaInfoAudioSectionProps {
   /** Metadata for the currently playing media file. */
   mediaInfo: MediaInfo | null;
+  /** Track list so multi-audio files resolve badges from the active track only. */
+  tracks?: TrackInfo[];
   /** Current audio stream bitrate in bps. */
   audioBitrate: number;
   /** Current volume level (percentage). */
@@ -26,6 +28,7 @@ export interface MediaInfoAudioSectionProps {
  */
 export const MediaInfoAudioSection: React.FC<MediaInfoAudioSectionProps> = ({
   mediaInfo,
+  tracks = [],
   audioBitrate,
   currentVolume,
 }) => {
@@ -101,26 +104,49 @@ export const MediaInfoAudioSection: React.FC<MediaInfoAudioSectionProps> = ({
       : "—"
   );
 
+  const audioTracks = tracks.filter((t) => t.type === "audio");
+  const activeAudioTrack = audioTracks.find((t) => t.selected);
+  const effectiveAudioCodec = audioCodec || activeAudioTrack?.codec?.trim() || "";
+  const effectiveChannels = validChannels || activeAudioTrack?.channels?.trim() || "";
+  // Avoid filename poisoning on multi-audio files (e.g. DTS-HDMA.TrueHD5.1.mkv).
+  const useFileHint = audioTracks.length <= 1;
+  const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
+  const badgeHint = [
+    audioCodecDesc,
+    activeAudioTrack?.title,
+    useFileHint ? telemetry?.media_title || mediaInfo?.media_title || "" : "",
+    useFileHint ? fileName : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div className="media-info__section">
       <div className="media-info__row">
         <span className="media-info__label">{dict.mediaInfoModal.audio}</span>
         <span
           className="media-info__value"
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: "8px",
+            lineHeight: 0,
+            minHeight: "16px",
+          }}
           title={audioText}
         >
-          {audioCodec || validChannels ? (
+          {effectiveAudioCodec || effectiveChannels ? (
             <>
               <AudioCodecBadge
-                codec={audioCodec}
-                hint={[audioCodecDesc, telemetry?.media_title || mediaInfo?.media_title || "", mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() : ""].filter(Boolean).join(" ")}
-                channels={validChannels}
+                codec={effectiveAudioCodec}
+                hint={badgeHint}
+                channels={effectiveChannels}
                 height={14}
               />
               <AudioChannelBadge
-                channels={validChannels}
-                hint={[audioCodecDesc, telemetry?.media_title || mediaInfo?.media_title || "", mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() : ""].filter(Boolean).join(" ")}
+                channels={effectiveChannels}
+                hint={badgeHint}
                 height={14}
               />
             </>

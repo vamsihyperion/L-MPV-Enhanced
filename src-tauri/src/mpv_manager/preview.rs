@@ -138,7 +138,7 @@ impl PreviewCore {
         // immediately, including all option/initialization failure paths.
         let core = unsafe {
             let dll = root.join("libmpv-2.dll");
-            let api = super::MpvApi::load(dll.to_str().ok_or("Invalid libmpv path")?)?;
+            let api = super::MpvApi::load(dll.as_os_str())?;
             let handle = (api.create)();
             if handle.is_null() {
                 return Err("THUMBNAIL_MPV_CREATE".into());

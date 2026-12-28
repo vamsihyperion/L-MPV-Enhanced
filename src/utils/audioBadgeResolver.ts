@@ -41,25 +41,49 @@ const CODEC_RULES: CodecRule[] = [
   {
     id: "auro-3d",
     alt: "Auro-3D",
-    match: (combined) => /\b(auro[\s_-]*3d|a3ds|octopus)\b/.test(combined),
+    match: (combined, codec) => {
+      const auroCapable =
+        !codec ||
+        codec.includes("pcm") ||
+        codec.includes("lpcm") ||
+        codec.includes("truehd") ||
+        codec.includes("flac") ||
+        codec.includes("dts") ||
+        codec.includes("dca") ||
+        codec.includes("mlp");
+      return auroCapable && /\b(auro[\s_-]*3d|a3ds|octopus)\b/.test(combined);
+    },
     resolve: () => ({ src: `${CODEC_BASE}/auro-3d.png`, invertOnLight: true }),
   },
   {
     id: "datmos",
     alt: "Dolby Atmos",
-    match: (combined) => /\b(atmos|joc|ddp\s*atmos|truehd\s*atmos)\b/.test(combined),
+    match: (combined, codec) => {
+      const atmosCapable =
+        !codec ||
+        codec.includes("truehd") ||
+        codec.includes("eac3") ||
+        codec.includes("e-ac-3") ||
+        codec.includes("ac3") ||
+        codec.includes("ac4") ||
+        codec.includes("mlp");
+      return (
+        atmosCapable &&
+        /\b(atmos|joc|ddp\s*atmos|truehd\s*atmos)\b/.test(combined)
+      );
+    },
     resolve: () => ({ src: `${CODEC_BASE}/datmos-white.png`, invertOnLight: true }),
   },
   {
     id: "dts-x",
     alt: "DTS:X",
     match: (combined, codec, channelCount) => {
-      if (/\bdts[\s:_-]*x\b/.test(combined)) return true;
       const isDts =
         codec.includes("dts") ||
         codec.includes("dca") ||
-        /\bdts\b/.test(combined);
+        (!codec && /\bdts\b/.test(combined));
       if (!isDts) return false;
+      if (/\bdts[\s:_-]*x\b/.test(combined)) return true;
       if (channelCount > 6) return true;
       return /\b(dts[\s_-]*hd[\s_-]*ma|dts[\s_-]*hd|master\s*audio)\b/.test(combined);
     },

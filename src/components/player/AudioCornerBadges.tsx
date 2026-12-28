@@ -126,14 +126,19 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
   mediaInfo,
   tracks,
 }) => {
-  const activeAudioTrack = tracks.find((t) => t.type === "audio" && t.selected);
+  const audioTracks = tracks.filter((t) => t.type === "audio");
+  const activeAudioTrack = audioTracks.find((t) => t.selected);
   const codec = mediaInfo?.audio_codec?.trim() || activeAudioTrack?.codec?.trim() || "";
   const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
+  // Only fall back to filename/media_title when there is a single audio track
+  // (or the active track has no title); prevents multi-audio files like
+  // "DTS-HDMA.TrueHD5.1.mkv" from poisoning another track's codec/channel badge.
+  const useFileHint = audioTracks.length <= 1;
   const hint = [
     mediaInfo?.audio_codec_desc,
     activeAudioTrack?.title,
-    mediaInfo?.media_title,
-    fileName,
+    useFileHint ? mediaInfo?.media_title : "",
+    useFileHint ? fileName : "",
   ]
     .filter(Boolean)
     .join(" ");

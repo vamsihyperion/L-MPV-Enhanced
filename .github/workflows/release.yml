@@ -113,8 +113,11 @@ jobs:
             Automated release of L-MPV Enhanced with Spatial Audio badges, HDR/DV/IMAX detection, GPU switching, Anime4K/GLSL FX, and Real-Time 4K AI Upscaling (DirectML / TensorRT).
 
             ### What's New in v__VERSION__
-            - **Console CLI Launcher (`l-mpv-cli.exe`)**: New terminal-ready launcher for PowerShell & CMD (bundled in the portable zip and uploaded separately). Supports `-h`/`--help`, `-v`/`--version`, `<file|url>`, `--mediainfo`, `-f`/`--fullscreen`/`--fs`, `--start <sec|MM:SS|HH:MM:SS>`, `--volume <0-200>`, and `--speed <0.25-4.0>`.
-            - **English Logs & Crash Reports**: All backend log entries, panic/crash diagnostics, and runtime error messages are now in English.
+            - **Multi-Audio Codec Badges Fixed**: DTS:X, Dolby Atmos, and Auro-3D badges now gate strictly on the active audio track's codec and ignore filename tokens on multi-audio files (e.g. DTS-HD MA + Dolby TrueHD + PCM). Fixed vertical badge alignment in MediaInfo.
+            - **Windows Launch Diagnostics (`libmpv-2.dll` / `vulkan-1.dll`)**: Uses `LOAD_WITH_ALTERED_SEARCH_PATH`, searches `resources/` too, logs exact OS DLL load errors instead of a misleading "not found" message, detects missing `vulkan-1.dll`, and shows a native Windows error dialog instead of exiting silently.
+            - **HDR Panel Auto-Detection & Plain-Language Menu**: Detects Windows HDR vs SDR display state on startup and switches `target-colorspace-hint` / `tone-mapping` automatically; rewrote `Video → HDR` labels and tooltips in plain everyday language with an **Auto-Match Display** button.
+            - **Startup & Critical Update System + English Default**: Checks for updates on every launch (critical/mandatory patches marked `[critical]` or `[mandatory]` cannot be dismissed or postponed), removed manual `Check for Updates` from `Tools`, and defaults new installs to English while persisting saved language preferences.
+            - **Console CLI Launcher (`l-mpv-cli.exe`)**: Bundled in the portable zip and uploaded separately (`-h`/`--help`, `-v`/`--version`, `<file|url>`, `--mediainfo`, `-f`/`--fullscreen`, `--start`, `--volume`, `--speed`).
 
             ### Quick CLI Usage
             Add the install folder (e.g. `C:\L-MPV Enhanced`) to your Windows `PATH` (folder only, no quotes or `.exe`), open a new terminal, and run:

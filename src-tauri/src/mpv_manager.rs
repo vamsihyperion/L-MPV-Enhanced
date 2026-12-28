@@ -142,9 +142,23 @@ unsafe impl Sync for MpvApi {}
 
 impl MpvApi {
     #[allow(clippy::missing_transmute_annotations)]
-    unsafe fn load(dll_name: &str) -> Result<Self, String> {
-        let lib = Library::new(dll_name)
-            .map_err(|e| format!("Failed to load {}: {}", dll_name, e))?;
+    unsafe fn load(dll_path: &std::ffi::OsStr) -> Result<Self, String> {
+        #[cfg(windows)]
+        let lib = {
+            use libloading::os::windows::{Library as WinLibrary, LOAD_WITH_ALTERED_SEARCH_PATH};
+            let path = Path::new(dll_path);
+            let win_lib = if path.is_absolute() {
+                WinLibrary::load_with_flags(dll_path, LOAD_WITH_ALTERED_SEARCH_PATH)
+                    .or_else(|_| WinLibrary::new(dll_path))
+            } else {
+                WinLibrary::new(dll_path)
+            }
+            .map_err(|e| format!("Failed to load {}: {}", path.display(), e))?;
+            Library::from(win_lib)
+        };
+        #[cfg(not(windows))]
+        let lib = Library::new(dll_path)
+            .map_err(|e| format!("Failed to load {}: {}", Path::new(dll_path).display(), e))?;
 
         let create = std::mem::transmute(
             lib.get::<unsafe extern "C" fn() -> *mut MpvHandle>(b"mpv_create\0")
@@ -304,26 +318,60 @@ impl MpvManager {
             .store(false, std::sync::atomic::Ordering::Relaxed);
     }
 
-    /// Loads the API from the first available mpv library.
+    /// Loads the API from the first available mpv library, preserving exact OS
+    /// load errors instead of reporting a misleading "not found" message.
     unsafe fn load_mpv_api(portable_dir: &Path) -> Result<MpvApi, String> {
         let dll_names = ["libmpv-2.dll", "mpv-2.dll", "libmpv-1.dll", "mpv-1.dll"];
+        let search_dirs = [portable_dir.to_path_buf(), portable_dir.join("resources")];
+        let mut errors: Vec<String> = Vec::new();
+        let mut saw_existing_file = false;
+
         for dll_name in &dll_names {
-            let candidate = portable_dir.join(dll_name);
-            if candidate.exists() {
-                if let Some(path_str) = candidate.to_str() {
-                    if let Ok(loaded) = MpvApi::load(path_str) {
-                        return Ok(loaded);
+            for dir in &search_dirs {
+                let candidate = dir.join(dll_name);
+                if candidate.exists() {
+                    saw_existing_file = true;
+                    match MpvApi::load(candidate.as_os_str()) {
+                        Ok(loaded) => return Ok(loaded),
+                        Err(err) => {
+                            crate::logging::log_error("mpv-load", &err);
+                            errors.push(err);
+                        }
                     }
                 }
             }
-            if let Ok(loaded) = MpvApi::load(dll_name) {
-                return Ok(loaded);
+            match MpvApi::load(std::ffi::OsStr::new(dll_name)) {
+                Ok(loaded) => return Ok(loaded),
+                Err(err) => errors.push(err),
             }
         }
-        Err("Library libmpv-2.dll / \
-             mpv-2.dll not found. Please download it and \
-             place it next to the executable."
-            .to_string())
+
+        if saw_existing_file {
+            #[cfg(windows)]
+            let runtime_hint = {
+                let sys_vulkan = std::env::var_os("SystemRoot")
+                    .map(|r| std::path::PathBuf::from(r).join("System32").join("vulkan-1.dll"))
+                    .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows\System32\vulkan-1.dll"));
+                let local_vulkan = portable_dir.join("vulkan-1.dll");
+                if !sys_vulkan.exists() && !local_vulkan.exists() {
+                    " Missing system runtime: vulkan-1.dll (install/update GPU drivers or the Vulkan Runtime)."
+                } else {
+                    " Check that Windows is updated (Universal CRT), antivirus did not block the DLL, and all required runtimes (e.g., vulkan-1.dll) are present."
+                }
+            };
+            #[cfg(not(windows))]
+            let runtime_hint = "";
+
+            Err(format!(
+                "Found libmpv DLL on disk, but failed to load it.{runtime_hint} Details: {}",
+                errors.join(" | ")
+            ))
+        } else {
+            Err(format!(
+                "Library libmpv-2.dll / mpv-2.dll not found next to the executable ({}). Please reinstall L-MPV Enhanced or place libmpv-2.dll in the same folder as l-mpv.exe.",
+                portable_dir.display()
+            ))
+        }
     }
 
     /// Creates a new mpv manager instance.
@@ -414,9 +462,24 @@ impl MpvManager {
             // Disable console terminal to avoid spurious I/O
             Self::set_option(&api, handle, "terminal", "no");
 
-            // ─── HDR support ────────────────────────────
-            Self::set_option(&api, handle, "target-colorspace-hint", "auto");
-            Self::set_option(&api, handle, "tone-mapping", "auto");
+            // ─── HDR support (auto-matched to Windows HDR/SDR panel) ────
+            let (hdr_supported, hdr_enabled) = crate::gpu_manager::detect_windows_hdr_panel();
+            if hdr_enabled {
+                println!("[L-MPV] Display detected: HDR panel ON -> enabling HDR passthrough");
+                Self::set_option(&api, handle, "target-colorspace-hint", "yes");
+                Self::set_option(&api, handle, "tone-mapping", "auto");
+            } else {
+                println!(
+                    "[L-MPV] Display detected: {} -> using SDR tone-mapping (BT.2390)",
+                    if hdr_supported {
+                        "HDR-capable panel (Windows HDR OFF)"
+                    } else {
+                        "SDR panel"
+                    }
+                );
+                Self::set_option(&api, handle, "target-colorspace-hint", "no");
+                Self::set_option(&api, handle, "tone-mapping", "bt.2390");
+            }
             Self::set_option(&api, handle, "hdr-compute-peak", "yes");
             Self::set_option(&api, handle, "gamut-mapping-mode", "perceptual");
 

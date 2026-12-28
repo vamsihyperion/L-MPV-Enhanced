@@ -44,6 +44,7 @@ export interface UpdateInfo {
   asset_name: string;
   published_at: string;
   release_url?: string;
+  is_critical?: boolean;
 }
 
 /**

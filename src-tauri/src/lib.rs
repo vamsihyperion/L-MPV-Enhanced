@@ -101,7 +101,7 @@ pub fn run() {
         .map(app_icon::normalize_variant_id)
         .unwrap_or(app_icon::DEFAULT_APP_ICON_VARIANT);
     let resume_exe_dir = exe_dir.clone();
-    builder
+    match builder
         .plugin(startup_runtime::player_plugin(exe_dir, settings, cli_initial))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -378,10 +378,44 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Failed to build L-MPV application")
-        .run(|app_handle, event| {
+    {
+        Ok(app) => app.run(|app_handle, event| {
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 close_handling::handle_exit_requested(app_handle);
             }
-        });
+        }),
+        Err(err) => {
+            let msg = format!("Failed to start L-MPV Enhanced:\n\n{err}");
+            logging::log_error("startup-fatal", &msg);
+            eprintln!("[L-MPV] {msg}");
+            show_fatal_error_dialog("L-MPV Enhanced — Startup Error", &msg);
+            std::process::exit(1);
+        }
+    }
 }
+
+#[cfg(windows)]
+fn show_fatal_error_dialog(title: &str, message: &str) {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK, MB_TOPMOST};
+    let title_w: Vec<u16> = std::ffi::OsStr::new(title)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let msg_w: Vec<u16> = std::ffi::OsStr::new(message)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        MessageBoxW(
+            None,
+            PCWSTR(msg_w.as_ptr()),
+            PCWSTR(title_w.as_ptr()),
+            MB_OK | MB_ICONERROR | MB_TOPMOST,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn show_fatal_error_dialog(_title: &str, _message: &str) {}

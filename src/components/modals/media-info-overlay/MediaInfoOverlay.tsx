@@ -275,6 +275,7 @@ export const MediaInfoOverlay: React.FC<MediaInfoOverlayProps> = ({ onClose }) =
 
             <MediaInfoAudioSection
               mediaInfo={mediaInfo}
+              tracks={tracks}
               audioBitrate={audioBitrate}
               currentVolume={currentVolume}
             />
