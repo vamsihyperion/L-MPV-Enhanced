@@ -1,4 +1,4 @@
-name: "L-MPV Automated Release"
+name: "L-MPV Enhanced Automated Release"
 run-name: "Release ${{ inputs.version_tag != '' && inputs.version_tag || github.ref_name }}"
 
 on:
@@ -108,8 +108,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'L-MPV v__VERSION__'
-          releaseBody: 'Automated release of the L-MPV media player with Real-Time 4K AI Upscaling support (DirectML / TensorRT).'
+          releaseName: 'L-MPV Enhanced v__VERSION__'
+          releaseBody: 'Automated release of L-MPV Enhanced with Spatial Audio badges, HDR/DV/IMAX detection, GPU switching, Anime4K/GLSL FX, and Real-Time 4K AI Upscaling (DirectML / TensorRT).'
           releaseDraft: false
           prerelease: false
 
