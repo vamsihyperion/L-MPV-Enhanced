@@ -170,7 +170,7 @@ jobs:
 
           Copy-Item "checksums.json" -Destination "Portable-L-MPV/checksums.json" -Force
 
-          $portableZip = "L-MPV-$tag-portable.zip"
+          $portableZip = "L-MPV-Enhanced-$tag-portable.zip"
           Write-Host "Creating archive $portableZip..."
           Compress-Archive -Path "Portable-L-MPV/*" -DestinationPath $portableZip -Force
           
