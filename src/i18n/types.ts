@@ -1584,6 +1584,8 @@ export interface TranslationDict {
     decoderHwdec: string;
     frameSyncMode: string;
     hdrMenu: string;
+    dvSafeMode: string;
+    dvSafeModeInfo: string;
     colorMenu: string;
     aspectOverride: string;
     autoIccProfile: string;

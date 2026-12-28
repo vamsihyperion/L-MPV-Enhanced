@@ -887,6 +887,7 @@ export function ContextMenu({
     edition_titles?: string[];
     ytdl_format?: string;
     is_stream?: boolean;
+    vo?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -1007,6 +1008,19 @@ export function ContextMenu({
       showOsd(String(e), { isError: true });
     }
   }, []);
+
+  const handleSetDvSafeMode = useCallback(async (enabled: boolean) => {
+    try {
+      const nextVo = await invoke<string>("set_dv_safe_mode", { enabled });
+      setVideoState((prev) => (prev ? { ...prev, vo: nextVo } : prev));
+      showOsd(enabled ? "DV Safe Mode: ON (HDR10 Base Layer)" : "DV Safe Mode: OFF (gpu-next)", {
+        icon: "sparkles",
+      });
+    } catch (e) {
+      showOsd(String(e), { isError: true });
+    }
+    handleClose();
+  }, [handleClose]);
 
   const handleSetYtdlQuality = useCallback(async (maxHeight: number, label: string) => {
     try {
@@ -1317,6 +1331,7 @@ export function ContextMenu({
         handleSetHdrOption,
         handleSetVideoProperty,
         handleSetYtdlQuality,
+        handleSetDvSafeMode,
         handleCopyFilePath,
         handleCopyVideoMetadata,
         handleCheckForUpdates,
@@ -1373,6 +1388,7 @@ export function ContextMenu({
       handleSetHdrOption,
       handleSetVideoProperty,
       handleSetYtdlQuality,
+      handleSetDvSafeMode,
       handleCopyFilePath,
       handleCopyVideoMetadata,
       handleCheckForUpdates,

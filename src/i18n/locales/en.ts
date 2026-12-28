@@ -1777,6 +1777,8 @@ export const en: TranslationDict = {
     decoderHwdec: "Decoder (HWDec)",
     frameSyncMode: "Frame Sync Mode",
     hdrMenu: "HDR",
+    dvSafeMode: "DV Safe Mode (HDR10 Base Layer)",
+    dvSafeModeInfo: "Switches to vo=gpu to ignore broken Dolby Vision Profile 4/7 RPU metadata so colors match VLC/WMP cleanly.",
     colorMenu: "Color",
     aspectOverride: "Aspect Override",
     autoIccProfile: "Auto ICC Profile",

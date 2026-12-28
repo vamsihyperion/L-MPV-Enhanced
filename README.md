@@ -79,6 +79,9 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 | **Disc ISO** | Not highlighted | Direct **Blu-ray & DVD ISO** playback |
 | **Venue Immersion 360°** | Not included | Built-in **Venue Immersion 360°** spatial audio option |
 | **Interface Languages** | English & Russian | **English & Russian** with instant switching |
+| **Dolby Vision Safe Mode** | Uses default renderer | **DV Safe Mode (HDR10 Base Layer)** toggle for accurate colors on Profile 4/7 videos |
+
+> **Tip — Dolby Vision Profile 4 playback:** If a legacy **Dolby Vision Profile 4** (or dual-layer Profile 7) file looks dark or washed out, right-click → **Video → HDR → DV Safe Mode (HDR10 Base Layer)**. It switches cleanly to the HDR10 base layer so colors match VLC and Windows Media Player. Turn it back off for regular Dolby Vision Profile 5/8 movies.
 
 ---
 

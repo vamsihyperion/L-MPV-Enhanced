@@ -401,9 +401,10 @@ impl MpvManager {
 
 
             Self::set_option(&api, handle, "vo", "gpu-next");
-            Self::set_option(&api, handle, "gpu-api", "d3d11,auto");
+            Self::set_option(&api, handle, "gpu-api", "vulkan,d3d11,auto");
             if let Some(gpu) = crate::gpu_manager::resolve_startup_adapter(&saved_settings) {
                 Self::set_option(&api, handle, "d3d11-adapter", &gpu.name);
+                Self::set_option(&api, handle, "vulkan-device", &gpu.name);
                 let default_hw = crate::gpu_manager::recommended_hwdec_for_adapter(&gpu);
                 Self::set_option(&api, handle, "hwdec", default_hw);
             } else {
@@ -414,7 +415,7 @@ impl MpvManager {
             Self::set_option(&api, handle, "terminal", "no");
 
             // ─── HDR support ────────────────────────────
-            Self::set_option(&api, handle, "target-colorspace-hint", "yes");
+            Self::set_option(&api, handle, "target-colorspace-hint", "auto");
             Self::set_option(&api, handle, "tone-mapping", "auto");
             Self::set_option(&api, handle, "hdr-compute-peak", "yes");
             Self::set_option(&api, handle, "gamut-mapping-mode", "perceptual");

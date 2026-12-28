@@ -1787,6 +1787,8 @@ export const ru: TranslationDict = {
     decoderHwdec: "Декодер (HWDec)",
     frameSyncMode: "Синхронизация кадров",
     hdrMenu: "HDR",
+    dvSafeMode: "Безопасный DV (базовый слой HDR10)",
+    dvSafeModeInfo: "Переключает на vo=gpu и игнорирует повреждённые RPU-метаданные Dolby Vision Profile 4/7 для точных цветов как в VLC/WMP.",
     colorMenu: "Цвет",
     aspectOverride: "Соотношение сторон",
     autoIccProfile: "Авто ICC-профиль",

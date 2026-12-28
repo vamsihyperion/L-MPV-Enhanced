@@ -286,6 +286,7 @@ pub fn run() {
             gpu_manager::get_video_menu_state,
             gpu_manager::set_glsl_shader_chain,
             gpu_manager::set_ytdl_quality,
+            gpu_manager::set_dv_safe_mode,
             // Auto-update
             updater::check_launch_and_update,
             updater::check_for_updates,

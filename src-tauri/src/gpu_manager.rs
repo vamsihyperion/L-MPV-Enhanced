@@ -59,6 +59,7 @@ pub struct VideoMenuState {
     pub edition_titles: Vec<String>,
     pub ytdl_format: String,
     pub is_stream: bool,
+    pub vo: String,
 }
 
 fn vendor_label(vendor_id: u32) -> String {
@@ -476,7 +477,35 @@ pub fn get_video_menu_state(state: State<'_, PlayerState>) -> VideoMenuState {
         edition_titles,
         ytdl_format: s("ytdl-format"),
         is_stream,
+        vo: s("vo"),
     }
+}
+
+/// Toggles Dolby Vision Safe Mode by switching `vo` between `"gpu"` (ignores broken
+/// Profile 4/7 dual-layer RPU metadata, using clean HDR10/PQ base layer like VLC/WMP)
+/// and `"gpu-next"` (full libplacebo Dolby Vision tone-mapping).
+#[tauri::command]
+pub fn set_dv_safe_mode(
+    state: State<'_, PlayerState>,
+    enabled: bool,
+) -> Result<String, String> {
+    let target_vo = if enabled { "gpu" } else { "gpu-next" };
+    let pos = state.mpv.get_property_double("time-pos").ok();
+    let was_paused = state
+        .mpv
+        .get_property_string("pause")
+        .unwrap_or_default()
+        == "yes";
+    state.mpv.set_property_string("vo", target_vo)?;
+    if let Some(t) = pos {
+        if t > 0.0 {
+            let _ = state.mpv.set_property_double("time-pos", t);
+        }
+    }
+    if was_paused {
+        let _ = state.mpv.set_property_string("pause", "yes");
+    }
+    Ok(target_vo.to_string())
 }
 
 /// Sets max YouTube / yt-dlp stream resolution in real-time (e.g. `2160`, `1440`, `1080`, `720`, `480`, `360`, or `0` for Auto/Best),

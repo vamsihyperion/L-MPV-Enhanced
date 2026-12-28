@@ -223,7 +223,9 @@ export interface ContextMenuBuilderParams {
     edition_titles?: string[];
     ytdl_format?: string;
     is_stream?: boolean;
+    vo?: string;
   } | null;
+  handleSetDvSafeMode?: (enabled: boolean) => void;
   handleSetHwdec?: (mode: string, label: string) => void;
   handleSetVideoSync?: (mode: string, label: string) => void;
   handleSetHdrOption?: (key: string, value: string, label: string) => void;
@@ -407,6 +409,7 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
     handleSetHdrOption,
     handleSetVideoProperty,
     handleSetYtdlQuality,
+    handleSetDvSafeMode,
     handleCopyFilePath,
     handleCopyVideoMetadata,
     handleCheckForUpdates,
@@ -1364,6 +1367,18 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                       info: "Tone mapping, dynamic HDR peak detection, passthrough, TRC, and gamut settings.",
                       children: [
                         { type: "header" as const, label: "HDR Toggles" },
+                        ...(handleSetDvSafeMode
+                          ? [
+                              {
+                                type: "item" as const,
+                                label: dict.enhanced.dvSafeMode,
+                                info: dict.enhanced.dvSafeModeInfo,
+                                active: videoState?.vo === "gpu",
+                                indicator: "check" as const,
+                                action: () => handleSetDvSafeMode(videoState?.vo !== "gpu"),
+                              },
+                            ]
+                          : []),
                         {
                           type: "item" as const,
                           label: "Dynamic HDR (compute-peak)",
