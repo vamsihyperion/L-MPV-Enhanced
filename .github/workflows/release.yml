@@ -109,7 +109,20 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'L-MPV Enhanced v__VERSION__'
-          releaseBody: 'Automated release of L-MPV Enhanced with Spatial Audio badges, HDR/DV/IMAX detection, GPU switching, Anime4K/GLSL FX, and Real-Time 4K AI Upscaling (DirectML / TensorRT).'
+          releaseBody: |
+            Automated release of L-MPV Enhanced with Spatial Audio badges, HDR/DV/IMAX detection, GPU switching, Anime4K/GLSL FX, and Real-Time 4K AI Upscaling (DirectML / TensorRT).
+
+            ### What's New in v__VERSION__
+            - **Console CLI Launcher (`l-mpv-cli.exe`)**: New terminal-ready launcher for PowerShell & CMD (bundled in the portable zip and uploaded separately). Supports `-h`/`--help`, `-v`/`--version`, `<file|url>`, `--mediainfo`, `-f`/`--fullscreen`/`--fs`, `--start <sec|MM:SS|HH:MM:SS>`, `--volume <0-200>`, and `--speed <0.25-4.0>`.
+            - **English Logs & Crash Reports**: All backend log entries, panic/crash diagnostics, and runtime error messages are now in English.
+
+            ### Quick CLI Usage
+            Add the install folder (e.g. `C:\L-MPV Enhanced`) to your Windows `PATH` (folder only, no quotes or `.exe`), open a new terminal, and run:
+            ```powershell
+            l-mpv-cli -h
+            l-mpv-cli --fullscreen --start 01:30 --volume 80 --speed 1.25 movie.mkv
+            l-mpv-cli https://youtu.be/VIDEO_ID
+            ```
           releaseDraft: false
           prerelease: false
 
@@ -134,6 +147,9 @@ jobs:
           Copy-Item "licenses/*" -Destination "Portable-L-MPV/licenses/" -Force
           
           Copy-Item "src-tauri/target/release/l-mpv.exe" -Destination "Portable-L-MPV/l-mpv.exe" -Force
+          Write-Host "Building console CLI launcher (l-mpv-cli.exe)..."
+          cargo build --manifest-path src-tauri/Cargo.toml --release --bin l-mpv-cli
+          Copy-Item "src-tauri/target/release/l-mpv-cli.exe" -Destination "Portable-L-MPV/l-mpv-cli.exe" -Force
           Copy-Item "src-tauri/binaries/libmpv-2.dll" -Destination "Portable-L-MPV/libmpv-2.dll" -Force
           Copy-Item "src-tauri/binaries/ffmpeg.exe" -Destination "Portable-L-MPV/ffmpeg.exe" -Force
           Copy-Item "src-tauri/binaries/mediainfo.dll" -Destination "Portable-L-MPV/mediainfo.dll" -Force
@@ -155,7 +171,7 @@ jobs:
           Write-Host "Integrity check passed: l-mpv.exe contains the current libmpv-2.dll hash ($expectedMpvHash)."
 
           # Build file list for checksums.json manifest and release upload
-          $publishAssets = @("Portable-L-MPV/l-mpv.exe")
+          $publishAssets = @("Portable-L-MPV/l-mpv.exe", "Portable-L-MPV/l-mpv-cli.exe")
           if ($includeFfmpeg) { $publishAssets += "Portable-L-MPV/ffmpeg.exe" }
           if ($includeMediainfo) { $publishAssets += "Portable-L-MPV/mediainfo.dll" }
           if ($includeLibmpv) { $publishAssets += "Portable-L-MPV/libmpv-2.dll" }

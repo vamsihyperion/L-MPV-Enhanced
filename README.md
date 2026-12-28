@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.0.1-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.0.1"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.0.2-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.0.2"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-4f46e5?style=for-the-badge&labelColor=21262d" alt="License GPLv3"></a>
@@ -164,6 +164,21 @@ That is it — no installer required. All settings, cache files, and screenshots
 
 - **M3U8 / DASH / YouTube:** Press `Ctrl + O` (or open via the menu) to paste a stream URL. If a site requires sign-in or blocks requests, use the built-in **Cookies Modal** and pick your preferred resolution with the **Stream Quality selector**.
 - **Blu-ray & DVD ISO:** Open your `.iso` file directly through the file dialog or drag and drop it onto the player window.
+
+### Command-Line Usage (`l-mpv-cli.exe`)
+
+Add the folder containing `l-mpv.exe` and `l-mpv-cli.exe` (e.g. `C:\L-MPV Enhanced`) to your Windows `PATH` (**folder only**, no quotes or `.exe`), open a new terminal, and run:
+
+```powershell
+l-mpv-cli -h                                                  # show help
+l-mpv-cli -v                                                  # show version
+l-mpv-cli movie.mkv                                           # play local file
+l-mpv-cli --fullscreen --start 01:30 --volume 80 --speed 1.25 movie.mkv
+l-mpv-cli https://youtu.be/VIDEO_ID                           # play stream URL
+l-mpv-cli --mediainfo movie.mkv                               # open MediaInfo
+```
+
+Supported flags: `-h` / `--help`, `-v` / `--version`, `--mediainfo`, `-f` / `--fullscreen` / `--fs`, `--start <sec|MM:SS|HH:MM:SS>`, `--volume <0-200>`, `--speed <0.25-4.0>`.
 
 ---
 
