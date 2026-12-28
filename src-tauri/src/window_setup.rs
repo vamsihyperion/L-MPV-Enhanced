@@ -29,7 +29,7 @@ pub fn apply_window_setup(app: &tauri::AppHandle, initial_icon_variant: &'static
     #[cfg(target_os = "windows")]
     {
         let hwnd = window.hwnd().unwrap();
-        println!("[L-MPV] HWND получен: {:?}", hwnd);
+        println!("[L-MPV] HWND acquired: {:?}", hwnd);
 
         // Obtain access to mpv from Tauri State
         let state = app.state::<PlayerState>();
@@ -38,11 +38,11 @@ pub fn apply_window_setup(app: &tauri::AppHandle, initial_icon_variant: &'static
         let hwnd_value = hwnd.0 as isize;
         crate::startup_profiler::measure("window_wid_and_subclass", || {
             if let Err(e) = state.mpv.set_property_string("wid", &hwnd_value.to_string()) {
-                let msg = format!("Ошибка привязки HWND к mpv: {}", e);
+                let msg = format!("Failed to bind HWND to mpv: {}", e);
                 println!("[L-MPV] {msg}");
                 logging::log_error("mpv-init", &msg);
             } else {
-                println!("[L-MPV] Успешно привязан HWND к mpv: {}", hwnd_value);
+                println!("[L-MPV] Successfully bound HWND to mpv: {}", hwnd_value);
                 #[cfg(windows)]
                 unsafe {
                     use windows::Win32::UI::Shell::DragAcceptFiles;
@@ -54,9 +54,9 @@ pub fn apply_window_setup(app: &tauri::AppHandle, initial_icon_variant: &'static
 
                 // Install Win32 Subclassing for proportional resizing (Aspect Ratio Lock)
                 if window_aspect_ratio::install_aspect_ratio_subclass(hwnd_value) {
-                    println!("[L-MPV] Win32 сабкласс пропорционального масштабирования успешно установлен");
+                    println!("[L-MPV] Win32 aspect ratio scaling subclass installed");
                 } else {
-                    let msg = "Не удалось установить сабкласс пропорционального масштабирования".to_string();
+                    let msg = "Failed to install aspect ratio scaling subclass".to_string();
                     eprintln!("[L-MPV] {msg}");
                     logging::log_warn("window-aspect", &msg);
                 }
@@ -67,11 +67,11 @@ pub fn apply_window_setup(app: &tauri::AppHandle, initial_icon_variant: &'static
         let saved_ambient = state.ambient_controller.get_settings();
         crate::startup_profiler::measure("window_ambient_apply", || {
             if let Err(e) = state.ambient_controller.apply(&saved_ambient) {
-                let msg = format!("Ошибка инициализации Blur: {}", e);
+                let msg = format!("Failed to initialize Blur: {}", e);
                 println!("[L-MPV] {msg}");
                 logging::log_warn("ambient-blur", &msg);
             } else {
-                println!("[L-MPV] Режим Blur инициализирован: {:?}", saved_ambient.mode);
+                println!("[L-MPV] Blur mode initialized: {:?}", saved_ambient.mode);
             }
         });
 
@@ -85,7 +85,7 @@ pub fn apply_window_setup(app: &tauri::AppHandle, initial_icon_variant: &'static
                     }
                 }
                 Err(err) => {
-                    logging::log_error("smtc-init", &format!("Не удалось инициализировать SMTC: {err}"));
+                    logging::log_error("smtc-init", &format!("Failed to initialize SMTC: {err}"));
                 }
             }
         });

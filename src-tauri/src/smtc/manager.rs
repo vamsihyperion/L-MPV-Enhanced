@@ -51,7 +51,7 @@ impl SmtcService {
 
         crate::logging::log_info(
             "SMTC",
-            &format!("Сервис Windows SMTC инициализирован для HWND: {:#x}", raw_hwnd),
+            &format!("Windows SMTC service initialized for HWND: {:#x}", raw_hwnd),
         );
 
         Ok(Self {

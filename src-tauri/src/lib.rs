@@ -43,15 +43,15 @@ pub fn run() {
         std::process::exit(0);
     }
 
-    println!("[L-MPV] Запуск функции run()...");
+    println!("[L-MPV] Starting run()...");
     // Determine the portable application directory
     let exe_dir = std::env::current_exe()
-        .expect("Не удалось определить путь к исполняемому файлу")
+        .expect("Failed to determine executable path")
         .parent()
-        .expect("Не удалось определить директорию исполняемого файла")
+        .expect("Failed to determine executable directory")
         .to_path_buf();
 
-    println!("[L-MPV] Директория exe: {:?}", exe_dir);
+    println!("[L-MPV] exe directory: {:?}", exe_dir);
 
     // The profile path must be set before WebView2 creation. Heavy native setup
     // runs in a plugin after single-instance has forwarded any secondary launch.
@@ -80,7 +80,7 @@ pub fn run() {
     });
     startup_profiler::mark("settings_and_cli");
 
-    println!("[L-MPV] Инициализация Tauri Builder...");
+    println!("[L-MPV] Initializing Tauri Builder...");
 
     let mut builder = tauri::Builder::default();
 
@@ -374,11 +374,11 @@ pub fn run() {
             startup_runtime::schedule_maintenance(app.handle());
             startup_profiler::mark("tauri_setup_done");
 
-            println!("[L-MPV] Tauri Setup завершен!");
+            println!("[L-MPV] Tauri Setup completed!");
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Ошибка сборки приложения L-MPV")
+        .expect("Failed to build L-MPV application")
         .run(|app_handle, event| {
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 close_handling::handle_exit_requested(app_handle);

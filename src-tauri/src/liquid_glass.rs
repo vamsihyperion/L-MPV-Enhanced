@@ -156,7 +156,7 @@ pub fn prewarm_liquid_glass(
     use_display_sync: bool,
 ) {
     let Ok(mut guard) = glass.0.lock() else {
-        eprintln!("[LiquidGlass] Не удалось заблокировать состояние для предзагрузки");
+        eprintln!("[LiquidGlass] Failed to lock state for prewarm");
         return;
     };
     if guard.is_some() {
@@ -173,10 +173,10 @@ pub fn prewarm_liquid_glass(
                 last_supported_check: None,
                 display_sync_active: Some(use_display_sync),
             });
-            println!("[LiquidGlass] Кэш проверен и скрипт предзагружен");
+            println!("[LiquidGlass] Cache verified and script preloaded");
         }
         Err(error) => {
-            eprintln!("[LiquidGlass] Ошибка предзагрузки кэша Liquid Glass: {error}");
+            eprintln!("[LiquidGlass] Failed to preload Liquid Glass cache: {error}");
         }
     }
 }

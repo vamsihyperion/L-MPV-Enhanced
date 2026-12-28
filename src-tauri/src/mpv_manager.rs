@@ -144,7 +144,7 @@ impl MpvApi {
     #[allow(clippy::missing_transmute_annotations)]
     unsafe fn load(dll_name: &str) -> Result<Self, String> {
         let lib = Library::new(dll_name)
-            .map_err(|e| format!("Не удалось загрузить {}: {}", dll_name, e))?;
+            .map_err(|e| format!("Failed to load {}: {}", dll_name, e))?;
 
         let create = std::mem::transmute(
             lib.get::<unsafe extern "C" fn() -> *mut MpvHandle>(b"mpv_create\0")
@@ -320,9 +320,9 @@ impl MpvManager {
                 return Ok(loaded);
             }
         }
-        Err("Не найдена библиотека libmpv-2.dll / \
-             mpv-2.dll. Пожалуйста, скачайте её и \
-             поместите рядом с исполняемым файлом."
+        Err("Library libmpv-2.dll / \
+             mpv-2.dll not found. Please download it and \
+             place it next to the executable."
             .to_string())
     }
 
@@ -336,7 +336,7 @@ impl MpvManager {
             let options_started = std::time::Instant::now();
             let handle = (api.create)();
             if handle.is_null() {
-                return Err("Ошибка создания контекста mpv".to_string());
+                return Err("Failed to create mpv context".to_string());
             }
 
             // Path to local configuration for portability
@@ -633,7 +633,7 @@ impl MpvManager {
             });
             if err < 0 {
                 (api.destroy)(handle);
-                return Err(format!("Ошибка инициализации mpv: код {}", err));
+                return Err(format!("Failed to initialize mpv: code {}", err));
             }
 
             let manager = Self::from_raw_parts(handle, api);
@@ -659,9 +659,9 @@ impl MpvManager {
         let handle = self
             .handle
             .lock()
-            .map_err(|_| "Ошибка блокировки мьютекса".to_string())?;
+            .map_err(|_| "Mutex lock error".to_string())?;
         if handle.is_null() {
-            return Err("mpv контекст не инициализирован".to_string());
+            return Err("mpv context is not initialized".to_string());
         }
         f(*handle)
     }
@@ -697,11 +697,11 @@ impl MpvManager {
 
     pub fn command(&self, cmd: &str) -> Result<(), String> {
         self.with_handle(|handle| {
-            let c_cmd = CString::new(cmd).map_err(|e| format!("Ошибка CString: {}", e))?;
+            let c_cmd = CString::new(cmd).map_err(|e| format!("CString error: {}", e))?;
             unsafe {
                 let err = (self.api.command_string)(handle, c_cmd.as_ptr());
                 if err < 0 {
-                    Err(format!("Ошибка команды: код {}", err))
+                    Err(format!("Command error: code {}", err))
                 } else {
                     Ok(())
                 }
@@ -711,11 +711,11 @@ impl MpvManager {
 
     pub fn get_property_string(&self, name: &str) -> Result<String, String> {
         self.with_handle(|handle| {
-            let c_name = CString::new(name).map_err(|e| format!("Ошибка CString: {}", e))?;
+            let c_name = CString::new(name).map_err(|e| format!("CString error: {}", e))?;
             unsafe {
                 let result = (self.api.get_property_string)(handle, c_name.as_ptr());
                 if result.is_null() {
-                    return Err(format!("Свойство '{}' не найдено", name));
+                    return Err(format!("Property '{}' not found", name));
                 }
                 let value = CStr::from_ptr(result).to_string_lossy().into_owned();
                 (self.api.free)(result as *mut c_void);
@@ -726,7 +726,7 @@ impl MpvManager {
 
     pub fn get_property_double(&self, name: &str) -> Result<f64, String> {
         self.with_handle(|handle| {
-            let c_name = CString::new(name).map_err(|e| format!("Ошибка CString: {}", e))?;
+            let c_name = CString::new(name).map_err(|e| format!("CString error: {}", e))?;
             unsafe {
                 let mut value: c_double = 0.0;
                 let err = (self.api.get_property)(
@@ -736,7 +736,7 @@ impl MpvManager {
                     &mut value as *mut c_double as *mut c_void,
                 );
                 if err < 0 {
-                    Err(format!("Ошибка чтения свойства '{}': код {}", name, err))
+                    Err(format!("Failed to read property '{}': code {}", name, err))
                 } else {
                     Ok(value)
                 }
@@ -746,12 +746,12 @@ impl MpvManager {
 
     pub fn set_property_string(&self, name: &str, value: &str) -> Result<(), String> {
         self.with_handle(|handle| {
-            let c_name = CString::new(name).map_err(|e| format!("Ошибка CString: {}", e))?;
-            let c_value = CString::new(value).map_err(|e| format!("Ошибка CString: {}", e))?;
+            let c_name = CString::new(name).map_err(|e| format!("CString error: {}", e))?;
+            let c_value = CString::new(value).map_err(|e| format!("CString error: {}", e))?;
             unsafe {
                 let err = (self.api.set_property_string)(handle, c_name.as_ptr(), c_value.as_ptr());
                 if err < 0 {
-                    Err(format!("Ошибка установки свойства '{}': код {}", name, err))
+                    Err(format!("Failed to set property '{}': code {}", name, err))
                 } else {
                     Ok(())
                 }
@@ -761,7 +761,7 @@ impl MpvManager {
 
     pub fn set_property_double(&self, name: &str, value: f64) -> Result<(), String> {
         self.with_handle(|handle| {
-            let c_name = CString::new(name).map_err(|e| format!("Ошибка CString: {}", e))?;
+            let c_name = CString::new(name).map_err(|e| format!("CString error: {}", e))?;
             unsafe {
                 let mut val = value;
                 let err = (self.api.set_property)(
@@ -771,7 +771,7 @@ impl MpvManager {
                     &mut val as *mut c_double as *mut c_void,
                 );
                 if err < 0 {
-                    Err(format!("Ошибка установки свойства '{}': код {}", name, err))
+                    Err(format!("Failed to set property '{}': code {}", name, err))
                 } else {
                     Ok(())
                 }
@@ -781,7 +781,7 @@ impl MpvManager {
 
     pub fn get_property_bool(&self, name: &str) -> Result<bool, String> {
         self.with_handle(|handle| {
-            let c_name = CString::new(name).map_err(|e| format!("Ошибка CString: {}", e))?;
+            let c_name = CString::new(name).map_err(|e| format!("CString error: {}", e))?;
             unsafe {
                 let mut value: c_int = 0;
                 let err = (self.api.get_property)(
@@ -791,7 +791,7 @@ impl MpvManager {
                     &mut value as *mut c_int as *mut c_void,
                 );
                 if err < 0 {
-                    Err(format!("Ошибка чтения свойства '{}': код {}", name, err))
+                    Err(format!("Failed to read property '{}': code {}", name, err))
                 } else {
                     Ok(value != 0)
                 }

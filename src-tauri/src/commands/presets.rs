@@ -86,7 +86,7 @@ fn migrate_legacy_presets_if_needed(
                                                 Ok(()) => migrated += 1,
                                                 Err(e) => crate::logging::log_warn(
                                                     "presets",
-                                                    &format!("не удалось перенести пресет {name} при миграции: {e}"),
+                                                    &format!("failed to migrate preset {name}: {e}"),
                                                 ),
                                             }
                                         }
@@ -98,7 +98,7 @@ fn migrate_legacy_presets_if_needed(
                     Err(e) => crate::logging::log_warn(
                         "presets",
                         &format!(
-                            "не удалось разобрать legacy {} при миграции: {e}",
+                            "failed to parse legacy {} during migration: {e}",
                             legacy_file.display()
                         ),
                     ),
@@ -106,7 +106,7 @@ fn migrate_legacy_presets_if_needed(
                 Err(e) => crate::logging::log_warn(
                     "presets",
                     &format!(
-                        "не удалось прочитать legacy {} при миграции: {e}",
+                        "failed to read legacy {} during migration: {e}",
                         legacy_file.display()
                     ),
                 ),
@@ -115,7 +115,7 @@ fn migrate_legacy_presets_if_needed(
                 crate::logging::log_warn(
                     "presets",
                     &format!(
-                        "миграция legacy {} не перенесла ни одного пресета",
+                        "legacy {} migration transferred zero presets",
                         legacy_file.display()
                     ),
                 );

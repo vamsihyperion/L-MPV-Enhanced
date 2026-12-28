@@ -1083,7 +1083,7 @@ pub async fn precompile_model_engine_1080p_impl(
 
         crate::log_error(
             "TensorRT Compiler",
-            &format!("Сбой оптимизации модели {}: {}", filename, err_detail),
+            &format!("Failed to optimize model {}: {}", filename, err_detail),
         );
 
         let _ = app.emit(

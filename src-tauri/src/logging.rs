@@ -298,19 +298,19 @@ fn explain_io_error(error: &std::io::Error, dir: &Path) -> (String, String) {
     match error.kind() {
         std::io::ErrorKind::PermissionDenied => (
             format!(
-                "Отказано в доступе к каталогу «{path_str}». Папка защищена операционной системой Windows (UAC) или требует прав администратора."
+                "Access denied to directory \"{path_str}\". The folder is protected by Windows (UAC) or requires administrator privileges."
             ),
-            "Рекомендуется: 1) Переключить сохранение логов на «В системной папке пользователя (AppData)»; 2) Либо запустить плеер от имени администратора; 3) Либо переместить плеер из защищённой папки (например, Program Files) в обычный каталог (C:\\L-MPV или D:\\).".to_string(),
+            "Recommended: 1) Switch log storage to \"System user folder (AppData)\"; 2) Or run the player as administrator; 3) Or move the player out of a protected folder (e.g., Program Files) to a regular directory (C:\\L-MPV or D:\\).".to_string(),
         ),
         std::io::ErrorKind::ReadOnlyFilesystem => (
             format!(
-                "Накопитель или файловая система с каталогом «{path_str}» защищена от записи (Read-Only)."
+                "The drive or filesystem containing \"{path_str}\" is write-protected (Read-Only)."
             ),
-            "Снимите аппаратную или программную защиту от записи с накопителя, либо переключите логи на системную папку AppData.".to_string(),
+            "Remove hardware or software write protection from the drive, or switch logs to the AppData system folder.".to_string(),
         ),
         _ => (
-            format!("Не удалось получить доступ к каталогу «{path_str}»: {error}"),
-            "Проверьте правильность пути, наличие свободного места на накопителе и права текущего пользователя Windows.".to_string(),
+            format!("Failed to access directory \"{path_str}\": {error}"),
+            "Verify the path is valid, ensure free disk space is available, and check current Windows user permissions.".to_string(),
         ),
     }
 }
@@ -423,7 +423,7 @@ pub fn init_logging_config(
 
     if state.is_fallback_active {
         eprintln!(
-            "[L-MPV LOGGING WARN] Целевой каталог логов недоступен ({}). Активирован fallback: {}",
+            "[L-MPV LOGGING WARN] Target logs directory is unavailable ({}). Activated fallback: {}",
             state.target_directory.display(),
             active_dir.display()
         );
@@ -486,7 +486,7 @@ pub fn set_logging_config(
     if mode.trim().eq_ignore_ascii_case("custom")
         && custom_path.map(str::trim).unwrap_or("").is_empty()
     {
-        return Err("Не указан путь к пользовательскому каталогу логов.".to_string());
+        return Err("Custom logs directory path is not specified.".to_string());
     }
 
     let exe_dir = {
@@ -519,7 +519,7 @@ pub fn set_logging_config(
         log_warn(
             "logging",
             &format!(
-                "Каталог логов переключен для текущей сессии, но не удалось записать settings.json: {save_err}"
+                "Logs directory switched for current session, but failed to write settings.json: {save_err}"
             ),
         );
     }
@@ -527,7 +527,7 @@ pub fn set_logging_config(
     log_info(
         "logging",
         &format!(
-            "Каталог сохранения логов переключен на: {} (режим: {})",
+            "Logs directory switched to: {} (mode: {})",
             status.active_directory, status.configured_mode
         ),
     );
@@ -677,7 +677,7 @@ pub fn log_info(context: &str, details: &str) {
 pub fn write_panic_report(logs_dir: &Path, location: &str, payload: &str) {
     let timestamp = format_local_timestamp();
     let report_line = format!(
-        "[{}] [CRASH/PANIC] Локация: {}, Ошибка: {}",
+        "[{}] [CRASH/PANIC] Location: {}, Error: {}",
         timestamp, location, payload
     );
 
@@ -719,12 +719,12 @@ pub fn setup_panic_hook(logs_dir: &Path) {
                     .downcast_ref::<String>()
                     .map(|s| s.as_str())
             })
-            .unwrap_or("Критический сбой выполнения (Box<dyn Any>)");
+            .unwrap_or("Critical runtime panic (Box<dyn Any>)");
 
         let location = panic_info
             .location()
             .map(|l| format!("{}:{}", l.file(), l.line()))
-            .unwrap_or_else(|| "неизвестный модуль".to_string());
+            .unwrap_or_else(|| "unknown module".to_string());
 
         write_panic_report(&logs_dir_owned, &location, payload);
     }));

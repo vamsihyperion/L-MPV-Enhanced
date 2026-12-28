@@ -280,7 +280,7 @@ mod windows_impl {
                     crate::logging::log_info(
                         "app-icon-exe",
                         &format!(
-                            "Иконка exe ({variant_id}) подготовлена и применится при закрытии плеера (блокировка: {detach_err})"
+                            "Exe icon ({variant_id}) staged and will be applied on player exit (lock: {detach_err})"
                         ),
                     );
                     Ok(())
@@ -324,7 +324,7 @@ mod windows_impl {
                 if let Err(err) = apply_exe_icon_blocking(&path_owned, variant_id) {
                     crate::logging::log_warn(
                         "app-icon-exe",
-                        &format!("Не удалось обновить иконку файла exe: {err}"),
+                        &format!("Failed to update exe file icon: {err}"),
                     );
                 }
             })

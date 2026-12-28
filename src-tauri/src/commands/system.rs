@@ -707,7 +707,7 @@ pub fn set_logging_config(
     if let Err(e) = state.mpv.set_property_string("log-file", &mpv_log) {
         crate::logging::log_warn(
             "logging",
-            &format!("не удалось переключить mpv log-file на {mpv_log}: {e}"),
+            &format!("failed to switch mpv log-file to {mpv_log}: {e}"),
         );
     }
     Ok(status)

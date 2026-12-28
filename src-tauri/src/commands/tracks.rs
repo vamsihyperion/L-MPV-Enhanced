@@ -2118,7 +2118,7 @@ pub fn load_external_tracks_internal(
                 );
                 crate::logging::log_warn(
                     "tracks",
-                    &format!("Не удалось подключить внешнюю аудиодорожку {path_str}: {e}"),
+                    &format!("Failed to load external audio track {path_str}: {e}"),
                 );
             } else {
                 existing_external_files
@@ -2199,7 +2199,7 @@ pub fn load_external_tracks_internal(
                 );
                 crate::logging::log_warn(
                     "tracks",
-                    &format!("Не удалось подключить внешние субтитры {path_str}: {e}"),
+                    &format!("Failed to load external subtitle track {path_str}: {e}"),
                 );
             } else {
                 existing_external_files
@@ -2317,7 +2317,7 @@ where
             crate::logging::log_warn(
                 "tracks",
                 &format!(
-                    "Поток субтитров превышает лимит {MAX_SUBTITLE_STDOUT_BYTES} байт для формата {fmt_opt}, дорожка пропущена"
+                    "Subtitle stream exceeds {MAX_SUBTITLE_STDOUT_BYTES} bytes limit for format {fmt_opt}, track skipped"
                 ),
             );
             return Ok(Vec::new());
@@ -2341,7 +2341,7 @@ where
             crate::logging::log_warn(
                 "tracks",
                 &format!(
-                    "FFmpeg вернул ошибку при извлечении субтитров ({fmt_opt} -c:s {codec_opt}): {}",
+                    "FFmpeg returned an error while extracting subtitles ({fmt_opt} -c:s {codec_opt}): {}",
                     err_msg.trim()
                 ),
             );
@@ -2606,7 +2606,7 @@ pub async fn analyze_subtitle_track(
                 );
                 crate::logging::log_warn(
                     "tracks",
-                    &format!("Ошибка прямого извлечения MKV, fallback на FFmpeg: {err}"),
+                    &format!("Direct MKV extraction failed, falling back to FFmpeg: {err}"),
                 );
             }
         }

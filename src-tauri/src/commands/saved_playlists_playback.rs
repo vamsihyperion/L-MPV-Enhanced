@@ -56,7 +56,7 @@ fn load_external_tracks(
             eprintln!("[L-MPV] Ошибка внешних дорожек сохранённого плейлиста: {error}");
             crate::logging::log_warn(
                 "saved_playlists",
-                &format!("Ошибка внешних дорожек сохранённого плейлиста ({target}): {error}"),
+                &format!("Saved playlist external tracks error ({target}): {error}"),
             );
         }
         opening.audio_selected();

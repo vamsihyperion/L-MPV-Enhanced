@@ -40,7 +40,7 @@ fn save_update_resume_session(
         if let Err(err) = std::fs::create_dir_all(parent) {
             crate::logging::log_warn(
                 "updater",
-                &format!("Не удалось создать каталог для update_resume.json: {err}"),
+                &format!("Failed to create directory for update_resume.json: {err}"),
             );
             return;
         }
@@ -50,14 +50,14 @@ fn save_update_resume_session(
             if let Err(err) = std::fs::write(&path, json) {
                 crate::logging::log_warn(
                     "updater",
-                    &format!("Не удалось сохранить update_resume.json: {err}"),
+                    &format!("Failed to save update_resume.json: {err}"),
                 );
             }
         }
         Err(err) => {
             crate::logging::log_warn(
                 "updater",
-                &format!("Не удалось сериализовать update_resume.json: {err}"),
+                &format!("Failed to serialize update_resume.json: {err}"),
             );
         }
     }
@@ -439,13 +439,13 @@ async fn fetch_checksum_manifest(
         None => {
             if let Some(legacy_files) = get_legacy_checksums(&release.tag_name) {
                 eprintln!(
-                    "L-MPV: использована встроенная база контрольных сумм для релиза {}",
+                    "L-MPV: using built-in checksum database for release {}",
                     release.tag_name
                 );
                 crate::logging::log_warn(
                     "updater",
                     &format!(
-                        "Использована встроенная база контрольных сумм для релиза {} (манифест отсутствует)",
+                        "Using built-in checksum database for release {} (manifest missing)",
                         release.tag_name
                     ),
                 );
@@ -566,10 +566,10 @@ pub async fn check_launch_and_update() -> Result<Option<UpdateInfo>, String> {
         }
         Ok(_) => Ok(None),
         Err(e) => {
-            eprintln!("Фоновая проверка обновлений не удалась (оффлайн): {}", e);
+            eprintln!("Background update check failed (offline): {}", e);
             crate::logging::log_warn(
                 "updater",
-                &format!("Фоновая проверка обновлений не удалась (оффлайн): {e}"),
+                &format!("Background update check failed (offline): {e}"),
             );
             Ok(None)
         }
@@ -598,10 +598,10 @@ pub async fn check_for_updates() -> Result<UpdateInfo, String> {
             );
             crate::logging::log_warn(
                 "updater",
-                &format!("Не удалось сбросить откладывание обновления: {error}"),
+                &format!("Failed to reset update postpone state: {error}"),
             );
         } else {
-            println!("L-MPV: сброшен счётчик откладывания обновлений после ручной проверки");
+            println!("L-MPV: update postpone counter reset after manual check");
         }
     }
 
@@ -780,7 +780,7 @@ async fn prepare_and_stage_update(
             eprintln!("L-MPV: {} проверен (blake3 {})", asset.name, actual_hash);
             crate::logging::log_info(
                 "updater",
-                &format!("{} проверен (blake3 {})", asset.name, actual_hash),
+                &format!("{} verified (blake3 {})", asset.name, actual_hash),
             );
             if total_bytes == 0 && downloaded_bytes > last_emitted_bytes {
                 last_emitted_bytes = downloaded_bytes;
