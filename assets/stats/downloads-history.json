@@ -1,9 +1,9 @@
 {
   "repository": "vamsihyperion/L-MPV-Enhanced",
-  "updated_at": "2026-12-27",
-  "total_all_releases": 1,
-  "total_all_assets": 1,
-  "total_packages": 1,
+  "updated_at": "2026-12-28",
+  "total_all_releases": 4,
+  "total_all_assets": 4,
+  "total_packages": 2,
   "total_inference": 0,
   "inference_published_at": "",
   "total_deps": 0,
@@ -29,14 +29,27 @@
       "total_packages": 1,
       "total_inference": 0,
       "total_deps": 0
+    },
+    {
+      "date": "2026-12-28",
+      "total_all_assets": 4,
+      "total_packages": 2,
+      "total_inference": 0,
+      "total_deps": 0
     }
   ],
   "releases": [
     {
       "tag": "v1.0.0",
       "published_at": "2026-12-27T12:05:54Z",
-      "downloads_all_assets": 1,
-      "downloads_packages": 1
+      "downloads_all_assets": 4,
+      "downloads_packages": 2
+    },
+    {
+      "tag": "v1.0.1",
+      "published_at": "2026-12-28T07:34:57Z",
+      "downloads_all_assets": 0,
+      "downloads_packages": 0
     }
   ]
 }
