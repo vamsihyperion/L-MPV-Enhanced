@@ -47,7 +47,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob:",
         "font-src": "'self' data:",
-        "media-src": "'self' data: blob: https://github.com https://objects.githubusercontent.com",
+        "media-src": "'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com https://*.githubusercontent.com",
         "connect-src": "'self' ipc: http://ipc.localhost https://ipc.localhost",
         "worker-src": "'none'",
         "object-src": "'none'",

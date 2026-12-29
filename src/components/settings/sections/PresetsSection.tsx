@@ -318,7 +318,10 @@ export const PresetsSection: React.FC<PresetsSectionProps> = ({ onPresetApplied 
       await applySettingsPreset(preset);
       saveActivePresetId(preset.id);
       setActivePresetId(preset.id);
-      showToast(dict.settings.presets.toastApplied(preset.name));
+      const localizedName =
+        (dict.settings.presets.builtinPresets as Record<string, { name?: string }> | undefined)?.[preset.id]?.name ||
+        preset.name;
+      showToast(dict.settings.presets.toastApplied(localizedName));
       if (onPresetApplied) {
         onPresetApplied(preset);
       }

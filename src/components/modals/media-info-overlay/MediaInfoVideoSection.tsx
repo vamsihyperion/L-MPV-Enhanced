@@ -53,9 +53,21 @@ export const MediaInfoVideoSection: React.FC<MediaInfoVideoSectionProps> = ({
     };
   }, []);
 
-  const activeShaderName = activeShader
-    ? (activeShader.split(/[/\\]/).pop() || activeShader).replace(/\.(glsl|hook)$/i, "")
-    : "";
+  const shaderList = activeShader
+    ? activeShader
+        .split(";")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const shaderNames = shaderList.map((s) =>
+    (s.split(/[/\\]/).pop() || s).replace(/\.(glsl|hook)$/i, "")
+  );
+  const activeShaderLabel =
+    shaderNames.length === 0
+      ? "Off"
+      : shaderNames.length === 1
+      ? `Active · ${shaderNames[0]}`
+      : `Active · ${shaderNames.length} shaders (${shaderNames[0]}…)`;
 
   const displayWidth =
     mediaInfo && (mediaInfo.source_width ?? 0) > 0
@@ -169,10 +181,13 @@ export const MediaInfoVideoSection: React.FC<MediaInfoVideoSectionProps> = ({
         <span className="media-info__label">GLSL Shader</span>
         <span
           className="media-info__value"
-          title={activeShader || "Off"}
-          style={{ opacity: activeShaderName ? 1 : 0.55 }}
+          title={shaderNames.length > 0 ? shaderNames.join("\n") : "Off"}
+          style={{
+            opacity: shaderNames.length > 0 ? 1 : 0.55,
+            color: shaderNames.length > 0 ? "var(--accent, #60a5fa)" : undefined,
+          }}
         >
-          {activeShaderName || "Off"}
+          {activeShaderLabel}
         </span>
       </div>
     </div>

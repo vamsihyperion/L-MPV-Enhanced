@@ -1,4 +1,5 @@
 import { SettingsFooter } from "../settings/components/SettingsFooter";
+import { OverlayScrollbar } from "../settings/components/OverlayScrollbar";
 import { applyAmbientPreview, saveAmbientSettings } from "../../utils/ambientPreviewQueue";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useIsPresent } from "motion/react";
@@ -870,8 +871,8 @@ export function SettingsModal({ onClose, onShowUpdate }: SettingsModalProps) {
           aria-modal="true"
           aria-labelledby="settings-modal-title"
           style={{
-            width: 720,
-            maxWidth: "min(95vw, calc(100vw / var(--ui-scale, 1) - 24px))",
+            width: 920,
+            maxWidth: "min(94vw, calc(100vw / var(--ui-scale, 1) - 24px))",
             maxHeight: SETTINGS_MODAL_MAX_HEIGHT,
             display: "flex",
             flexDirection: "column",
@@ -925,10 +926,13 @@ export function SettingsModal({ onClose, onShowUpdate }: SettingsModalProps) {
           </SelectionRail>
 
           {/* Modal body */}
-          <div className="modal__body" ref={bodyRef} style={{ padding: "var(--settings-section-padding) 16px" }}>
-            <div ref={panelRef} className="settings-tab-panel">
-              {renderTabContent()}
+          <div className="settings-scroll-host">
+            <div className="modal__body" ref={bodyRef} style={{ padding: "var(--settings-section-padding) 16px" }}>
+              <div ref={panelRef} className="settings-tab-panel">
+                {renderTabContent()}
+              </div>
             </div>
+            <OverlayScrollbar scrollRef={bodyRef} />
           </div>
 
           {/* Footer with app version and update check */}
@@ -944,8 +948,8 @@ export function SettingsModal({ onClose, onShowUpdate }: SettingsModalProps) {
           aria-modal="true"
           aria-labelledby="settings-modal-title"
           style={{
-            width: 720,
-            maxWidth: "min(95vw, calc(100vw / var(--ui-scale, 1) - 24px))",
+            width: 920,
+            maxWidth: "min(94vw, calc(100vw / var(--ui-scale, 1) - 24px))",
             maxHeight: SETTINGS_MODAL_MAX_HEIGHT,
             display: "flex",
             flexDirection: "column",
@@ -1010,6 +1014,7 @@ export function SettingsModal({ onClose, onShowUpdate }: SettingsModalProps) {
                 {renderTabContent()}
               </div>
             </div>
+            <OverlayScrollbar scrollRef={bodyRef} />
           </div>
 
           {/* Bottom row: 4 footer island cards */}

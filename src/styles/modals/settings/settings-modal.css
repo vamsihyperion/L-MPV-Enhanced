@@ -1316,26 +1316,31 @@ html.no-animations .color-circle--palette { will-change: auto; }
 
 /* ─── Tabs and category switching animation in settings ─── */
 .settings-tabs {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   border-bottom: 1px solid var(--border);
-  padding: 6px 16px;
+  padding: 6px 14px;
   background: rgba(0, 0, 0, 0.15);
   flex-shrink: 0;
-  gap: var(--space-3);
+  gap: 6px;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.settings-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .settings-tab-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 1 1 0;
+  flex: 1 0 auto;
   min-width: 0;
-  min-height: 30px;
+  min-height: 32px;
   gap: 6px;
-  padding: 5px 6px;
+  padding: 5px 10px;
   background: transparent;
   /* Border is always an integer 1px: toggling active
      does not alter geometry and ensures crisp subpixel corner antialiasing. */
@@ -1366,17 +1371,11 @@ html.no-animations .color-circle--palette { will-change: auto; }
 
 .settings-tab-label {
   min-width: 0;
-  white-space: normal;
-  overflow-wrap: normal;
-  line-height: 1.15;
+  white-space: nowrap;
+  overflow: visible;
+  line-height: 1.35;
+  padding-block: 1px;
   text-align: center;
-}
-
-@supports (text-box-trim: trim-both) {
-  .settings-tab-label {
-    text-box-trim: trim-both;
-    text-box-edge: cap alphabetic;
-  }
 }
 
 /* Tabs — exception to the hover contract: background only, no border.
@@ -1384,7 +1383,7 @@ html.no-animations .color-circle--palette { will-change: auto; }
    (as in the MediaInfo window, which does the same). */
 .settings-tab-btn:hover {
   color: var(--text-primary);
-  background: var(--hover-veil);
+  background: var(--hover-veil-float, rgba(var(--accent-rgb, 127, 199, 255), 0.16));
   border-color: transparent;
 }
 
@@ -1450,7 +1449,7 @@ html.no-animations .color-circle--palette { will-change: auto; }
 .settings-tab-panel {
   overflow-anchor: none;
   min-height: 0;
-  clip-path: inset(-20px);
+  padding-bottom: 8px;
 }
 
 /* The last section of a tab has no hanging bottom margin — no dead space above footer */
@@ -1470,28 +1469,66 @@ html.no-animations .color-circle--palette { will-change: auto; }
   background: transparent;
   overflow-anchor: none;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
-  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  scrollbar-gutter: auto !important;
+  padding-right: 18px !important;
 }
 
 .modal--settings .modal__body::-webkit-scrollbar {
-  display: block;
-  width: 6px;
-  height: 6px;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
-.modal--settings .modal__body::-webkit-scrollbar-track {
-  background: transparent;
+.settings-scroll-host {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.modal--settings .modal__body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.24);
+.overlay-scrollbar {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+  bottom: 8px;
+  width: 10px;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-smooth);
+}
+
+.overlay-scrollbar--visible {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.overlay-scrollbar__thumb {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  width: 5px;
+  min-height: 28px;
   border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    width 120ms var(--ease-smooth),
+    background-color 120ms var(--ease-smooth);
 }
 
-.modal--settings .modal__body::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.42);
+.overlay-scrollbar:hover .overlay-scrollbar__thumb,
+.overlay-scrollbar--dragging .overlay-scrollbar__thumb {
+  width: 7px;
+  right: 1px;
+  background: var(--accent, rgba(255, 255, 255, 0.55));
 }
 
 /* ─── Settings Island Cards: EXCLUSIVELY for "Capsule" style (modal and panel) ─── */
@@ -1572,12 +1609,11 @@ html.no-animations .color-circle--palette { will-change: auto; }
   height: auto;
   min-height: 42px;
   padding: var(--tabs-card-padding);
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  overflow: visible;
+  overflow-x: auto;
   scrollbar-width: none;
 }
 
@@ -1588,12 +1624,12 @@ html.no-animations .color-circle--palette { will-change: auto; }
 
 .modal--settings-capsule .settings-card--tabs .settings-tab-btn,
 .settings-side-panel--capsule .settings-card--tabs .settings-tab-btn {
-  flex: 1 1 0;
+  flex: 1 0 auto;
   min-width: 0;
   height: 100%;
   min-height: 32px;
-  padding: 4px 3px;
-  gap: 3px;
+  padding: 5px 8px;
+  gap: 5px;
   font-size: var(--fs-xs, 12px);
   border-radius: var(--tab-sub-radius);
   border: 1px solid transparent;
@@ -1607,7 +1643,7 @@ html.no-animations .color-circle--palette { will-change: auto; }
 .modal--settings-capsule .settings-card--tabs .settings-tab-btn:hover,
 .settings-side-panel--capsule .settings-card--tabs .settings-tab-btn:hover {
   color: var(--text-primary);
-  background: var(--hover-veil);
+  background: var(--hover-veil-float, rgba(var(--accent-rgb, 127, 199, 255), 0.16));
   border-color: transparent;
 }
 
@@ -1692,20 +1728,19 @@ html.no-animations .color-circle--palette { will-change: auto; }
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  padding: var(--settings-section-padding) 20px;
+  padding: var(--settings-section-padding) 20px var(--settings-section-padding) 20px;
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
   overflow-anchor: none;
+  overscroll-behavior: contain;
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
   scrollbar-gutter: auto !important;
 }
 
 .modal--settings-capsule .settings-card__scroll-container::-webkit-scrollbar,
-.modal--settings-capsule .settings-card--body::-webkit-scrollbar,
-.settings-side-panel--capsule .settings-card__scroll-container::-webkit-scrollbar,
-.settings-side-panel--capsule .settings-card--body::-webkit-scrollbar {
+.settings-side-panel--capsule .settings-card__scroll-container::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;

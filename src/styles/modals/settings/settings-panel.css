@@ -1,5 +1,5 @@
 :root {
-  --settings-panel-width: clamp(560px, 64vw, 720px);
+  --settings-panel-width: clamp(600px, 64vw, 820px);
   --settings-panel-css-width: var(--settings-panel-width);
   --player-controls-bottom: 12px;
   --settings-panel-top-inset: calc(var(--radius-controls, 16px) * 0.5);
@@ -126,7 +126,7 @@
 }
 
 .settings-side-panel__nav-btn:hover {
-  background: var(--hover-veil);
+  background: var(--hover-veil-float, rgba(var(--accent-rgb, 127, 199, 255), 0.16));
   color: var(--text-primary);
 }
 
@@ -193,7 +193,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--settings-section-padding) 16px;
+  padding: var(--settings-section-padding) 18px var(--settings-section-padding) 16px;
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
   scrollbar-gutter: auto !important;

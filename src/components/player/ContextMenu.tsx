@@ -659,7 +659,10 @@ export function ContextMenu({
     try {
       await applySettingsPreset(preset);
       setActivePresetId(preset.id);
-      showOsd(dict.settings.cmenuUI.osdPreset(preset.name), { icon: "sparkles" });
+      const localizedPresetName =
+        (dict.settings.presets.builtinPresets as Record<string, { name?: string }> | undefined)?.[preset.id]?.name ||
+        preset.name;
+      showOsd(dict.settings.cmenuUI.osdPreset(localizedPresetName), { icon: "sparkles" });
     } catch (e) {
       console.error("Ошибка применения пресета:", e);
       showOsd(dict.settings.cmenuUI.osdPresetErr, { isError: true });

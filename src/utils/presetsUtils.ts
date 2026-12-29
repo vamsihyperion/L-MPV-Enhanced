@@ -243,12 +243,12 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       animationsEnabled: true,
       showTrackNames: true,
       visibleButtons: {
-        repeat: false,
-        shuffle: false,
+        repeat: true,
+        shuffle: true,
         alwaysOnTop: true,
-        info: false,
+        info: true,
         mediaInfo: true,
-        visualizer: false,
+        visualizer: true,
         screenshot: true,
         playlist: true,
         fullscreen: true,
@@ -310,12 +310,12 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       animationsEnabled: true,
       showTrackNames: true,
       visibleButtons: {
-        repeat: false,
-        shuffle: false,
+        repeat: true,
+        shuffle: true,
         alwaysOnTop: true,
-        info: false,
+        info: true,
         mediaInfo: true,
-        visualizer: false,
+        visualizer: true,
         screenshot: true,
         playlist: true,
         fullscreen: true,
@@ -377,12 +377,12 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       animationsEnabled: true,
       showTrackNames: true,
       visibleButtons: {
-        repeat: false,
-        shuffle: false,
+        repeat: true,
+        shuffle: true,
         alwaysOnTop: true,
-        info: false,
+        info: true,
         mediaInfo: true,
-        visualizer: false,
+        visualizer: true,
         screenshot: true,
         playlist: true,
         fullscreen: true,
@@ -444,16 +444,16 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       animationsEnabled: true,
       showTrackNames: true,
       visibleButtons: {
-        repeat: false,
-        shuffle: false,
+        repeat: true,
+        shuffle: true,
         alwaysOnTop: true,
-        info: false,
+        info: true,
         mediaInfo: true,
-        visualizer: false,
+        visualizer: true,
         screenshot: true,
         playlist: true,
         fullscreen: true,
-        skipOpening: false,
+        skipOpening: true,
         speed: true,
         seekButtons: true,
       },
@@ -514,7 +514,7 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
         repeat: true,
         shuffle: true,
         alwaysOnTop: true,
-        info: false,
+        info: true,
         mediaInfo: true,
         visualizer: true,
         screenshot: true,
@@ -582,12 +582,12 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       animationsEnabled: true,
       showTrackNames: true,
       visibleButtons: {
-        repeat: false,
-        shuffle: false,
+        repeat: true,
+        shuffle: true,
         alwaysOnTop: true,
-        info: false,
+        info: true,
         mediaInfo: true,
-        visualizer: false,
+        visualizer: true,
         screenshot: true,
         playlist: true,
         fullscreen: true,
@@ -726,7 +726,7 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       showTrackNames: true,
       visibleButtons: {
         repeat: true,
-        shuffle: false,
+        shuffle: true,
         alwaysOnTop: true,
         info: true,
         mediaInfo: true,
@@ -805,10 +805,10 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       showTrackNames: true,
       visibleButtons: {
         repeat: true,
-        shuffle: false,
+        shuffle: true,
         alwaysOnTop: true,
-        info: false,
-        mediaInfo: false,
+        info: true,
+        mediaInfo: true,
         visualizer: true,
         screenshot: true,
         playlist: true,
@@ -872,10 +872,10 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
       showTrackNames: true,
       visibleButtons: {
         repeat: true,
-        shuffle: false,
+        shuffle: true,
         alwaysOnTop: true,
-        info: false,
-        mediaInfo: false,
+        info: true,
+        mediaInfo: true,
         visualizer: true,
         screenshot: true,
         playlist: true,
@@ -919,17 +919,17 @@ export async function captureCurrentSettings(name: string): Promise<SettingsPres
   const showTrackNames = localStorage.getItem("l-mpv-show-track-names") !== "false";
 
   let visibleButtons: Record<string, boolean> = {
-    repeat: false,
-    shuffle: false,
+    repeat: true,
+    shuffle: true,
     alwaysOnTop: true,
-    info: false,
-    mediaInfo: false,
-    visualizer: false,
+    info: true,
+    mediaInfo: true,
+    visualizer: true,
     screenshot: true,
     playlist: true,
     fullscreen: true,
     skipOpening: true,
-    speed: false,
+    speed: true,
     seekButtons: true,
   };
   try {
@@ -977,7 +977,7 @@ export async function captureCurrentSettings(name: string): Promise<SettingsPres
 
   return {
     id: `preset_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    name: name.trim() || "Пользовательский пресет",
+    name: name.trim() || "Custom preset",
     createdAt: Date.now(),
     isBuiltIn: false,
     data: {
@@ -1290,9 +1290,9 @@ export async function exportPresetToFile(preset: SettingsPreset): Promise<string
   const defaultFileName = `l-mpv-preset-${cleanName}.json`;
 
   return saveTextWithDialog({
-    title: `Экспорт пресета «${preset.name}»`,
+    title: `Export preset "${preset.name}"`,
     defaultFileName,
-    filterName: "Пресет L-MPV (*.json)",
+    filterName: "L-MPV Preset (*.json)",
     extensions: ["json"],
     content: JSON.stringify(preset, null, 2),
   });
@@ -1306,9 +1306,9 @@ export async function exportAllPresetsToFile(presets: SettingsPreset[]): Promise
   const defaultFileName = `l-mpv-presets-all-${new Date().toISOString().slice(0, 10)}.json`;
 
   return saveTextWithDialog({
-    title: "Экспорт всех пресетов настроек",
+    title: "Export all settings presets",
     defaultFileName,
-    filterName: "Пресеты L-MPV (*.json)",
+    filterName: "L-MPV Presets (*.json)",
     extensions: ["json"],
     content: JSON.stringify(userOnly, null, 2),
   });
@@ -1320,12 +1320,12 @@ export async function exportAllPresetsToFile(presets: SettingsPreset[]): Promise
 export async function importPresetsFromNativeDialog(): Promise<SettingsPreset[]> {
   try {
     const selectedPath = await open({
-      title: "Выберите файл пресета для импорта (.json)",
+      title: "Select preset file to import (.json)",
       multiple: false,
       directory: false,
       filters: [
         {
-          name: "Файлы пресетов (*.json)",
+          name: "Preset files (*.json)",
           extensions: ["json"],
         },
       ],
@@ -1366,11 +1366,11 @@ export function parseImportedPresets(jsonString: string): SettingsPreset[] {
     for (const item of list) {
       if (!item || typeof item !== "object") continue;
       const d = (item.data && typeof item.data === "object") ? item.data : item;
-      const rawName = typeof item.name === "string" ? item.name : "Импортированный пресет";
+      const rawName = typeof item.name === "string" ? item.name : "Imported preset";
 
       valid.push({
         id: `preset_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        name: `${rawName.replace(/\s*\(Импорт\)\s*/g, "")} (Импорт)`,
+        name: `${rawName.replace(/\s*\((Import|Импорт)\)\s*/g, "")} (Import)`,
         createdAt: Date.now(),
         isBuiltIn: false,
         data: {
@@ -1436,7 +1436,7 @@ export function parseImportedPresets(jsonString: string): SettingsPreset[] {
     }
     return valid;
   } catch (e) {
-    throw new Error("Неверный формат JSON файла пресета");
+    throw new Error("Invalid preset JSON file format");
   }
 }
 

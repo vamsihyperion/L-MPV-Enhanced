@@ -1,4 +1,5 @@
 import { SettingsFooter } from "./components/SettingsFooter";
+import { OverlayScrollbar } from "./components/OverlayScrollbar";
 import { MotionSurface } from "../motion/MotionSurface";
 import { SelectionRail } from "../motion/SelectionRail";
 import { useSurfaceDismiss } from "../motion/useSurfaceDismiss";
@@ -464,9 +465,17 @@ export function SettingsPanel({ onClose, onShowUpdate }: SettingsPanelProps) {
   useEffect(() => {
     const scrollElement = scrollRef.current;
     if (!scrollElement) return;
-    const savedScrollTop = getSettingsViewSession().panelScrollTop;
+    const session = getSettingsViewSession();
+    const targetSection = session.panelSection as SectionId;
     const restoreFrame = requestAnimationFrame(() => {
-      scrollElement.scrollTop = savedScrollTop;
+      if (targetSection && targetSection !== "section-general") {
+        const targetEl = document.getElementById(targetSection);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+          return;
+        }
+      }
+      scrollElement.scrollTop = session.panelScrollTop;
     });
     const handleScroll = () => {
       updateSettingsViewSession({ panelScrollTop: scrollElement.scrollTop });
@@ -1001,6 +1010,7 @@ export function SettingsPanel({ onClose, onShowUpdate }: SettingsPanelProps) {
               <div className="settings-card__scroll-container" ref={scrollRef}>
                 {renderSections()}
               </div>
+              <OverlayScrollbar scrollRef={scrollRef} />
             </div>
 
             {/* Bottom row: 4 footer island cards */}
@@ -1051,8 +1061,11 @@ export function SettingsPanel({ onClose, onShowUpdate }: SettingsPanelProps) {
               </button>
             </div>
 
-            <div className="settings-side-panel__scroll" ref={scrollRef}>
-              {renderSections()}
+            <div className="settings-scroll-host">
+              <div className="settings-side-panel__scroll" ref={scrollRef}>
+                {renderSections()}
+              </div>
+              <OverlayScrollbar scrollRef={scrollRef} />
             </div>
 
             {footerElement}

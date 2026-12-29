@@ -33,7 +33,7 @@
   .selection-rail > button { background: transparent !important; }
   /* Changing weight changes intrinsic chip width and shifts neighbouring tabs. */
   .selection-rail > button { font-weight: 500 !important; }
-  .selection-rail > button:hover { background: var(--hover-veil) !important; }
+  .selection-rail > button:hover { background: var(--hover-veil-float, rgba(var(--accent-rgb, 127, 199, 255), 0.16)) !important; }
   .selection-rail > :is([aria-current="true"], [aria-selected="true"], [aria-pressed="true"]) {
     background: transparent !important;
     border-color: transparent !important;

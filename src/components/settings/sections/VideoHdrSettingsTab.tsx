@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { MonitorPlay, Cpu, Sparkles, RefreshCw, Wand2, FolderOpen, XCircle } from "lucide-react";
 
 interface ShaderEntry {
@@ -484,9 +485,14 @@ export const VideoHdrSettingsTab: React.FC = () => {
               type="button"
               style={toggleBtnStyle(!activeShader)}
               onClick={async () => {
-                await invoke("set_glsl_shader", { path: "" }).catch(() => {});
-                flash("Shaders disabled");
-                refresh();
+                try {
+                  await invoke("set_glsl_shader", { path: "" });
+                  window.dispatchEvent(new Event("l-mpv-shader-changed"));
+                  flash("Shaders disabled");
+                  refresh();
+                } catch (e) {
+                  flash(`Error: ${String(e)}`);
+                }
               }}
             >
               <XCircle size={13} style={{ marginRight: 5, verticalAlign: "middle" }} />
@@ -497,11 +503,19 @@ export const VideoHdrSettingsTab: React.FC = () => {
               style={toggleBtnStyle(false)}
               onClick={async () => {
                 try {
-                  await invoke("import_shader_files");
-                  flash("Shaders imported");
+                  const selected = await openFileDialog({
+                    multiple: true,
+                    filters: [{ name: "GLSL Shaders", extensions: ["glsl", "hook", "gl"] }],
+                  });
+                  if (!selected) return;
+                  const paths = Array.isArray(selected) ? selected : [selected];
+                  if (paths.length === 0) return;
+                  await invoke("import_shader_files", { paths });
+                  window.dispatchEvent(new Event("l-mpv-shader-changed"));
+                  flash(`Imported ${paths.length} shader${paths.length === 1 ? "" : "s"}`);
                   refresh();
                 } catch (e) {
-                  flash(`Import: ${String(e)}`);
+                  flash(`Import error: ${String(e)}`);
                 }
               }}
             >
@@ -524,6 +538,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
                 onClick={async () => {
                   try {
                     await invoke("set_glsl_shader_chain", { relPaths: preset.chain });
+                    window.dispatchEvent(new Event("l-mpv-shader-changed"));
                     flash(`Applied Anime4K ${preset.label}`);
                     refresh();
                   } catch (e) {
@@ -537,11 +552,38 @@ export const VideoHdrSettingsTab: React.FC = () => {
           </div>
         </div>
 
+        {/* Dedicated Deinterlace Mode Control */}
+        <div style={rowStyle}>
+          <div style={labelWrapStyle}>
+            <span style={titleStyle}>Deinterlace Mode</span>
+            <span style={descStyle}>
+              Removes horizontal combing lines on interlaced DVD / TV video (480i / 1080i).
+            </span>
+          </div>
+          <select
+            style={selectStyle}
+            value={videoState?.deinterlace || "no"}
+            onChange={async (e) => {
+              const mode = e.target.value;
+              try {
+                await invoke("set_video_property", { key: "deinterlace", value: mode });
+                flash(`Deinterlace: ${mode.toUpperCase()}`);
+                refresh();
+              } catch (err) {
+                flash(`Error: ${String(err)}`);
+              }
+            }}
+          >
+            <option value="no">OFF (Progressive)</option>
+            <option value="auto">Auto (Detect Interlaced)</option>
+            <option value="yes">ON (Force Deinterlace)</option>
+          </select>
+        </div>
+
         {/* Quick Video Filters */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
           {(
             [
-              ["deinterlace", "Deinterlace", videoState?.deinterlace === "yes"],
               ["deband", "Deband", videoState?.deband === "yes"],
               ["interpolation", "Interpolation", videoState?.interpolation === "yes"],
               ["icc-profile-auto", "Auto ICC Profile", videoState?.icc_profile_auto === "yes"],
@@ -552,12 +594,16 @@ export const VideoHdrSettingsTab: React.FC = () => {
               type="button"
               style={{ ...toggleBtnStyle(on), padding: "5px 12px", fontSize: "11.5px" }}
               onClick={async () => {
-                await invoke("set_video_property", {
-                  property: prop,
-                  value: on ? "no" : "yes",
-                }).catch(() => {});
-                flash(`${label}: ${on ? "OFF" : "ON"}`);
-                refresh();
+                try {
+                  await invoke("set_video_property", {
+                    key: prop,
+                    value: on ? "no" : "yes",
+                  });
+                  flash(`${label}: ${on ? "OFF" : "ON"}`);
+                  refresh();
+                } catch (err) {
+                  flash(`Error: ${String(err)}`);
+                }
               }}
             >
               {label}: {on ? "ON" : "OFF"}
@@ -613,9 +659,14 @@ export const VideoHdrSettingsTab: React.FC = () => {
                         whiteSpace: "nowrap",
                       }}
                       onClick={async () => {
-                        await invoke("set_glsl_shader", { path: s.abs_path }).catch(() => {});
-                        flash(`Shader: ${s.label}`);
-                        refresh();
+                        try {
+                          await invoke("set_glsl_shader", { path: s.abs_path });
+                          window.dispatchEvent(new Event("l-mpv-shader-changed"));
+                          flash(`Shader: ${s.label}`);
+                          refresh();
+                        } catch (err) {
+                          flash(`Error: ${String(err)}`);
+                        }
                       }}
                     >
                       {s.label}

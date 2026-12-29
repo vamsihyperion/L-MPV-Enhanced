@@ -546,12 +546,11 @@ html:not(.no-animations) .context-menu__item--submenu-open .cmenu-icon__part--ey
 
 .context-menu,
 .context-menu__submenu {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
 }
 
 .context-menu::-webkit-scrollbar,
-.context-menu__submenu::-webkit-scrollbar,
 .context-menu__group::-webkit-scrollbar {
   display: none;
   width: 0;
