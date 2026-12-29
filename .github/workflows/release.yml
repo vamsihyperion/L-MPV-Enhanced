@@ -121,20 +121,18 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'L-MPV Enhanced v__VERSION__ [MANDATORY]'
+          releaseName: 'L-MPV Enhanced v__VERSION__'
           releaseBody: |
-            Automated release of L-MPV Enhanced with Spatial Audio badges, HDR/DV/IMAX detection, GPU switching, Anime4K/GLSL FX, and Real-Time 4K AI Upscaling (DirectML / TensorRT).
+            Patch release of L-MPV Enhanced fixing Settings scrolling, modal/tab layout, preset localization & toggles, shader import/deinterlace controls, and video tour playback.
 
             ### What's New in v__VERSION__
-            **[CRITICAL / MANDATORY UPDATE]** — Required stability, compatibility, and UI release.
 
-            - **No-GPU Windows Launch Fix**: Bundles Microsoft-signed `vulkan-1.dll` loader (installer + portable ZIP) and automatically falls back to `vo=gpu`, `gpu-api=d3d11,auto`, `hwdec=no` on PCs without a hardware GPU.
-            - **Audio Gain Drop Fix**: Flushes stateful FFmpeg audio normalizers (`dynaudnorm`, `acompressor`, `loudnorm`) on every track transition (including playlist auto-advance) so volume never drops between songs.
-            - **New `Video / HDR` Settings Tab & Single-Level Context Menus**: Moved deep 3rd-level nested popouts into a dedicated, scrollable **Video / HDR** tab (GPU, Decoder, Frame Sync, plain-English HDR/DV, all GLSL shaders & Anime4K presets). Clamped all right-click menus inside window bounds.
-            - **Visible Scrollbars in Settings & Complete English UI Sweep**: Restored visible scrollbars on all Settings tabs and replaced remaining Russian UI fallbacks (including `Clear cache` and 50+ heatmap/control strings).
-            - **Audio Track Menu UX**: Clicking the audio button now opens the track menu directly and auto-closes immediately after selecting a track.
-            - **NSIS Format Picker & `/ALLASSOC` Flag**: Interactive installer page with **Select All** + **Video / Audio / Disc & Playlists** checkboxes, plus silent `/ALLASSOC` CLI switch.
-            - **Post-Install / Post-Update Intro Tour**: Interactive step-by-step navigation tour on first launch after install/update (replayable anytime from `Settings → System`), plus a **Watch Video** tab backed by `scripts/record-release-tour.mjs` (crisp 4K silent H.264 release video).
+            - **Custom Overlay Scrollbar**: Replaced the conflicting native WebView2 scrollbar across all Settings modes (Modern modal, Capsule modal, Classic sidebar, Capsule sidebar) with a smooth, draggable `<OverlayScrollbar>` that tracks expanding/collapsing nested accordions (e.g. `Visualization → Timeline Activity Heatmap`) in real time.
+            - **Wider Settings Modal, Sidebar & Crisp Tabs**: Increased modal width (`920px`) and sidebar width (`clamp(600px, 64vw, 820px)`), switched tab bars to balanced flex layout, removed descender-clipping `text-box-trim` (fixing clipped `Upscaling`, `Keybindings`, `System` letters), and improved tab hover visibility across all themes.
+            - **Full English Preset Localization & Toggles**: Localized preset toast/OSD notifications and native import/export file picker dialogs (`Preset files (*.json)`), and enabled all 12 control bar preference toggles across all built-in presets.
+            - **Video Tour Playback Fix**: Allowed `release-assets.githubusercontent.com` and `*.githubusercontent.com` in CSP `media-src` so GitHub Release video redirects play reliably in-app.
+            - **Video / HDR Controls & Shader Fixes**: Fixed `set_video_property` key parameter, added dedicated **Deinterlace Mode** selector (`no` / `auto` / `yes`), wired native GLSL shader file picker import, updated multi-shader MediaInfo chain display, and enabled smooth scrolling in context submenus.
+            - **Settings Tab Deep-Linking**: Clicking `Video / HDR` shortcuts from the right-click menu now lands directly on the corresponding tab/section across all presets (`Neon Tokyo`, `Silent Titanium`, `Obsidian Studio`, etc.).
 
             ### Quick CLI Usage
             Add the install folder (e.g. `C:\L-MPV Enhanced`) to your Windows `PATH` (folder only, no quotes or `.exe`), open a new terminal, and run:
