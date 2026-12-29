@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Send Telegram topic announcement
+      - name: Send formatted Telegram topic announcement with screenshots
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -28,11 +28,15 @@ jobs:
           EVENT_URL: ${{ github.event.release.html_url }}
         run: |
           python3 - <<'PY'
-          import json, os, subprocess, urllib.request
+          import html, json, os, re, subprocess, urllib.request
 
           repo = os.environ["REPO"]
           tag = os.environ["TAG"]
           ver = tag.lstrip("v")
+          bot_token = os.environ["BOT_TOKEN"]
+          chat_id = os.environ["CHAT_ID"]
+          topic_id = int(os.environ["TOPIC_ID"])
+
           title = os.environ.get("EVENT_TITLE") or ""
           body = (os.environ.get("EVENT_BODY") or "").strip()
           url = os.environ.get("EVENT_URL") or f"https://github.com/{repo}/releases/tag/{tag}"
@@ -51,27 +55,145 @@ jobs:
                   print("Warning: could not fetch release details via gh:", exc)
                   title = title or f"L-MPV Enhanced {tag}"
 
+          def md_to_telegram_html(md: str) -> str:
+              lines = []
+              in_code_block = False
+              for raw_line in md.splitlines():
+                  line = raw_line.rstrip()
+                  if line.strip().startswith("```"):
+                      if not in_code_block:
+                          in_code_block = True
+                          lines.append("<pre>")
+                      else:
+                          in_code_block = False
+                          lines.append("</pre>")
+                      continue
+                  if in_code_block:
+                      lines.append(html.escape(line))
+                      continue
+
+                  # Headings -> bold section header
+                  h = re.match(r"^(#{1,4})\s+(.*)$", line)
+                  if h:
+                      heading = html.escape(h.group(2).strip())
+                      heading = re.sub(r"\*\*(.+?)\*\*", r"\1", heading)
+                      lines.append(f"\n<b>▸ {heading}</b>")
+                      continue
+
+                  # Bullet items
+                  is_bullet = False
+                  b = re.match(r"^\s*[-*]\s+(.*)$", line)
+                  if b:
+                      is_bullet = True
+                      line = b.group(1)
+
+                  # Protect inline code first
+                  code_tokens = []
+                  def save_code(m):
+                      code_tokens.append(f"<code>{html.escape(m.group(1))}</code>")
+                      return f"\x00CODE{len(code_tokens)-1}\x00"
+
+                  line = re.sub(r"`([^`]+)`", save_code, line)
+                  line = html.escape(line)
+                  # Bold (**text**) and italic (*text*)
+                  line = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", line)
+                  line = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"<i>\1</i>", line)
+                  # Restore inline code
+                  for idx, tok in enumerate(code_tokens):
+                      line = line.replace(f"\x00CODE{idx}\x00", tok)
+
+                  if is_bullet:
+                      lines.append(f"• {line}")
+                  else:
+                      lines.append(line)
+
+              if in_code_block:
+                  lines.append("</pre>")
+
+              out = "\n".join(lines)
+              out = re.sub(r"\n{3,}", "\n\n", out).strip()
+              return out
+
+          def tg_call(method: str, payload: dict):
+              req = urllib.request.Request(
+                  f"https://api.telegram.org/bot{bot_token}/{method}",
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={"Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(req) as resp:
+                  body_txt = resp.read().decode("utf-8")
+                  print(f"Telegram {method}:", resp.status, body_txt[:240])
+                  return json.loads(body_txt)
+
           combined = (title + " " + body).lower()
           is_mandatory = "[mandatory]" in combined or "[critical]" in combined
-          badge = "🚨 <b>MANDATORY UPDATE</b>\n" if is_mandatory else "✨ <b>NEW RELEASE</b>\n"
+          badge = "🚨 <b>MANDATORY UPDATE</b>" if is_mandatory else "✨ <b>NEW RELEASE</b>"
+          safe_title = html.escape(title)
+          formatted_body = md_to_telegram_html(body)
 
-          short_body = body[:1800] + ("…" if len(body) > 1800 else "")
-          safe_title = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-          safe_body = short_body.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+          # Keep text comfortably under Telegram's 4096-char limit
+          if len(formatted_body) > 3300:
+              cut = formatted_body[:3300].rfind("\n")
+              formatted_body = (formatted_body[:cut] if cut > 0 else formatted_body[:3300]) + "\n…"
 
+          raw_base = f"https://raw.githubusercontent.com/{repo}/main/assets/enhanced"
+          gallery_images = [
+              f"{raw_base}/hdr10-mediainfo-rendering.jpg",
+              f"{raw_base}/video-fx-shaders-menu.jpg",
+              f"{raw_base}/context-menu-cascade.jpg",
+          ]
+
+          # 1. Send crisp screenshot gallery album into the topic (falls back to single sendPhoto)
+          album_caption = (
+              f"{badge}\n"
+              f"<b>{safe_title}</b>\n"
+              f"📦 Version: <code>{html.escape(tag)}</code>  •  Windows 10/11 (x64)"
+          )
+          media_items = []
+          for i, img_url in enumerate(gallery_images):
+              item = {"type": "photo", "media": img_url}
+              if i == 0:
+                  item["caption"] = album_caption
+                  item["parse_mode"] = "HTML"
+              media_items.append(item)
+
+          try:
+              tg_call("sendMediaGroup", {
+                  "chat_id": chat_id,
+                  "message_thread_id": topic_id,
+                  "media": media_items,
+              })
+          except Exception as exc:
+              print("sendMediaGroup failed, falling back to sendPhoto:", exc)
+              try:
+                  tg_call("sendPhoto", {
+                      "chat_id": chat_id,
+                      "message_thread_id": topic_id,
+                      "photo": gallery_images[0],
+                      "caption": album_caption,
+                      "parse_mode": "HTML",
+                  })
+              except Exception as exc2:
+                  print("sendPhoto fallback failed:", exc2)
+
+          # 2. Send cleanly formatted HTML changelog card + inline download buttons
+          divider = "━━━━━━━━━━━━━━━━━━"
           text = (
-              f"{badge}"
-              f"<b>{safe_title}</b>\n\n"
-              f"{safe_body}\n\n"
-              f"📦 <code>{tag}</code>"
+              f"{badge}\n"
+              f"<b>{safe_title}</b>\n"
+              f"{divider}\n"
+              f"{formatted_body}\n"
+              f"{divider}\n"
+              f"🏷 <code>{html.escape(tag)}</code>  •  Windows 10/11 (x64)"
           )
 
           setup_url = f"https://github.com/{repo}/releases/download/{tag}/L-MPV.Enhanced_{ver}_x64-setup.exe"
           portable_url = f"https://github.com/{repo}/releases/download/{tag}/L-MPV-Enhanced-{tag}-portable.zip"
+          cli_url = f"https://github.com/{repo}/releases/download/{tag}/l-mpv-cli.exe"
 
-          payload = {
-              "chat_id": os.environ["CHAT_ID"],
-              "message_thread_id": int(os.environ["TOPIC_ID"]),
+          tg_call("sendMessage", {
+              "chat_id": chat_id,
+              "message_thread_id": topic_id,
               "text": text,
               "parse_mode": "HTML",
               "disable_web_page_preview": True,
@@ -82,17 +204,10 @@ jobs:
                           {"text": "💼 Portable (.zip)", "url": portable_url},
                       ],
                       [
+                          {"text": "⌨️ CLI (l-mpv-cli.exe)", "url": cli_url},
                           {"text": "📋 Release Notes", "url": url},
                       ],
                   ]
               },
-          }
-
-          req = urllib.request.Request(
-              f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage",
-              data=json.dumps(payload).encode("utf-8"),
-              headers={"Content-Type": "application/json"},
-          )
-          with urllib.request.urlopen(req) as resp:
-              print("Telegram response:", resp.status, resp.read().decode("utf-8"))
+          })
           PY
