@@ -13,6 +13,8 @@
 
 /* 3. Player surfaces */
 @import "./styles/player/titlebar.css";
+@import "./styles/player/pip-overlay.css";
+@import "./styles/player/lyrics-overlay.css";
 @import "./styles/player/video-area.css";
 
 @import "./styles/player/controls/controls-base.css";

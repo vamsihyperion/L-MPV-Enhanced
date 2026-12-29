@@ -272,7 +272,7 @@ pub fn update_taskbar_progress(
 ) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        use tauri::Manager;
+        use tauri::{Emitter, Manager};
         use windows::Win32::System::Com::{
             CoCreateInstance, CoInitializeEx, CLSCTX_ALL,
             COINIT_APARTMENTTHREADED,
@@ -749,6 +749,127 @@ pub fn open_logs_folder() -> Result<(), String> {
             .spawn()
             .map_err(|e| format!("Не удалось открыть файловый менеджер: {e}"))?;
         Ok(())
+    }
+}
+
+#[derive(Clone, Debug)]
+struct PipSavedWindowState {
+    position: tauri::PhysicalPosition<i32>,
+    size: tauri::PhysicalSize<u32>,
+    was_maximized: bool,
+    was_always_on_top: bool,
+}
+
+static PIP_ACTIVE: AtomicBool = AtomicBool::new(false);
+static PIP_SAVED_STATE: std::sync::Mutex<Option<PipSavedWindowState>> = std::sync::Mutex::new(None);
+
+/// Returns whether the player window is currently in system-wide PiP miniplayer mode.
+#[tauri::command]
+pub fn get_pip_state() -> bool {
+    PIP_ACTIVE.load(Ordering::SeqCst)
+}
+
+/// Toggles system-wide Picture-in-Picture (PiP) miniplayer mode.
+///
+/// Mirrors YouTube's bottom-right floating miniplayer, pinned always-on-top across
+/// all Windows applications and positioned inside the active monitor's work area
+/// (respecting the taskbar). Exiting cleanly restores prior size, position,
+/// maximized state, and always-on-top flag.
+#[tauri::command]
+pub async fn toggle_pip_mode(app: tauri::AppHandle) -> Result<bool, String> {
+    use tauri::{Emitter, Manager};
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Main window not found".to_string())?;
+
+    let is_pip = PIP_ACTIVE.load(Ordering::SeqCst);
+
+    if !is_pip {
+        // Exit fullscreen cleanly before shrinking into PiP
+        let is_fs = window.is_fullscreen().unwrap_or(false);
+        if is_fs {
+            let _ = toggle_fullscreen(window.clone()).await;
+            tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        }
+
+        let was_maximized = window.is_maximized().unwrap_or(false);
+        let was_always_on_top = window.is_always_on_top().unwrap_or(false);
+
+        if was_maximized {
+            let _ = window.unmaximize();
+            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+        }
+
+        let position = window
+            .outer_position()
+            .unwrap_or(tauri::PhysicalPosition::new(100, 100));
+        let size = window
+            .outer_size()
+            .unwrap_or(tauri::PhysicalSize::new(1280, 720));
+
+        if let Ok(mut guard) = PIP_SAVED_STATE.lock() {
+            *guard = Some(PipSavedWindowState {
+                position,
+                size,
+                was_maximized,
+                was_always_on_top,
+            });
+        }
+
+        // Allow shrinking below the normal 560px minimum width
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(320.0_f64, 180.0_f64)));
+
+        // Target 16:9 YouTube-style miniplayer: 420x236 logical px
+        let scale: f64 = window.scale_factor().unwrap_or(1.0);
+        let pip_w = (420.0_f64 * scale).round() as u32;
+        let pip_h = (236.0_f64 * scale).round() as u32;
+        let margin = (20.0_f64 * scale).round() as i32;
+
+        // Place inside the bottom-right corner of the active monitor's work area
+        let target_pos = window
+            .current_monitor()
+            .ok()
+            .flatten()
+            .map(|m| {
+                let wa = m.work_area();
+                let x = wa.position.x + wa.size.width as i32 - pip_w as i32 - margin;
+                let y = wa.position.y + wa.size.height as i32 - pip_h as i32 - margin;
+                tauri::PhysicalPosition::new(x, y)
+            });
+
+        let _ = window.set_size(tauri::PhysicalSize::new(pip_w, pip_h));
+        if let Some(pos) = target_pos {
+            let _ = window.set_position(pos);
+        }
+        let _ = window.set_always_on_top(true);
+
+        PIP_ACTIVE.store(true, Ordering::SeqCst);
+        let _ = window.emit("pip-mode-changed", true);
+        Ok(true)
+    } else {
+        let saved = PIP_SAVED_STATE
+            .lock()
+            .ok()
+            .and_then(|mut g| g.take());
+
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(560.0_f64, 180.0_f64)));
+
+        if let Some(s) = saved {
+            let _ = window.set_always_on_top(s.was_always_on_top);
+            let _ = window.set_size(s.size);
+            let _ = window.set_position(s.position);
+            if s.was_maximized {
+                let _ = window.maximize();
+            }
+        } else {
+            let _ = window.set_always_on_top(false);
+            let _ = window.set_size(tauri::LogicalSize::new(1280.0_f64, 720.0_f64));
+            let _ = window.center();
+        }
+
+        PIP_ACTIVE.store(false, Ordering::SeqCst);
+        let _ = window.emit("pip-mode-changed", false);
+        Ok(false)
     }
 }
 

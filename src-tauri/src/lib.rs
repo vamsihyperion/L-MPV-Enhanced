@@ -236,6 +236,8 @@ pub fn run() {
             commands::get_watch_history_batch,
             commands::update_taskbar_progress,
             commands::toggle_fullscreen,
+            commands::toggle_pip_mode,
+            commands::get_pip_state,
             commands::extract_track,
             commands::cancel_track_extract,
             commands::get_active_subtitle_lines,
@@ -343,6 +345,7 @@ pub fn run() {
             window_aspect_ratio::get_window_aspect_ratio,
             // Metadata (Lofty) and Windows SMTC
             commands::get_media_metadata,
+            commands::get_audio_lyrics,
             commands::update_smtc_track,
             commands::update_smtc_playback,
             commands::clear_smtc,

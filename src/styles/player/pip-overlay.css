@@ -1,0 +1,163 @@
+/* ─── System-wide Picture-in-Picture (PiP) Miniplayer ───────────────────── */
+body.pip-mode .titlebar,
+body.pip-mode .player-controls-wrapper,
+body.pip-mode .player-controls-wrapper--docked,
+body.pip-mode .audio-corner-badges,
+body.pip-mode .video-corner-badges,
+body.pip-mode .osd-toast,
+body.pip-mode .volume-indicator,
+body.pip-mode .seek-indicator,
+body.pip-mode .center-time-indicator,
+body.pip-mode .playlist-drawer {
+  display: none !important;
+}
+
+body.pip-mode .video-area {
+  cursor: move;
+}
+
+.pip-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: auto;
+  user-select: none;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.pip-overlay__top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 8px 18px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-smooth, ease);
+}
+
+.pip-overlay__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 10px 8px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.45) 60%, transparent);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-smooth, ease);
+}
+
+.pip-overlay:hover .pip-overlay__top,
+.pip-overlay:hover .pip-overlay__bottom,
+.pip-overlay--paused .pip-overlay__top,
+.pip-overlay--paused .pip-overlay__bottom {
+  opacity: 1;
+}
+
+.pip-overlay__btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(15, 18, 24, 0.62);
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.pip-overlay__btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.pip-overlay__btn:active {
+  transform: scale(0.92);
+}
+
+.pip-overlay__btn--close:hover {
+  background: rgba(229, 57, 53, 0.85);
+}
+
+.pip-overlay__progress {
+  position: relative;
+  height: 4px;
+  width: 100%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+  overflow: hidden;
+  transition: height 120ms ease;
+}
+
+.pip-overlay__progress:hover {
+  height: 6px;
+}
+
+.pip-overlay__progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: var(--accent, #ff3b30);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.pip-overlay__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pip-overlay__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pip-overlay__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.pip-overlay__time {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.pip-overlay__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pip-overlay__btn--ctrl {
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.pip-overlay__btn--ctrl:hover {
+  background: rgba(255, 255, 255, 0.16);
+}

@@ -387,6 +387,34 @@ html.no-animations .timeline__pulse {
   will-change: auto;
 }
 
+/* Guarantee audio codec badges (AAC / FLAC / Dolby / DTS) never clip at narrow widths */
+.control-btn:has(.audio-codec-badge),
+.control-btn:has(> img) {
+  width: auto !important;
+  min-width: max-content !important;
+  max-width: none !important;
+  flex-shrink: 0 !important;
+  padding: 0 8px !important;
+  overflow: visible !important;
+}
+
+.control-btn:has(.audio-codec-badge) > img,
+.control-btn:has(.audio-codec-badge) > .audio-codec-badge,
+.control-btn:has(> img) > img {
+  flex-shrink: 0 !important;
+  max-width: none !important;
+}
+
+@container controls (max-width: 680px) {
+  .control-btn--with-label .control-btn__label {
+    display: none;
+  }
+  .control-btn:has(.audio-codec-badge),
+  .control-btn:has(> img) {
+    padding: 0 6px !important;
+  }
+}
+
 .control-btn__label {
   font-size: var(--fs-xs);
   font-weight: 600;

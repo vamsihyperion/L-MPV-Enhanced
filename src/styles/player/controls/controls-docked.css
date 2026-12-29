@@ -155,7 +155,7 @@
 }
 
 /* Button sizes in "Classic" style (36px regular / 40px Play) */
-.player-controls--docked .control-btn:not(.control-btn--with-label) {
+.player-controls--docked .control-btn:not(.control-btn--with-label):not(:has(.audio-codec-badge)):not(:has(> img)) {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-control);

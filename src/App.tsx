@@ -23,6 +23,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { EmptyScreen } from "./components/player/EmptyScreen";
 import "./index.css";
 import { Titlebar } from "./components/player/Titlebar";
+import { PipOverlay } from "./components/player/PipOverlay";
+import { LyricsOverlay } from "./components/player/LyricsOverlay";
 import { FileDragPreview } from "./components/player/FileDragPreview";
 import { PlayerControls } from "./components/player/PlayerControls";
 import { AudioCornerBadges } from "./components/player/AudioCornerBadges";
@@ -153,6 +155,48 @@ function App() {
     toggleSettings,
   } = useModalRouter();
   const appUpdater = useAppUpdater();
+  const [isPipMode, setIsPipMode] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    invoke<boolean>("get_pip_state")
+      .then((active) => {
+        if (mounted) setIsPipMode(Boolean(active));
+      })
+      .catch(() => {});
+
+    const unlistenPromise = listen<boolean>("pip-mode-changed", (event) => {
+      if (mounted) setIsPipMode(Boolean(event.payload));
+    });
+
+    return () => {
+      mounted = false;
+      unlistenPromise.then((fn) => fn()).catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle("pip-mode", isPipMode);
+    return () => {
+      document.body.classList.remove("pip-mode");
+    };
+  }, [isPipMode]);
+
+  useEffect(() => {
+    const onPipKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        invoke<boolean>("toggle_pip_mode").catch(() => {});
+        return;
+      }
+      if (e.key === "Escape" && isPipMode) {
+        e.preventDefault();
+        invoke<boolean>("toggle_pip_mode").catch(() => {});
+      }
+    };
+    window.addEventListener("keydown", onPipKeyDown);
+    return () => window.removeEventListener("keydown", onPipKeyDown);
+  }, [isPipMode]);
 
   // When background download finishes, show the ready toast in the top-right corner
   useEffect(() => {
@@ -1488,6 +1532,16 @@ function App() {
             onClose={handleCloseIntroTour}
           />
         </Suspense>
+      )}
+
+      {hasMedia && !isPipMode && <LyricsOverlay />}
+
+      {isPipMode && (
+        <PipOverlay
+          onExitPip={() => {
+            invoke<boolean>("toggle_pip_mode").catch(() => {});
+          }}
+        />
       )}
 
       <DeferredPlaylistDrawer isOpen={isPlaylistOpen} />

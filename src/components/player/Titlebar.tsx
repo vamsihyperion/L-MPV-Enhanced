@@ -5,6 +5,7 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import {
   Minus,
+  PictureInPicture2,
   X,
 } from "lucide-react";
 import { WindowMaximizeMorphIcon } from "../common/WindowMaximizeMorphIcon";
@@ -109,6 +110,10 @@ export const Titlebar = memo(function Titlebar({ title, mediaTitle }: TitlebarPr
     appWindow.minimize();
   }, [appWindow]);
 
+  const handleTogglePip = useCallback(() => {
+    invoke<boolean>("toggle_pip_mode").catch(() => {});
+  }, []);
+
   const handleMaximize = useCallback(async () => {
     if (isFullscreen) {
       await toggleFullscreen();
@@ -174,6 +179,16 @@ export const Titlebar = memo(function Titlebar({ title, mediaTitle }: TitlebarPr
           />
         )}
         <div className="titlebar__controls">
+          <button
+            type="button"
+            className="titlebar__btn"
+            onClick={handleTogglePip}
+            id="titlebar-pip"
+            title="Picture-in-Picture (Alt+P)"
+            aria-label="Picture-in-Picture"
+          >
+            <PictureInPicture2 size={15} strokeWidth={2.2} />
+          </button>
           <button
             type="button"
             className="titlebar__btn"

@@ -13,6 +13,7 @@ import {
   FastForward,
   FileText,
   MoreHorizontal,
+  PictureInPicture2,
 } from "lucide-react";
 import { Timeline } from "./Timeline";
 import {
@@ -1015,16 +1016,28 @@ export function PlayerControls({
   );
 
   const renderFullscreenButton = () => (
-    visibleButtons.fullscreen !== false ? (
+    <>
       <button
+        type="button"
         className="control-btn"
-        onClick={toggleFullscreen}
-        id="btn-fullscreen"
-        aria-label={isFullscreen ? dict.controls.exitFullscreen : dict.controls.fullscreen}
+        onClick={() => invoke<boolean>("toggle_pip_mode").catch(() => {})}
+        id="btn-pip"
+        title="Picture-in-Picture (Alt+P)"
+        aria-label="Picture-in-Picture"
       >
-        <FullscreenMorphIcon isFullscreen={isFullscreen} size={20} />
+        <PictureInPicture2 size={18} strokeWidth={2.1} />
       </button>
-    ) : null
+      {visibleButtons.fullscreen !== false ? (
+        <button
+          className="control-btn"
+          onClick={toggleFullscreen}
+          id="btn-fullscreen"
+          aria-label={isFullscreen ? dict.controls.exitFullscreen : dict.controls.fullscreen}
+        >
+          <FullscreenMorphIcon isFullscreen={isFullscreen} size={20} />
+        </button>
+      ) : null}
+    </>
   );
 
   const handleSetSpeed = useCallback(async (newSpeed: number) => {

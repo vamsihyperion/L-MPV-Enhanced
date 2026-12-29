@@ -12,9 +12,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.1.0-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.1.0"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.2.0-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.2.0"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
+  <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
+  <a href="https://www.reddit.com/r/LMPVEnhanced/"><img src="https://img.shields.io/badge/Reddit-r%2FLMPVEnhanced-FF4500?style=for-the-badge&logo=reddit&logoColor=white&labelColor=21262d" alt="Reddit"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-4f46e5?style=for-the-badge&labelColor=21262d" alt="License GPLv3"></a>
 </p>
 
