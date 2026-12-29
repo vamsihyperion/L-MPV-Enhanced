@@ -1,0 +1,98 @@
+name: "Notify Telegram Topic on Release"
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to announce (e.g. v1.1.0)"
+        required: true
+
+jobs:
+  notify-telegram:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Send Telegram topic announcement
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TOPIC_ID: ${{ secrets.TELEGRAM_TOPIC_ID }}
+          TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
+          EVENT_TITLE: ${{ github.event.release.name }}
+          EVENT_BODY: ${{ github.event.release.body }}
+          EVENT_URL: ${{ github.event.release.html_url }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+
+          repo = os.environ["REPO"]
+          tag = os.environ["TAG"]
+          ver = tag.lstrip("v")
+          title = os.environ.get("EVENT_TITLE") or ""
+          body = (os.environ.get("EVENT_BODY") or "").strip()
+          url = os.environ.get("EVENT_URL") or f"https://github.com/{repo}/releases/tag/{tag}"
+
+          if not title or not body:
+              try:
+                  raw = subprocess.check_output(
+                      ["gh", "release", "view", tag, "--repo", repo, "--json", "name,body,url"],
+                      text=True,
+                  )
+                  info = json.loads(raw)
+                  title = title or info.get("name") or f"L-MPV Enhanced {tag}"
+                  body = body or (info.get("body") or "").strip()
+                  url = info.get("url") or url
+              except Exception as exc:
+                  print("Warning: could not fetch release details via gh:", exc)
+                  title = title or f"L-MPV Enhanced {tag}"
+
+          combined = (title + " " + body).lower()
+          is_mandatory = "[mandatory]" in combined or "[critical]" in combined
+          badge = "🚨 <b>MANDATORY UPDATE</b>\n" if is_mandatory else "✨ <b>NEW RELEASE</b>\n"
+
+          short_body = body[:1800] + ("…" if len(body) > 1800 else "")
+          safe_title = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+          safe_body = short_body.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+          text = (
+              f"{badge}"
+              f"<b>{safe_title}</b>\n\n"
+              f"{safe_body}\n\n"
+              f"📦 <code>{tag}</code>"
+          )
+
+          setup_url = f"https://github.com/{repo}/releases/download/{tag}/L-MPV.Enhanced_{ver}_x64-setup.exe"
+          portable_url = f"https://github.com/{repo}/releases/download/{tag}/L-MPV-Enhanced-{tag}-portable.zip"
+
+          payload = {
+              "chat_id": os.environ["CHAT_ID"],
+              "message_thread_id": int(os.environ["TOPIC_ID"]),
+              "text": text,
+              "parse_mode": "HTML",
+              "disable_web_page_preview": True,
+              "reply_markup": {
+                  "inline_keyboard": [
+                      [
+                          {"text": "⬇️ Setup (.exe)", "url": setup_url},
+                          {"text": "💼 Portable (.zip)", "url": portable_url},
+                      ],
+                      [
+                          {"text": "📋 Release Notes", "url": url},
+                      ],
+                  ]
+              },
+          }
+
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+          )
+          with urllib.request.urlopen(req) as resp:
+              print("Telegram response:", resp.status, resp.read().decode("utf-8"))
+          PY
