@@ -143,7 +143,7 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
         }
       }
 
-      let summary = "Подробнее / Details";
+      let summary = "Details";
       const fullDetailText = detailLines.join("\n");
       const summaryMatch = fullDetailText.match(/<summary\b[^>]*>(.*?)<\/summary>/is);
 

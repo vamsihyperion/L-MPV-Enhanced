@@ -229,7 +229,7 @@ export const ColorSchemeSection: React.FC<ColorSchemeSectionProps> = React.memo(
     isGlassTheme && glassTint !== "transparent" ? glassTint : playerTheme;
   const activeThemeLabel =
     activePlayerSelection === "transparent"
-      ? dict.settings.appearance.colorScheme.playerThemes.transparent || "Прозрачный"
+      ? dict.settings.appearance.colorScheme.playerThemes.transparent || "Transparent"
       : dict.settings.appearance.colorScheme.playerThemes[activePlayerSelection] ||
         PLAYER_THEMES[activePlayerSelection]?.name ||
         "Dark Graphite";
@@ -277,8 +277,8 @@ export const ColorSchemeSection: React.FC<ColorSchemeSectionProps> = React.memo(
               className="color-circle--transparent"
               onClick={() => handleSelectTheme("transparent")}
               selected={glassTint === "transparent"}
-              title={dict.settings.appearance.colorScheme.playerThemes.transparent || "Прозрачный"}
-              aria-label={dict.settings.appearance.colorScheme.playerThemes.transparent || "Прозрачный"}
+              title={dict.settings.appearance.colorScheme.playerThemes.transparent || "Transparent"}
+              aria-label={dict.settings.appearance.colorScheme.playerThemes.transparent || "Transparent"}
             />
           )}
           {(Object.keys(PLAYER_THEMES) as PlayerThemeId[]).map((themeKey) => {

@@ -1,4 +1,5 @@
 import React from "react";
+import { updateSettingsViewSession } from "../../settings/lib/settingsViewSession";
 import {
   Monitor,
   RotateCw,
@@ -399,18 +400,18 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
     shaders = [],
     activeShader = "",
     handleSelectShader,
-    handleSelectShaderChain,
+    handleSelectShaderChain: _handleSelectShaderChain,
     handleImportShaders,
-    gpuState,
+    gpuState: _gpuState,
     gpuNeedsRestart,
-    handleSetGpuMode,
+    handleSetGpuMode: _handleSetGpuMode,
     handleRestartForGpu,
     videoState,
-    handleSetHwdec,
-    handleSetVideoSync,
+    handleSetHwdec: _handleSetHwdec,
+    handleSetVideoSync: _handleSetVideoSync,
     handleSetHdrOption,
     handleSetVideoProperty,
-    handleSetYtdlQuality,
+    handleSetYtdlQuality: _handleSetYtdlQuality,
     handleSetDvSafeMode,
     handleCopyFilePath,
     handleCopyVideoMetadata,
@@ -1167,14 +1168,14 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
         { type: "header", label: dict.settings.cmenuUI.groupHeatmapSource },
         {
           type: "item",
-          label: dict.settings.appearance.heatmap?.sources?.audio || "Громкость звука",
+          label: dict.settings.appearance.heatmap?.sources?.audio || "Audio Volume",
           active: heatmapConfig.dataSource === "audio",
           indicator: "dot",
           action: () => handleSetHeatmapSource("audio"),
         },
         {
           type: "item",
-          label: dict.settings.appearance.heatmap?.sources?.videoBitrate || "Битрейт видео",
+          label: dict.settings.appearance.heatmap?.sources?.videoBitrate || "Video Bitrate",
           active: heatmapConfig.dataSource === "video_bitrate",
           indicator: "dot",
           action: () => handleSetHeatmapSource("video_bitrate"),
@@ -1182,21 +1183,21 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
         { type: "header", label: dict.settings.cmenuUI.groupHeatmapStyle },
         {
           type: "item",
-          label: dict.settings.appearance.heatmap?.styles?.bars || "Столбики",
+          label: dict.settings.appearance.heatmap?.styles?.bars || "Bars",
           active: heatmapConfig.style === "bars",
           indicator: "dot",
           action: () => handleSetHeatmapStyle("bars"),
         },
         {
           type: "item",
-          label: dict.settings.appearance.heatmap?.styles?.spline || "Сплайн-рельеф",
+          label: dict.settings.appearance.heatmap?.styles?.spline || "Fluid Spline",
           active: heatmapConfig.style === "spline",
           indicator: "dot",
           action: () => handleSetHeatmapStyle("spline"),
         },
         {
           type: "item",
-          label: dict.settings.appearance.heatmap?.styles?.blocks || "Ступенчатые блоки",
+          label: dict.settings.appearance.heatmap?.styles?.blocks || "Digital Blocks",
           active: heatmapConfig.style === "blocks",
           indicator: "dot",
           action: () => handleSetHeatmapStyle("blocks"),
@@ -1226,392 +1227,74 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
         if (!built.id) built.id = entry.id;
         rawItems.push(built);
         if (entry.id === "subtitle_track" && handleSelectShader) {
+          const openVideoHdrSettings = () => {
+            updateSettingsViewSession({
+              modalTab: "videoHdr",
+              panelSection: "section-video-hdr",
+            });
+            onShowSettings();
+          };
+
+          // Single-level Video submenu (no 3rd-level nested popouts).
+          // Detailed GPU, Decoder, Frame Sync, HDR, Color, and Aspect controls live in Settings -> Video / HDR.
           rawItems.push({
             id: "video_menu",
             type: "submenu",
             icon: STATIC_ICONS.aspectRatio,
             label: dict.enhanced.videoMenu,
-            info: "GPU adapter, hardware decoder, frame sync, HDR, color, aspect, and ICC settings.",
-            submenuClassName: "context-menu__submenu--has-nested",
+            info: "Quick HDR & display color toggles, plus shortcut to full Video / HDR settings.",
             children: [
-              ...(handleSetGpuMode
-                ? [
-                    {
-                      id: "video_gpu_adapter",
-                      type: "submenu" as const,
-                      label: dict.enhanced.gpuAdapter,
-                      info: "Switch between Integrated GPU (power saving) and Dedicated GPU (4K HDR / Liquid Glass).",
-                      children: [
-                        { type: "header" as const, label: "GPU Selection" },
-                        {
-                          type: "item" as const,
-                          label: "Smart Auto (Recommended)",
-                          info: "Auto-selects dGPU for Liquid Glass / heavy workloads and iGPU for lightweight SDR.",
-                          active: !gpuState || gpuState.mode === "smart",
-                          indicator: "dot" as const,
-                          action: () => handleSetGpuMode("smart"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: "Prefer Integrated GPU (iGPU)",
-                          info: "Saves battery and heat; best for 1080p SDR playback.",
-                          active: gpuState?.mode === "igpu",
-                          indicator: "dot" as const,
-                          action: () => handleSetGpuMode("igpu"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: "Prefer Dedicated GPU (dGPU)",
-                          info: "Forces discrete GPU (high VRAM) for 4K 60fps, Dolby Vision, shaders, and Crystal Glass.",
-                          active: gpuState?.mode === "dgpu",
-                          indicator: "dot" as const,
-                          action: () => handleSetGpuMode("dgpu"),
-                        },
-                        ...(gpuState && gpuState.adapters.length > 0
-                          ? [
-                              { type: "header" as const, label: "Detected Adapters" },
-                              ...gpuState.adapters.map((g) => {
-                                const vramLabel =
-                                  g.dedicated_vram_mb >= 1024
-                                    ? `${(g.dedicated_vram_mb / 1024).toFixed(1)} GB`
-                                    : `${g.dedicated_vram_mb} MB`;
-                                return {
-                                  type: "item" as const,
-                                  label: `${truncateMiddle(g.name, 28)} (${g.is_discrete ? "dGPU" : "iGPU"} · ${vramLabel})`,
-                                  info: `${g.vendor_name} · ${vramLabel} dedicated VRAM · ${g.is_discrete ? "Discrete GPU" : "Integrated GPU"}`,
-                                  active:
-                                    gpuState.mode === "custom" &&
-                                    gpuState.selected_adapter.toLowerCase() === g.name.toLowerCase(),
-                                  indicator: "dot" as const,
-                                  action: () => handleSetGpuMode("custom", g.name),
-                                };
-                              }),
-                            ]
-                          : []),
-                        ...(gpuNeedsRestart && handleRestartForGpu
-                          ? [
-                              { type: "divider" as const },
-                              {
-                                type: "item" as const,
-                                label: "Restart Player to Apply GPU",
-                                info: "Relaunches L-MPV with the current file so the new DXGI adapter takes effect cleanly.",
-                                action: handleRestartForGpu,
-                              },
-                            ]
-                          : []),
-                      ],
-                    },
-                  ]
-                : []),
-              ...(handleSetHwdec
-                ? [
-                    {
-                      id: "video_decoder",
-                      type: "submenu" as const,
-                      label: dict.enhanced.decoderHwdec,
-                      info: "Select hardware or software video decoder backend.",
-                      children: [
-                        { type: "header" as const, label: "Hardware Decoding" },
-                        ...[
-                          { id: "no", label: "Software (CPU)", info: "Decodes on CPU only. Highest compatibility, highest CPU load." },
-                          { id: "auto-safe", label: "Auto-select (Safe)", info: "Automatically picks the safest working hardware decoder." },
-                          { id: "auto-copy", label: "Auto-select (Copy-back)", info: "Hardware decode copied to RAM — best for heavy GLSL shaders and filters." },
-                          { id: "nvdec", label: "NVDEC Hardware", info: "Direct NVIDIA GPU decoding. Zero-copy, fastest on RTX/GTX." },
-                          { id: "nvdec-copy", label: "NVDEC Copy-back", info: "NVIDIA decoding copied back to RAM for full filter/shader compatibility." },
-                          { id: "d3d11va", label: "D3D11VA Hardware", info: "Direct3D 11 native zero-copy decode. Works on AMD, Intel, and NVIDIA." },
-                          { id: "d3d11va-copy", label: "D3D11VA Copy-back", info: "D3D11VA decode copied back to system RAM for filter compatibility." },
-                          { id: "d3d12va-copy", label: "D3D12VA Copy-back", info: "Direct3D 12 video decode copied back to system RAM." },
-                        ].map((opt) => ({
-                          type: "item" as const,
-                          label: opt.label,
-                          info: opt.info,
-                          active: (videoState?.hwdec || "auto-safe") === opt.id,
-                          indicator: "dot" as const,
-                          action: () => handleSetHwdec(opt.id, opt.label),
-                        })),
-                      ],
-                    },
-                  ]
-                : []),
-              ...(handleSetVideoSync
-                ? [
-                    {
-                      id: "video_frame_sync",
-                      type: "submenu" as const,
-                      label: dict.enhanced.frameSyncMode,
-                      info: "Controls how video frame timing aligns with audio and display refresh rate.",
-                      children: [
-                        { type: "header" as const, label: "Synchronization" },
-                        ...[
-                          { id: "audio", label: "Audio (Default)", info: "Locks video to the audio clock. Prevents A/V drift on high-load or 144 Hz setups." },
-                          { id: "display-resample", label: "Display Resample", info: "Resamples audio to match monitor refresh rate. Smooth motion, heavier on iGPU." },
-                          { id: "display-resample-vdrop", label: "Display Resample (vdrop)", info: "Same as Display Resample, but drops frames if display falls behind." },
-                          { id: "display-tempo", label: "Display Tempo", info: "Adjusts audio tempo slightly without pitch change to match display cadence." },
-                          { id: "desync", label: "Desync", info: "Uncouples video from audio timing (diagnostics/benchmarking only)." },
-                        ].map((opt) => ({
-                          type: "item" as const,
-                          label: opt.label,
-                          info: opt.info,
-                          active: (videoState?.video_sync || "audio") === opt.id,
-                          indicator: "dot" as const,
-                          action: () => handleSetVideoSync(opt.id, opt.label),
-                        })),
-                      ],
-                    },
-                  ]
-                : []),
+              {
+                type: "header" as const,
+                label: videoState?.display_hdr_enabled
+                  ? "Detected: HDR Display (ON)"
+                  : videoState?.display_hdr_supported
+                  ? "Detected: HDR Monitor (Windows HDR Off)"
+                  : "Detected: Standard SDR Display",
+              },
               ...(handleSetHdrOption
                 ? [
                     {
-                      id: "video_hdr",
-                      type: "submenu" as const,
-                      label: dict.enhanced.hdrMenu,
-                      info: "Controls how HDR and Dolby Vision videos display on your screen so colors never look washed out or too dark.",
-                      children: [
-                        {
-                          type: "header" as const,
-                          label: videoState?.display_hdr_enabled
-                            ? "Detected: HDR Display (ON)"
-                            : videoState?.display_hdr_supported
-                            ? "Detected: HDR Monitor (Windows HDR Off)"
-                            : "Detected: Standard SDR Display",
-                        },
-                        {
-                          type: "item" as const,
-                          label: "Auto-Match Display (Recommended)",
-                          info: videoState?.display_hdr_enabled
-                            ? "Your screen is in HDR mode — sends real HDR directly to preserve bright highlights and accurate colors."
-                            : "Your screen is in SDR mode — converts HDR movies cleanly to normal brightness so colors look rich, not washed out.",
-                          active:
-                            videoState?.display_hdr_enabled
-                              ? videoState?.target_colorspace_hint === "yes"
-                              : videoState?.target_colorspace_hint === "no" &&
-                                videoState?.tone_mapping === "bt.2390",
-                          indicator: "check" as const,
-                          action: () => {
-                            if (videoState?.display_hdr_enabled) {
-                              handleSetHdrOption("target-colorspace-hint", "yes", "HDR Mode: Native HDR");
-                              handleSetHdrOption("tone-mapping", "auto", "Highlight Mapping: Smart Auto");
-                            } else {
-                              handleSetHdrOption("target-colorspace-hint", "no", "HDR Mode: SDR Conversion");
-                              handleSetHdrOption("tone-mapping", "bt.2390", "Highlight Mapping: Balanced (BT.2390)");
-                            }
-                            handleSetHdrOption("hdr-compute-peak", "yes", "Adaptive Brightness");
-                            handleSetHdrOption("gamut-mapping-mode", "perceptual", "Color Preservation: Natural");
-                          },
-                        },
-                        ...(handleSetDvSafeMode
-                          ? [
-                              {
-                                type: "item" as const,
-                                label: "Dolby Vision Fix (Use HDR10 Layer)",
-                                info: "Turn this ON only if a Dolby Vision video looks washed out, purple/green, or too dark. Plays its standard HDR10 color layer instead.",
-                                active: videoState?.vo === "gpu",
-                                indicator: "check" as const,
-                                action: () => handleSetDvSafeMode(videoState?.vo !== "gpu"),
-                              },
-                            ]
-                          : []),
-                        {
-                          type: "item" as const,
-                          label: "Adaptive Brightness (Per Scene)",
-                          info: "Checks how bright each scene is so dark scenes stay detailed and bright scenes do not look blown out. Recommended ON.",
-                          active: videoState?.hdr_compute_peak === "yes",
-                          indicator: "check" as const,
-                          action: () =>
-                            handleSetHdrOption(
-                              "hdr-compute-peak",
-                              videoState?.hdr_compute_peak === "yes" ? "no" : "yes",
-                              "Adaptive Brightness"
-                            ),
-                        },
-                        {
-                          type: "item" as const,
-                          label: "Send HDR Directly to Monitor",
-                          info: "Turn ON only if your monitor supports HDR and HDR is enabled in Windows Display Settings. Turn OFF on regular SDR screens.",
-                          active: videoState?.target_colorspace_hint === "yes",
-                          indicator: "check" as const,
-                          action: () =>
-                            handleSetHdrOption(
-                              "target-colorspace-hint",
-                              videoState?.target_colorspace_hint === "yes" ? "no" : "yes",
-                              "Send HDR Directly"
-                            ),
-                        },
-                        { type: "header" as const, label: "How Bright Highlights Are Converted" },
-                        ...(
-                          [
-                            ["auto", "Smart Auto", "Lets the player pick the best HDR-to-screen conversion automatically."],
-                            ["bt.2390", "Balanced (Best for SDR)", "Official broadcast look — keeps shadows natural and bright highlights clear without washing out."],
-                            ["spline", "Smooth Highlights", "Gentle transition on very bright areas like skies, sunlight, and explosions."],
-                            ["hable", "Cinematic (Soft Contrast)", "Film-like softer look with slightly darker midtones."],
-                            ["reinhard", "Brighter Midtones", "Lifts dim scenes so they look brighter, though very bright spots may look flatter."],
-                            ["clip", "No Softening (Raw Clip)", "Cuts off brightness above your screen limit — sharpest contrast, but bright details may turn pure white."],
-                          ] as const
-                        ).map(([tm, title, desc]) => ({
-                          type: "item" as const,
-                          label: title,
-                          info: desc,
-                          active: (videoState?.tone_mapping || "auto") === tm,
-                          indicator: "dot" as const,
-                          action: () => handleSetHdrOption("tone-mapping", tm, title),
-                        })),
-                        { type: "header" as const, label: "Screen Brightness Curve" },
-                        ...(
-                          [
-                            ["auto", "Auto (Recommended)", "Matches your display automatically."],
-                            ["srgb", "Standard PC Monitor", "Use for most desktop monitors and laptops."],
-                            ["bt.1886", "Dark-Room TV", "Slightly deeper blacks designed for dim rooms and TVs."],
-                            ["pq", "HDR10 Output", "Force HDR10 brightness curve (only for HDR screens)."],
-                            ["hlg", "Broadcast HDR (HLG)", "Used by live HDR TV broadcasts and some cameras."],
-                          ] as const
-                        ).map(([trc, title, desc]) => ({
-                          type: "item" as const,
-                          label: title,
-                          info: desc,
-                          active: (videoState?.target_trc || "auto") === trc,
-                          indicator: "dot" as const,
-                          action: () => handleSetHdrOption("target-trc", trc, title),
-                        })),
-                        { type: "header" as const, label: "Screen Brightness Limit" },
-                        ...(
-                          [
-                            ["auto", "Auto", "Detects brightness limit automatically."],
-                            ["100", "Standard SDR (100 nits)", "Classic dark-room TV brightness."],
-                            ["203", "Bright SDR / Office (203 nits)", "Best default for most modern laptops and bright rooms."],
-                            ["400", "Entry HDR (400 nits)", "Matches DisplayHDR 400 monitors."],
-                            ["1000", "High-End HDR / OLED (1000 nits)", "Matches bright Mini-LED or OLED HDR displays."],
-                          ] as const
-                        ).map(([pk, title, desc]) => ({
-                          type: "item" as const,
-                          label: title,
-                          info: desc,
-                          active: (videoState?.target_peak || "auto") === pk,
-                          indicator: "dot" as const,
-                          action: () => handleSetHdrOption("target-peak", pk, title),
-                        })),
-                        { type: "header" as const, label: "Color Preservation Style" },
-                        ...(
-                          [
-                            ["perceptual", "Natural Colors (Recommended)", "Gently scales very vivid HDR colors so skin tones and details look accurate."],
-                            ["relative", "True-to-Source", "Keeps exact color accuracy and only trims colors your screen cannot show."],
-                            ["saturation", "Punchy / Vivid", "Keeps stronger color saturation at the cost of slight hue shifts."],
-                            ["desaturate", "Soft / Avoid Clipping", "Lowers vividness slightly so bright colors never lose texture."],
-                            ["clip", "Unchanged (Raw)", "Passes colors as-is; ultra-bright reds/greens may look blocky."],
-                          ] as const
-                        ).map(([gm, title, desc]) => ({
-                          type: "item" as const,
-                          label: title,
-                          info: desc,
-                          active: (videoState?.gamut_mapping_mode || "perceptual") === gm,
-                          indicator: "dot" as const,
-                          action: () => handleSetHdrOption("gamut-mapping-mode", gm, title),
-                        })),
-                      ],
+                      type: "item" as const,
+                      label: "Auto-Match Display (HDR / SDR)",
+                      info: "Picks native HDR when your screen is in HDR mode, or balanced SDR conversion otherwise.",
+                      active: videoState?.display_hdr_enabled
+                        ? videoState?.target_colorspace_hint === "yes"
+                        : videoState?.target_colorspace_hint === "no" &&
+                          videoState?.tone_mapping === "bt.2390",
+                      indicator: "check" as const,
+                      action: () => {
+                        if (videoState?.display_hdr_enabled) {
+                          handleSetHdrOption("target-colorspace-hint", "yes", "HDR Mode: Native HDR");
+                          handleSetHdrOption("tone-mapping", "auto", "Highlight Mapping: Smart Auto");
+                        } else {
+                          handleSetHdrOption("target-colorspace-hint", "no", "HDR Mode: SDR Conversion");
+                          handleSetHdrOption("tone-mapping", "bt.2390", "Highlight Mapping: Balanced (BT.2390)");
+                        }
+                        handleSetHdrOption("hdr-compute-peak", "yes", "Adaptive Brightness");
+                        handleSetHdrOption("gamut-mapping-mode", "perceptual", "Color Preservation: Natural");
+                      },
+                    },
+                  ]
+                : []),
+              ...(handleSetDvSafeMode
+                ? [
+                    {
+                      type: "item" as const,
+                      label: "Dolby Vision Fix (Use HDR10 Layer)",
+                      info: "Turn ON only if a Dolby Vision video looks washed out, purple/green, or too dark.",
+                      active: videoState?.vo === "gpu",
+                      indicator: "check" as const,
+                      action: () => handleSetDvSafeMode(videoState?.vo !== "gpu"),
                     },
                   ]
                 : []),
               ...(handleSetVideoProperty
                 ? [
                     {
-                      id: "video_color",
-                      type: "submenu" as const,
-                      label: dict.enhanced.colorMenu,
-                      info: "Adjust brightness, contrast, saturation, gamma, and hue.",
-                      children: [
-                        { type: "header" as const, label: "Color Controls" },
-                        {
-                          type: "item" as const,
-                          label: "Reset All Color",
-                          info: "Resets brightness, contrast, saturation, gamma, and hue to 0.",
-                          action: () => {
-                            handleSetVideoProperty("brightness", "0", "Brightness 0");
-                            handleSetVideoProperty("contrast", "0", "Contrast 0");
-                            handleSetVideoProperty("saturation", "0", "Saturation 0");
-                            handleSetVideoProperty("gamma", "0", "Gamma 0");
-                            handleSetVideoProperty("hue", "0", "Hue 0");
-                          },
-                        },
-                        { type: "divider" as const },
-                        {
-                          type: "item" as const,
-                          label: `Brightness +5 (${Math.round(videoState?.brightness ?? 0)})`,
-                          info: "Increases video brightness by +5.",
-                          action: () => handleSetVideoProperty("brightness", String(Math.min(100, Math.round((videoState?.brightness ?? 0) + 5))), "Brightness +5"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: `Brightness -5 (${Math.round(videoState?.brightness ?? 0)})`,
-                          info: "Decreases video brightness by -5.",
-                          action: () => handleSetVideoProperty("brightness", String(Math.max(-100, Math.round((videoState?.brightness ?? 0) - 5))), "Brightness -5"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: `Contrast +5 (${Math.round(videoState?.contrast ?? 0)})`,
-                          info: "Increases image contrast by +5.",
-                          action: () => handleSetVideoProperty("contrast", String(Math.min(100, Math.round((videoState?.contrast ?? 0) + 5))), "Contrast +5"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: `Contrast -5 (${Math.round(videoState?.contrast ?? 0)})`,
-                          info: "Decreases image contrast by -5.",
-                          action: () => handleSetVideoProperty("contrast", String(Math.max(-100, Math.round((videoState?.contrast ?? 0) - 5))), "Contrast -5"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: `Saturation +5 (${Math.round(videoState?.saturation ?? 0)})`,
-                          info: "Boosts color saturation by +5.",
-                          action: () => handleSetVideoProperty("saturation", String(Math.min(100, Math.round((videoState?.saturation ?? 0) + 5))), "Saturation +5"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: `Saturation -5 (${Math.round(videoState?.saturation ?? 0)})`,
-                          info: "Reduces color saturation by -5.",
-                          action: () => handleSetVideoProperty("saturation", String(Math.max(-100, Math.round((videoState?.saturation ?? 0) - 5))), "Saturation -5"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: `Gamma +5 (${Math.round(videoState?.gamma ?? 0)})`,
-                          info: "Lifts midtones by +5.",
-                          action: () => handleSetVideoProperty("gamma", String(Math.min(100, Math.round((videoState?.gamma ?? 0) + 5))), "Gamma +5"),
-                        },
-                        {
-                          type: "item" as const,
-                          label: `Gamma -5 (${Math.round(videoState?.gamma ?? 0)})`,
-                          info: "Deepens midtones by -5.",
-                          action: () => handleSetVideoProperty("gamma", String(Math.max(-100, Math.round((videoState?.gamma ?? 0) - 5))), "Gamma -5"),
-                        },
-                      ],
-                    },
-                    {
-                      id: "video_aspect_override",
-                      type: "submenu" as const,
-                      label: dict.enhanced.aspectOverride,
-                      info: "Force a specific display aspect ratio (16:9, 2.39:1, IMAX 1.43:1, etc.).",
-                      children: [
-                        { type: "header" as const, label: "Aspect Ratio" },
-                        ...[
-                          { id: "-1", label: "Auto (Container)", info: "Use the file's original aspect ratio." },
-                          { id: "16:9", label: "16:9 (Widescreen)", info: "Force standard HD/UHD 1.78:1." },
-                          { id: "16:10", label: "16:10", info: "Force 1.60:1 laptop display ratio." },
-                          { id: "4:3", label: "4:3 (Classic)", info: "Force standard classic 1.33:1." },
-                          { id: "2.39:1", label: "2.39:1 (Scope)", info: "Force cinema anamorphic scope." },
-                          { id: "1.90:1", label: "1.90:1 (IMAX Digital)", info: "Force IMAX Digital aspect ratio." },
-                          { id: "1.43:1", label: "1.43:1 (IMAX GT)", info: "Force full IMAX GT 70mm aspect ratio." },
-                        ].map((ar) => ({
-                          type: "item" as const,
-                          label: ar.label,
-                          info: ar.info,
-                          active: (videoState?.video_aspect_override || "-1") === ar.id,
-                          indicator: "dot" as const,
-                          action: () => handleSetVideoProperty("video-aspect-override", ar.id, `Aspect: ${ar.label}`),
-                        })),
-                      ],
-                    },
-                    {
                       type: "item" as const,
                       label: dict.enhanced.autoIccProfile,
-                      info: "Automatically loads your monitor's Windows ICC color profile for accurate color reproduction.",
+                      info: "Loads your monitor's Windows ICC color profile automatically.",
                       active: videoState?.icc_profile_auto === "yes",
                       indicator: "check" as const,
                       action: () =>
@@ -1621,94 +1304,37 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                           "Auto ICC Profile"
                         ),
                     },
-                    ...(handleSetYtdlQuality && videoState?.is_stream
-                      ? [
-                          {
-                            id: "video_stream_quality",
-                            type: "submenu" as const,
-                            label: dict.enhanced.streamQuality,
-                            info: "Sets real-time max resolution for YouTube / yt-dlp streams and reloads at current timestamp.",
-                            children: [
-                              { type: "header" as const, label: "YouTube / Stream Resolution" },
-                              ...[
-                                { h: 0, label: "Auto (Best Available)", info: "Uses highest available resolution and audio." },
-                                { h: 2160, label: "2160p (4K UHD)", info: "Caps stream at 4K (3840x2160)." },
-                                { h: 1440, label: "1440p (2K QHD)", info: "Caps stream at 1440p (2560x1440)." },
-                                { h: 1080, label: "1080p (Full HD)", info: "Caps stream at 1080p (1920x1080)." },
-                                { h: 720, label: "720p (HD)", info: "Caps stream at 720p (1280x720)." },
-                                { h: 480, label: "480p (SD)", info: "Caps stream at 480p." },
-                                { h: 360, label: "360p (Data Saver)", info: "Caps stream at 360p for low bandwidth." },
-                              ].map((q) => {
-                                const fmt = videoState?.ytdl_format || "";
-                                const isActive =
-                                  q.h === 0
-                                    ? !fmt.includes("height<=")
-                                    : fmt.includes(`height<=${q.h}`);
-                                return {
-                                  type: "item" as const,
-                                  label: q.label,
-                                  info: q.info,
-                                  active: isActive,
-                                  indicator: "dot" as const,
-                                  action: () => handleSetYtdlQuality(q.h, q.label),
-                                };
-                              }),
-                            ],
-                          },
-                        ]
-                      : []),
-                    ...(videoState && videoState.edition_count > 1
-                      ? (() => {
-                          const titles = videoState.edition_titles || [];
-                          const looksLikeRes = titles.some((t) => /\b(144|240|360|480|720|1080|1440|2160|4320)p\b/i.test(t));
-                          return [
-                            {
-                              id: "video_editions",
-                              type: "submenu" as const,
-                              label: looksLikeRes ? dict.enhanced.qualityEditions : dict.enhanced.editions,
-                              info: looksLikeRes
-                                ? "Live stream resolutions / formats reported by yt-dlp for this video."
-                                : "Switch between embedded MKV editions (e.g. Theatrical vs Director's Cut).",
-                              children: Array.from({ length: videoState.edition_count }, (_, idx) => {
-                                const title = titles[idx] || `Edition ${idx + 1}`;
-                                return {
-                                  type: "item" as const,
-                                  label: truncateMiddle(title, 34),
-                                  info: title,
-                                  active: videoState.edition === idx,
-                                  indicator: "dot" as const,
-                                  action: () => handleSetVideoProperty("edition", String(idx), title),
-                                };
-                              }),
-                            },
-                          ];
-                        })()
-                      : []),
                   ]
                 : []),
+              ...(gpuNeedsRestart && handleRestartForGpu
+                ? [
+                    { type: "divider" as const },
+                    {
+                      type: "item" as const,
+                      label: "Restart Player to Apply GPU",
+                      info: "Relaunches L-MPV with the current file so the selected GPU takes effect.",
+                      action: handleRestartForGpu,
+                    },
+                  ]
+                : []),
+              { type: "divider" as const },
+              {
+                type: "item" as const,
+                icon: STATIC_ICONS.settings,
+                label: "GPU, Decoder, HDR & Color Settings...",
+                info: "Opens Settings -> Video / HDR with all full controls in one scrollable tab.",
+                action: openVideoHdrSettings,
+              },
             ],
           });
 
-          const ANIME4K_CHAINS: Array<{ label: string; info: string; chain: string[] }> = [
-            { label: "Mode A (HQ)", info: "Best for 1080p anime with blur/compression (Clamp + Restore VL + Upscale VL + AutoDownscale + Upscale M).", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_VL.glsl", "Anime4K_Upscale_CNN_x2_VL.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_M.glsl"] },
-            { label: "Mode B (HQ)", info: "Best for 720p anime with ringing/aliasing (Clamp + Restore Soft VL + Upscale VL + AutoDownscale + Upscale M).", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_Soft_VL.glsl", "Anime4K_Upscale_CNN_x2_VL.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_M.glsl"] },
-            { label: "Mode C (HQ)", info: "Best for clean 1080p anime (Clamp + Upscale Denoise VL + AutoDownscale + Upscale M).", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Upscale_Denoise_CNN_x2_VL.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_M.glsl"] },
-            { label: "Mode A+A (HQ)", info: "Extra strong restoration for heavily degraded 1080p anime (2× Restore CNN).", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_VL.glsl", "Anime4K_Upscale_CNN_x2_VL.glsl", "Anime4K_Restore_CNN_M.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_M.glsl"] },
-            { label: "Mode B+B (HQ)", info: "Extra strong soft restoration for low-res 480p/720p anime.", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_Soft_VL.glsl", "Anime4K_Upscale_CNN_x2_VL.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Restore_CNN_Soft_M.glsl", "Anime4K_Upscale_CNN_x2_M.glsl"] },
-            { label: "Mode C+A (HQ)", info: "Clean denoise upscale followed by secondary CNN restoration pass.", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Upscale_Denoise_CNN_x2_VL.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Restore_CNN_M.glsl", "Anime4K_Upscale_CNN_x2_M.glsl"] },
-            { label: "Mode A (Fast)", info: "Lighter Mode A chain for lower GPU load / laptops.", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_M.glsl", "Anime4K_Upscale_CNN_x2_M.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_S.glsl"] },
-            { label: "Mode B (Fast)", info: "Lighter Mode B chain for 720p anime on lower GPU load.", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Restore_CNN_Soft_M.glsl", "Anime4K_Upscale_CNN_x2_M.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_S.glsl"] },
-            { label: "Mode C (Fast)", info: "Lighter Mode C chain for clean anime.", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Upscale_Denoise_CNN_x2_M.glsl", "Anime4K_AutoDownscalePre_x2.glsl", "Anime4K_AutoDownscalePre_x4.glsl", "Anime4K_Upscale_CNN_x2_S.glsl"] },
-            { label: "A4K-DTDD", info: "Classic Darken + Thin + Deblur + Upscale DTD pipeline.", chain: ["Anime4K_Clamp_Highlights.glsl", "Anime4K_Darken_Fast.glsl", "Anime4K_Thin_Fast.glsl", "Anime4K_Upscale_DTD_x2.glsl"] },
-          ];
-
+          // Single-level Video FX submenu (no 3rd-level nested popouts).
+          // All GLSL shaders and Anime4K multi-shader presets live in Settings -> Video / HDR.
           const QUICK_PRESETS = [
             { rel: "FSRCNNX_x2_8_0_4_1.glsl", label: "FSRCNNX 8-0-4-1 (Fast HD)", info: "Fast neural luma upscaler for live-action HD content." },
-            { rel: "FSRCNNX_x2_16_0_4_1.glsl", label: "FSRCNNX 16-0-4-1 (Quality)", info: "Higher quality neural luma upscaler (best on dGPU)." },
-            { rel: "ArtCNN/ArtCNN_C4F32.glsl", label: "ArtCNN C4F32 (Balanced)", info: "Balanced modern CNN upscaler for anime and sharp animation." },
-            { rel: "ArtCNN/ArtCNN_C4F16_DN.glsl", label: "ArtCNN C4F16 DN (Denoise)", info: "Fast CNN upscaler with built-in denoising." },
-            { rel: "adaptive_sharpen_RT.glsl", label: "Adaptive Sharpen", info: "Subtle edge-aware sharpening without harsh halos." },
-            { rel: "hdeband.glsl", label: "HDeband", info: "Shader-based banding reduction for compressed gradients." },
+            { rel: "ArtCNN/ArtCNN_C4F32.glsl", label: "ArtCNN C4F32 (Balanced)", info: "Balanced modern CNN upscaler for anime." },
+            { rel: "adaptive_sharpen_RT.glsl", label: "Adaptive Sharpen", info: "Subtle edge-aware sharpening." },
+            { rel: "hdeband.glsl", label: "HDeband", info: "Shader-based banding reduction." },
           ];
           const quickItems = QUICK_PRESETS.map((qp) => {
             const match = shaders.find((s) => s.rel_path === qp.rel);
@@ -1724,34 +1350,12 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
             };
           }).filter((x): x is NonNullable<typeof x> => x !== null);
 
-          const categorySubmenus = ["Anime4K", "FSRCNNX", "ArtCNN", "CuNNy", "Custom"]
-            .map((cat) => {
-              const items = shaders.filter((s) => s.category === cat);
-              if (items.length === 0) return null;
-              return {
-                type: "submenu" as const,
-                label: cat,
-                info: `Individual .glsl / .hook shaders in the ${cat} folder.`,
-                children: items.map((s) => ({
-                  type: "item" as const,
-                  label: truncateMiddle(s.label, 34),
-                  title: s.rel_path,
-                  info: `Shader: ${s.rel_path}`,
-                  active: activeShader === s.abs_path,
-                  indicator: "dot" as const,
-                  action: () => handleSelectShader(s.abs_path, s.label),
-                })),
-              };
-            })
-            .filter((x): x is NonNullable<typeof x> => x !== null);
-
           rawItems.push({
             id: "video_fx_menu",
             type: "submenu",
             icon: STATIC_ICONS.film,
             label: dict.enhanced.videoFxMenu,
-            info: "GLSL shader chains (Anime4K, FSRCNNX, ArtCNN, CuNNy), deinterlace, deband, and interpolation.",
-            submenuClassName: "context-menu__submenu--has-nested",
+            info: "Quick GLSL shader toggles & filters. Open Settings -> Video / HDR for all shaders and Anime4K presets.",
             children: [
               { type: "header" as const, label: dict.enhanced.shadersHeader },
               {
@@ -1774,26 +1378,9 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     },
                   ]
                 : []),
-              ...(handleSelectShaderChain
-                ? [
-                    {
-                      id: "video_fx_anime4k_chains",
-                      type: "submenu" as const,
-                      label: dict.enhanced.anime4kPresets,
-                      info: "Official multi-shader Anime4K Mode A/B/C pipelines (HQ & Fast).",
-                      children: ANIME4K_CHAINS.map((preset) => ({
-                        type: "item" as const,
-                        label: preset.label,
-                        info: preset.info,
-                        action: () => handleSelectShaderChain(preset.chain, `Anime4K ${preset.label}`),
-                      })),
-                    },
-                  ]
-                : []),
               ...(quickItems.length > 0
                 ? [{ type: "header" as const, label: dict.enhanced.recommendedHeader }, ...quickItems]
                 : []),
-              ...categorySubmenus,
               ...(handleSetVideoProperty
                 ? [
                     { type: "header" as const, label: dict.enhanced.filtersHeader },
@@ -1838,6 +1425,14 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                     },
                   ]
                 : []),
+              { type: "divider" as const },
+              {
+                type: "item" as const,
+                icon: STATIC_ICONS.settings,
+                label: `All Shaders & Anime4K Presets (${shaders.length})...`,
+                info: "Opens Settings -> Video / HDR to browse every shader and Anime4K chain.",
+                action: openVideoHdrSettings,
+              },
             ],
           });
         }

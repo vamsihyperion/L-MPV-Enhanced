@@ -12,6 +12,7 @@ import {
   Palette,
   Scaling,
   Layers,
+  MonitorPlay,
   X,
   Settings,
   Cpu,
@@ -37,6 +38,7 @@ import { UpdateInfo } from "../modals/UpdateModal";
 import { GeneralSettingsTab } from "./tabs/GeneralSettingsTab";
 import { AppearanceSettingsTab } from "./tabs/AppearanceSettingsTab";
 import { PresetsSection } from "./sections/PresetsSection";
+import { VideoHdrSettingsTab } from "./sections/VideoHdrSettingsTab";
 import { UpscalingSettingsSection } from "./sections/UpscalingSettingsSection";
 import { HotkeysSettingsTab } from "./tabs/HotkeysSettingsTab";
 import { SystemSettingsTab } from "./tabs/SystemSettingsTab";
@@ -87,6 +89,7 @@ const SECTION_DEFS = [
   { id: "section-general",     Icon: SlidersHorizontal, labelKey: "general"      },
   { id: "section-appearance",  Icon: Palette,           labelKey: "appearance"   },
   { id: "section-presets",     Icon: Layers,            labelKey: "presets"      },
+  { id: "section-video-hdr",   Icon: MonitorPlay,       labelKey: "videoHdr"     },
   { id: "section-upscaling",   Icon: Scaling,           labelKey: "upscaling"    },
   { id: "section-hotkeys",     Icon: Keyboard,          labelKey: "hotkeys"      },
   { id: "section-system",      Icon: Cpu,               labelKey: "system"       },
@@ -97,6 +100,7 @@ type SectionId = (typeof SECTION_DEFS)[number]["id"];
 const MemoizedGeneralSettingsTab = memo(GeneralSettingsTab);
 const MemoizedAppearanceSettingsTab = memo(AppearanceSettingsTab);
 const MemoizedPresetsSection = memo(PresetsSection);
+const MemoizedVideoHdrSettingsTab = memo(VideoHdrSettingsTab);
 const MemoizedUpscalingSettingsSection = memo(UpscalingSettingsSection);
 const MemoizedHotkeysSettingsTab = memo(HotkeysSettingsTab);
 const MemoizedSystemSettingsTab = memo(SystemSettingsTab);
@@ -864,6 +868,17 @@ export function SettingsPanel({ onClose, onShowUpdate }: SettingsPanelProps) {
       >
         <div className="modal__section col">
           <MemoizedPresetsSection onPresetApplied={handlePresetApplied} />
+        </div>
+      </SectionBlock>
+
+      <SectionBlock
+        id="section-video-hdr"
+        Icon={MonitorPlay}
+        label="Video / HDR"
+        isMounted={mountedSections.has("section-video-hdr")}
+      >
+        <div className="modal__section col">
+          <MemoizedVideoHdrSettingsTab />
         </div>
       </SectionBlock>
 

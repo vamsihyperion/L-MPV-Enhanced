@@ -50,7 +50,7 @@ export const SeekIndicator: React.FC = () => {
       aria-live="polite" role="status"
     >
       <span className="seek-ruler__value">
-        {label}<span className="seek-ruler__unit">{dict.settings.appearance.secSuffix || "сек"}</span>
+        {label}<span className="seek-ruler__unit">{dict.settings.appearance.secSuffix || "s"}</span>
       </span>
       <svg className="seek-ruler__scale" viewBox="0 0 96 18" width="96" height="18" aria-hidden="true">
         <defs>

@@ -160,6 +160,9 @@ pub struct AppSettings {
     /// Last recorded application version for resetting counters upon update.
     #[serde(default)]
     pub last_version: String,
+    /// Last application version for which the user completed or dismissed the intro/what's-new tour.
+    #[serde(default)]
+    pub last_seen_tour_version: Option<String>,
     /// Visual UI settings (font, theme, scale, colors, etc.).
     #[serde(default)]
     pub ui: UiSettings,
@@ -261,6 +264,7 @@ impl Default for AppSettings {
             launch_count: 0,
             postponed_until_launch: 0,
             last_version: String::new(),
+            last_seen_tour_version: None,
             ui: UiSettings::default(),
             // New optimization fields — None guarantees reading legacy settings.json without errors.
             audio_limiter_enabled: None,

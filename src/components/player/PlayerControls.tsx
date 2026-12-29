@@ -128,7 +128,7 @@ export function PlayerControls({
     selectAudioTrack,
     selectSubTrack,
     disableSubtitles,
-    cycleAudioTrack,
+    cycleAudioTrack: _cycleAudioTrack,
     cycleSubTrack,
     isFullscreen,
     toggleFullscreen,
@@ -444,24 +444,26 @@ export function PlayerControls({
   }, [showMediaInfo, showChapters, closePopover]);
 
 
-  // Handle clicks on audio and subtitle icons: LMB — switch track, RMB — popover menu
+  // Audio button: always open track menu directly (no tap-to-cycle).
+  // Subtitle button: keep hotkey-driven LMB cycle / RMB menu behavior.
   const handleTrackButtonClick = useCallback(
     (type: "audio" | "sub", mouseBtn: "MouseLeft" | "MouseRight") => {
-      const isAudio = type === "audio";
-      const menuAction = isAudio ? "toggleAudioMenu" : "toggleSubMenu";
-      const cycleAction = isAudio ? "cycleAudioTrack" : "cycleSubTrack";
+      if (type === "audio") {
+        toggleTrackPopover("audio");
+        return;
+      }
       const openMenu =
         mouseBtn === "MouseRight"
-          ? !hotkeys[cycleAction]?.includes("MouseRight")
-          : (hotkeys[menuAction] || []).includes("MouseLeft");
+          ? !hotkeys["cycleSubTrack"]?.includes("MouseRight")
+          : (hotkeys["toggleSubMenu"] || []).includes("MouseLeft");
 
       if (openMenu) {
-        toggleTrackPopover(type);
+        toggleTrackPopover("sub");
       } else {
-        isAudio ? cycleAudioTrack() : cycleSubTrack();
+        cycleSubTrack();
       }
     },
-    [hotkeys, toggleTrackPopover, cycleAudioTrack, cycleSubTrack]
+    [hotkeys, toggleTrackPopover, cycleSubTrack]
   );
 
   const handleTogglePause = useCallback(async () => {
@@ -1076,8 +1078,8 @@ export function PlayerControls({
         id="btn-playback-speed"
         onClick={handleSpeedButtonClick}
         onContextMenu={handleSpeedButtonContextMenu}
-        title={dict.controls.speedHint || "Скорость: ЛКМ — переключить, ПКМ — меню выбора"}
-        aria-label={`${dict.controls.speed || "Скорость"}: ${formatted}`}
+        title={dict.controls.speedHint || "Speed: LMB — cycle, RMB — select menu"}
+        aria-label={`${dict.controls.speed || "Speed"}: ${formatted}`}
       >
         <SpeedIcon speed={currentSpeed} size={16} />
         <span className="control-btn__label t-sub">

@@ -61,7 +61,7 @@ export const TrackRow: React.FC<TrackRowProps> = ({
   itemRef,
   badge,
   downloadLabel,
-  cancelLabel = "Отменить скачивание",
+  cancelLabel = "Cancel download",
   completedLabel,
   isDownloading = false,
   isCompleted = false,

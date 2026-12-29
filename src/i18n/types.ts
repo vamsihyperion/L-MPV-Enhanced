@@ -167,6 +167,7 @@ export interface TranslationDict {
       general: string;
       appearance: string;
       presets: string;
+      videoHdr: string;
       upscaling: string;
       hotkeys: string;
       system: string;

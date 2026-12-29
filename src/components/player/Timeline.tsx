@@ -28,8 +28,8 @@ export function buildTimelineSegments(
   chapters: Array<{ time: number; title: string }>,
   duration: number,
   fallbackTitle: string,
-  startLabel: string = "Начало",
-  chapterItemFn: (i: number) => string = (i) => `Глава ${i}`
+  startLabel: string = "Start",
+  chapterItemFn: (i: number) => string = (i) => `Chapter ${i}`
 ): TimelineSegmentData[] {
   const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
   if (safeDuration <= 0) return [{ start: 0, end: 0, title: fallbackTitle }];

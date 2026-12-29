@@ -584,8 +584,8 @@ export const WaveformActivityStrip: React.FC<WaveformActivityStripProps> = React
 
   const localizedErrorMessage =
     errorKind === "no_video"
-      ? dict.settings?.appearance?.heatmap?.noVideoStream || "Видеопоток отсутствует"
-      : dict.settings?.appearance?.heatmap?.errorText || "Метрика недоступна";
+      ? dict.settings?.appearance?.heatmap?.noVideoStream || "No video stream"
+      : dict.settings?.appearance?.heatmap?.errorText || "Metric unavailable";
 
   return (
     <div
@@ -617,7 +617,7 @@ export const WaveformActivityStrip: React.FC<WaveformActivityStripProps> = React
       {loadingStatus === "loading" && isVisible && (
         <div className="waveform-activity-strip__status">
           <span className="waveform-activity-strip__spinner" />
-          <span>{dict.settings?.appearance?.heatmap?.loadingText || "Анализ медиа..."}</span>
+          <span>{dict.settings?.appearance?.heatmap?.loadingText || "Analyzing media..."}</span>
         </div>
       )}
 
@@ -631,7 +631,7 @@ export const WaveformActivityStrip: React.FC<WaveformActivityStripProps> = React
               className="waveform-activity-strip__retry-btn"
               onClick={handleRetry}
             >
-              {dict.settings?.appearance?.heatmap?.retry || "Повторить"}
+              {dict.settings?.appearance?.heatmap?.retry || "Retry"}
             </button>
           )}
         </div>

@@ -157,6 +157,7 @@ export const en: TranslationDict = {
       general: "General",
       appearance: "Appearance",
       presets: "Presets",
+      videoHdr: "Video / HDR",
       upscaling: "Upscaling",
       hotkeys: "Keybindings",
       system: "System",

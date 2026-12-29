@@ -14,6 +14,7 @@ import {
   Link,
   Scaling,
   Layers,
+  MonitorPlay,
   X,
   Settings,
 } from "lucide-react";
@@ -42,6 +43,7 @@ import { UpdateInfo } from "./UpdateModal";
 import { GeneralSettingsTab } from "../settings/tabs/GeneralSettingsTab";
 import { AppearanceSettingsTab } from "../settings/tabs/AppearanceSettingsTab";
 import { PresetsSection } from "../settings/sections/PresetsSection";
+import { VideoHdrSettingsTab } from "../settings/sections/VideoHdrSettingsTab";
 import { UpscalingSettingsSection } from "../settings/sections/UpscalingSettingsSection";
 import { HotkeysSettingsTab } from "../settings/tabs/HotkeysSettingsTab";
 import { SystemSettingsTab } from "../settings/tabs/SystemSettingsTab";
@@ -91,6 +93,7 @@ const SETTINGS_TABS = [
   "general",
   "appearance",
   "presets",
+  "videoHdr",
   "upscaling",
   "hotkeys",
   "integration",
@@ -101,6 +104,7 @@ type SettingsTabId = (typeof SETTINGS_TABS)[number];
 const MemoizedGeneralSettingsTab = React.memo(GeneralSettingsTab);
 const MemoizedAppearanceSettingsTab = React.memo(AppearanceSettingsTab);
 const MemoizedPresetsSection = React.memo(PresetsSection);
+const MemoizedVideoHdrSettingsTab = React.memo(VideoHdrSettingsTab);
 const MemoizedUpscalingSettingsSection = React.memo(UpscalingSettingsSection);
 const MemoizedHotkeysSettingsTab = React.memo(HotkeysSettingsTab);
 const MemoizedIntegrationSettingsTab = React.memo(SystemSettingsTab);
@@ -761,6 +765,7 @@ export function SettingsModal({ onClose, onShowUpdate }: SettingsModalProps) {
     { id: "general" as const, label: dict.settings.tabs.general, icon: SlidersHorizontal },
     { id: "appearance" as const, label: dict.settings.tabs.appearance, icon: Palette },
     { id: "presets" as const, label: dict.settings.tabs.presets, icon: Layers },
+    { id: "videoHdr" as const, label: "Video / HDR", icon: MonitorPlay },
     { id: "upscaling" as const, label: dict.settings.tabs.upscaling, icon: Scaling },
     { id: "hotkeys" as const, label: dict.settings.tabs.hotkeys, icon: Keyboard },
     { id: "integration" as const, label: dict.settings.tabs.integration, icon: Link },
@@ -811,6 +816,12 @@ export function SettingsModal({ onClose, onShowUpdate }: SettingsModalProps) {
 
         {activeTab === "presets" && (
           <MemoizedPresetsSection onPresetApplied={handlePresetApplied} />
+        )}
+
+        {activeTab === "videoHdr" && (
+          <div className="modal__section col">
+            <MemoizedVideoHdrSettingsTab />
+          </div>
         )}
 
         {activeTab === "upscaling" && (

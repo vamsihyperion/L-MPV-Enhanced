@@ -7,10 +7,12 @@ import {
   Download,
   Link2,
   ExternalLink,
+  Sparkles,
   Trash2,
   FileText,
   FolderOpen,
 } from "lucide-react";
+import { TOUR_REPLAY_EVENT } from "../../../data/tourSteps";
 import { saveTextWithDialog } from "../../../utils/saveDialogExport";
 import { RefreshMorphIcon } from "../../common/RefreshMorphIcon";
 import { useTranslation } from "../../../i18n/LanguageContext";
@@ -286,6 +288,16 @@ export function SystemSettingsTab(): React.ReactElement {
     <div className="modal__section system-settings">
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {integrationLogs[integrationLogs.length - 1] ?? ""}
+      </div>
+      <div className="system-settings__actions" style={{ justifyContent: "flex-end" }}>
+        <button
+          type="button"
+          className="settings-action-btn settings-action-btn--secondary"
+          onClick={() => window.dispatchEvent(new Event(TOUR_REPLAY_EVENT))}
+        >
+          <Sparkles size={14} aria-hidden="true" />
+          <span>Replay What&apos;s New Tour</span>
+        </button>
       </div>
       <AccordionSection isOpen={openIntegration === "diagnostics"}
         onToggle={() => setOpenIntegration(current => current === "diagnostics" ? null : "diagnostics")}

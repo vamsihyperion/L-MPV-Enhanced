@@ -86,6 +86,19 @@ jobs:
           python scripts/verify-native-dependencies.py src-tauri/binaries --ffmpeg-tag $ffmpegTag --mediainfo-version $mediaInfoVersion
           if ($LASTEXITCODE -ne 0) { throw "deps-v1 does not match the versions/architecture of the current build" }
           Write-Host "All native dependencies verified successfully (libmpv-2.dll with vf_animejanai, ffmpeg.exe, mediainfo.dll)."
+          if (Test-Path "$env:SystemRoot\System32\vulkan-1.dll") {
+            Copy-Item "$env:SystemRoot\System32\vulkan-1.dll" -Destination "src-tauri/binaries/vulkan-1.dll" -Force
+          } elseif ($env:VULKAN_SDK -and (Test-Path "$env:VULKAN_SDK\Bin\vulkan-1.dll")) {
+            Copy-Item "$env:VULKAN_SDK\Bin\vulkan-1.dll" -Destination "src-tauri/binaries/vulkan-1.dll" -Force
+          } else {
+            $foundVulkan = Get-ChildItem -Path "C:\VulkanSDK" -Recurse -Filter "vulkan-1.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($foundVulkan) {
+              Copy-Item $foundVulkan.FullName -Destination "src-tauri/binaries/vulkan-1.dll" -Force
+            } else {
+              throw "CRITICAL ERROR: vulkan-1.dll not found on runner to bundle for no-GPU Windows PCs!"
+            }
+          }
+          Write-Host "Bundled vulkan-1.dll loader into src-tauri/binaries/vulkan-1.dll."
 
       - name: Sync version from Git tag to package.json and Cargo.toml
         shell: pwsh
@@ -108,16 +121,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'L-MPV Enhanced v__VERSION__'
+          releaseName: 'L-MPV Enhanced v__VERSION__ [MANDATORY]'
           releaseBody: |
             Automated release of L-MPV Enhanced with Spatial Audio badges, HDR/DV/IMAX detection, GPU switching, Anime4K/GLSL FX, and Real-Time 4K AI Upscaling (DirectML / TensorRT).
 
             ### What's New in v__VERSION__
-            - **Multi-Audio Codec Badges Fixed**: DTS:X, Dolby Atmos, and Auro-3D badges now gate strictly on the active audio track's codec and ignore filename tokens on multi-audio files (e.g. DTS-HD MA + Dolby TrueHD + PCM). Fixed vertical badge alignment in MediaInfo.
-            - **Windows Launch Diagnostics (`libmpv-2.dll` / `vulkan-1.dll`)**: Uses `LOAD_WITH_ALTERED_SEARCH_PATH`, searches `resources/` too, logs exact OS DLL load errors instead of a misleading "not found" message, detects missing `vulkan-1.dll`, and shows a native Windows error dialog instead of exiting silently.
-            - **HDR Panel Auto-Detection & Plain-Language Menu**: Detects Windows HDR vs SDR display state on startup and switches `target-colorspace-hint` / `tone-mapping` automatically; rewrote `Video → HDR` labels and tooltips in plain everyday language with an **Auto-Match Display** button.
-            - **Startup & Critical Update System + English Default**: Checks for updates on every launch (critical/mandatory patches marked `[critical]` or `[mandatory]` cannot be dismissed or postponed), removed manual `Check for Updates` from `Tools`, and defaults new installs to English while persisting saved language preferences.
-            - **Console CLI Launcher (`l-mpv-cli.exe`)**: Bundled in the portable zip and uploaded separately (`-h`/`--help`, `-v`/`--version`, `<file|url>`, `--mediainfo`, `-f`/`--fullscreen`, `--start`, `--volume`, `--speed`).
+            **[CRITICAL / MANDATORY UPDATE]** — Required stability, compatibility, and UI release.
+
+            - **No-GPU Windows Launch Fix**: Bundles Microsoft-signed `vulkan-1.dll` loader (installer + portable ZIP) and automatically falls back to `vo=gpu`, `gpu-api=d3d11,auto`, `hwdec=no` on PCs without a hardware GPU.
+            - **Audio Gain Drop Fix**: Flushes stateful FFmpeg audio normalizers (`dynaudnorm`, `acompressor`, `loudnorm`) on every track transition (including playlist auto-advance) so volume never drops between songs.
+            - **New `Video / HDR` Settings Tab & Single-Level Context Menus**: Moved deep 3rd-level nested popouts into a dedicated, scrollable **Video / HDR** tab (GPU, Decoder, Frame Sync, plain-English HDR/DV, all GLSL shaders & Anime4K presets). Clamped all right-click menus inside window bounds.
+            - **Visible Scrollbars in Settings & Complete English UI Sweep**: Restored visible scrollbars on all Settings tabs and replaced remaining Russian UI fallbacks (including `Clear cache` and 50+ heatmap/control strings).
+            - **Audio Track Menu UX**: Clicking the audio button now opens the track menu directly and auto-closes immediately after selecting a track.
+            - **NSIS Format Picker & `/ALLASSOC` Flag**: Interactive installer page with **Select All** + **Video / Audio / Disc & Playlists** checkboxes, plus silent `/ALLASSOC` CLI switch.
+            - **Post-Install / Post-Update Intro Tour**: Interactive step-by-step navigation tour on first launch after install/update (replayable anytime from `Settings → System`), plus a **Watch Video** tab backed by `scripts/record-release-tour.mjs` (crisp 4K silent H.264 release video).
 
             ### Quick CLI Usage
             Add the install folder (e.g. `C:\L-MPV Enhanced`) to your Windows `PATH` (folder only, no quotes or `.exe`), open a new terminal, and run:
@@ -154,6 +171,9 @@ jobs:
           cargo build --manifest-path src-tauri/Cargo.toml --release --bin l-mpv-cli
           Copy-Item "src-tauri/target/release/l-mpv-cli.exe" -Destination "Portable-L-MPV/l-mpv-cli.exe" -Force
           Copy-Item "src-tauri/binaries/libmpv-2.dll" -Destination "Portable-L-MPV/libmpv-2.dll" -Force
+          if (Test-Path "src-tauri/binaries/vulkan-1.dll") {
+            Copy-Item "src-tauri/binaries/vulkan-1.dll" -Destination "Portable-L-MPV/vulkan-1.dll" -Force
+          }
           Copy-Item "src-tauri/binaries/ffmpeg.exe" -Destination "Portable-L-MPV/ffmpeg.exe" -Force
           Copy-Item "src-tauri/binaries/mediainfo.dll" -Destination "Portable-L-MPV/mediainfo.dll" -Force
 
@@ -196,6 +216,11 @@ jobs:
           Write-Host "Uploading artifacts to release $tag..."
           gh release upload $tag $portableZip --clobber
           gh release upload $tag "checksums.json#checksums.json" --clobber
+
+          if (Test-Path "dist-tour/whats-new-$tag.mp4") {
+            Write-Host "Uploading dist-tour/whats-new-$tag.mp4 to release..."
+            gh release upload $tag "dist-tour/whats-new-$tag.mp4" --clobber
+          }
 
           foreach ($assetPath in $publishAssets) {
             $fileName = Split-Path -Leaf $assetPath

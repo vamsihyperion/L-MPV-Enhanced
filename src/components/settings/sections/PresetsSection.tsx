@@ -565,7 +565,7 @@ export const PresetsSection: React.FC<PresetsSectionProps> = ({ onPresetApplied 
           (() => {
             const tintName =
               glassTintId === "transparent"
-                ? dict.settings.appearance.colorScheme.playerThemes.transparent || "Прозрачный"
+                ? dict.settings.appearance.colorScheme.playerThemes.transparent || "Transparent"
                 : dict.settings.appearance.colorScheme.playerThemes[glassTintId] ||
                   glassTintConfig?.name ||
                   glassTintId;

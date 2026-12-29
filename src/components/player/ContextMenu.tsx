@@ -1247,8 +1247,8 @@ export function ContextMenu({
       setHeatmapConfig(updated);
       const sourceName =
         source === "audio"
-          ? dict.settings.appearance.heatmap?.sources?.audio || "Громкость звука"
-          : dict.settings.appearance.heatmap?.sources?.videoBitrate || "Битрейт видео";
+          ? dict.settings.appearance.heatmap?.sources?.audio || "Audio Volume"
+          : dict.settings.appearance.heatmap?.sources?.videoBitrate || "Video Bitrate";
       showOsd(`${dict.settings.cmenuUI.heatmap}: ${sourceName}`);
     },
     [dict.settings.cmenuUI, dict.settings.appearance.heatmap?.sources]
@@ -1260,10 +1260,10 @@ export function ContextMenu({
       setHeatmapConfig(updated);
       const styleName =
         style === "bars"
-          ? dict.settings.appearance.heatmap?.styles?.bars || "Столбики"
+          ? dict.settings.appearance.heatmap?.styles?.bars || "Bars"
           : style === "spline"
-          ? dict.settings.appearance.heatmap?.styles?.spline || "Сплайн-рельеф"
-          : dict.settings.appearance.heatmap?.styles?.blocks || "Ступенчатые блоки";
+          ? dict.settings.appearance.heatmap?.styles?.spline || "Fluid Spline"
+          : dict.settings.appearance.heatmap?.styles?.blocks || "Digital Blocks";
       showOsd(`${dict.settings.cmenuUI.heatmap}: ${styleName}`);
     },
     [dict.settings.cmenuUI, dict.settings.appearance.heatmap?.styles]
@@ -1463,18 +1463,28 @@ export function ContextMenu({
     if (submenus && submenus.length > 0) {
       submenus.forEach((el) => {
         el.style.top = "";
+        el.style.left = "";
+        el.style.right = "";
         el.style.maxHeight = "";
+        el.style.maxWidth = "";
         el.style.overflowY = "";
+        el.style.transform = "";
       });
       const zoom = getUiScale();
       const { minY, maxY } = getSafeVerticalBounds(zoom);
+      const cssInnerWidth = window.innerWidth / zoom;
       const maxAvailableHeight = Math.max(120, Math.floor(maxY - minY));
+      const maxAvailableWidth = Math.max(160, Math.floor(cssInnerWidth - 16));
       submenus.forEach((submenuEl) => {
         const subRect = submenuEl.getBoundingClientRect();
         const subHeightCss = submenuEl.offsetHeight || (subRect.bottom - subRect.top) / zoom;
         if (subHeightCss > maxAvailableHeight && !submenuEl.classList.contains("context-menu__submenu--has-nested")) {
           submenuEl.style.maxHeight = `${maxAvailableHeight}px`;
           submenuEl.style.overflowY = "auto";
+        }
+        const subWidthCss = submenuEl.offsetWidth || (subRect.right - subRect.left) / zoom;
+        if (subWidthCss > maxAvailableWidth) {
+          submenuEl.style.maxWidth = `${maxAvailableWidth}px`;
         }
         const boundedRect = submenuEl.getBoundingClientRect();
         const curTopCss = boundedRect.top / zoom;
@@ -1489,6 +1499,21 @@ export function ContextMenu({
         }
         if (Math.abs(shiftY) > 0.5) {
           submenuEl.style.top = `${-5 + Math.round(shiftY)}px`;
+        }
+
+        // Clamp horizontally so nested submenus never clip off left or right window edges.
+        const hRect = submenuEl.getBoundingClientRect();
+        const curLeftCss = hRect.left / zoom;
+        const curRightCss = hRect.right / zoom;
+        let shiftX = 0;
+        if (curRightCss > cssInnerWidth - 8) {
+          shiftX = cssInnerWidth - 8 - curRightCss;
+        }
+        if (curLeftCss + shiftX < 8) {
+          shiftX = 8 - curLeftCss;
+        }
+        if (Math.abs(shiftX) > 0.5) {
+          submenuEl.style.transform = `translateX(${Math.round(shiftX)}px)`;
         }
       });
     }

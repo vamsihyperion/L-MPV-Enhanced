@@ -167,7 +167,7 @@ export const SpeedPopover: React.FC<SpeedPopoverProps> = ({
       className={rootClass}
       style={popoverPosStyle}
       role="menu"
-      aria-label={dict.controls.speed || "Скорость"}
+      aria-label={dict.controls.speed || "Speed"}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -176,7 +176,7 @@ export const SpeedPopover: React.FC<SpeedPopoverProps> = ({
         <div className="track-popover__heading">
           <SpeedIcon speed={currentSpeed} size={14} />
           <span className="track-popover__title">
-            {dict.controls.speed || "Скорость"}
+            {dict.controls.speed || "Speed"}
           </span>
         </div>
         <div className="track-popover__header-actions">
@@ -225,7 +225,7 @@ export const SpeedPopover: React.FC<SpeedPopoverProps> = ({
                   {formatSpeedValue(speed)}
                   {isNormal && (
                     <span className="speed-popover__item-sublabel">
-                      {dict.settings.cmenuUI.speedNormal || " (нормальная)"}
+                      {dict.settings.cmenuUI.speedNormal || " (normal)"}
                     </span>
                   )}
                 </span>

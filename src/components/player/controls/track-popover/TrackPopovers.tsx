@@ -196,12 +196,13 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
   };
 
   /**
-   * Selecting a track without closing the popover lets the user listen/preview
-   * the chosen option and switch to another if needed.
+   * Close immediately after selecting an audio track; keep subtitles open
+   * if desired for quick comparison.
    */
   const select = (id: number): void => {
     if (isAudio) {
       onSelectAudioTrack(id);
+      onClose();
     } else {
       onSelectSubTrack(id);
     }

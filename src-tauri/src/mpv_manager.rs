@@ -448,15 +448,20 @@ impl MpvManager {
             Self::set_option(&api, handle, "screenshot-tag-colorspace", "no");
 
 
-            Self::set_option(&api, handle, "vo", "gpu-next");
-            Self::set_option(&api, handle, "gpu-api", "vulkan,d3d11,auto");
             if let Some(gpu) = crate::gpu_manager::resolve_startup_adapter(&saved_settings) {
+                Self::set_option(&api, handle, "vo", "gpu-next");
+                Self::set_option(&api, handle, "gpu-api", "vulkan,d3d11,auto");
                 Self::set_option(&api, handle, "d3d11-adapter", &gpu.name);
                 Self::set_option(&api, handle, "vulkan-device", &gpu.name);
                 let default_hw = crate::gpu_manager::recommended_hwdec_for_adapter(&gpu);
                 Self::set_option(&api, handle, "hwdec", default_hw);
             } else {
-                Self::set_option(&api, handle, "hwdec", "auto-safe");
+                // No hardware GPU detected (e.g. VM / Basic Display Adapter / stripped drivers):
+                // avoid Vulkan probing and fall back to D3D11/WARP-compatible software decode.
+                println!("[L-MPV] No hardware GPU detected -> using safe D3D11/software fallback");
+                Self::set_option(&api, handle, "vo", "gpu");
+                Self::set_option(&api, handle, "gpu-api", "d3d11,auto");
+                Self::set_option(&api, handle, "hwdec", "no");
             }
 
             // Disable console terminal to avoid spurious I/O

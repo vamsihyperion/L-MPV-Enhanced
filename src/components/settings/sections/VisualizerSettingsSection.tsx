@@ -141,7 +141,7 @@ export const VisualizerSettingsSection: React.FC<VisualizerSettingsSectionProps>
                     <span style={optionValueBadgeStyle}>
                       {dict.settings.appearance.visualizer.themes[visualizerConfig.theme]?.label ||
                         THEME_ITEMS.find((t) => t.id === visualizerConfig.theme)?.label ||
-                        "Тема плеера"}
+                        "Player Theme"}
                     </span>
                   </div>
                 </div>

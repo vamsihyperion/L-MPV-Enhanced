@@ -832,6 +832,39 @@ pub(crate) fn resolve_bit_depth(
     }
 }
 
+/// Flushes stateful FFmpeg lavfi audio normalizers (`dynaudnorm`, `acompressor`,
+/// `loudnorm`) whenever the active track path changes (including automatic
+/// playlist advance). Without this, `dynaudnorm`'s sliding Gaussian window and
+/// compression gain carry over from the previous song and crush the next song's
+/// volume even though `volume` stays unchanged.
+fn flush_stateful_audio_filters_on_path_change(mpv: &crate::mpv_manager::MpvManager, path: &str) {
+    use std::sync::Mutex;
+    static LAST_PATH: Mutex<String> = Mutex::new(String::new());
+    if path.is_empty() {
+        return;
+    }
+    let changed = {
+        let Ok(mut last) = LAST_PATH.lock() else {
+            return;
+        };
+        if *last == path {
+            false
+        } else {
+            *last = path.to_string();
+            true
+        }
+    };
+    if !changed {
+        return;
+    }
+    let af = mpv.get_property_string("af").unwrap_or_default();
+    let lower = af.to_ascii_lowercase();
+    if lower.contains("dynaudnorm") || lower.contains("acompressor") || lower.contains("loudnorm") {
+        let _ = mpv.set_property_string("af", "");
+        let _ = mpv.set_property_string("af", &af);
+    }
+}
+
 #[tauri::command]
 pub fn get_media_info(
     state: State<'_, PlayerState>,
@@ -840,6 +873,7 @@ pub fn get_media_info(
     let mpv = &state.mpv;
     let current_path =
         mpv.get_property_string("path").unwrap_or_default();
+    flush_stateful_audio_filters_on_path_change(mpv, &current_path);
     let position = mpv
         .get_property_double("time-pos")
         .unwrap_or(0.0);

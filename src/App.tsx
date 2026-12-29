@@ -72,17 +72,26 @@ import type { AmbientMode } from "./utils/ambientSettingsUtils";
 import {
   useSettingsModulePreload,
 } from "./components/settings/lib/settingsModulePreload";
+import { fetchSettingsModalSnapshot } from "./components/settings/lib/settingsModalSnapshot";
 import { SettingsPresence } from "./components/settings/SettingsPresence";
 import {
   MediaInfoModalView,
   useMediaInfoModulePreload,
 } from "./components/modals/media-info-overlay/mediaInfoPreload";
+import {
+  TOUR_REPLAY_EVENT,
+  TOUR_STORAGE_KEY,
+  TOUR_VERSION,
+} from "./data/tourSteps";
 // Settings and MediaInfo stay out of the startup bundle; warm them in idle time after playback.
 const ChaptersModal = lazy(() =>
   import("./components/modals/ChaptersModal").then((m) => ({ default: m.ChaptersModal }))
 );
 const ScreenshotsModal = lazy(() =>
   import("./components/modals/ScreenshotsModal").then((m) => ({ default: m.ScreenshotsModal }))
+);
+const IntroTourModal = lazy(() =>
+  import("./components/modals/IntroTourModal").then((m) => ({ default: m.IntroTourModal }))
 );
 
 
@@ -1099,6 +1108,55 @@ function App() {
   const [showStreamModal, setShowStreamModal] = useState(false);
   const [showCookiesModal, setShowCookiesModal] = useState(false);
   const [cookiesPendingUrl, setCookiesPendingUrl] = useState<string | undefined>(undefined);
+  const [showIntroTour, setShowIntroTour] = useState(false);
+  const [tourVersion, setTourVersion] = useState(TOUR_VERSION);
+
+  const handleCloseIntroTour = useCallback(() => {
+    try {
+      localStorage.setItem(TOUR_STORAGE_KEY, tourVersion);
+    } catch {
+      // Ignore storage quota errors
+    }
+    setShowIntroTour(false);
+  }, [tourVersion]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const handleReplayTour = () => {
+      setShowIntroTour(true);
+    };
+    window.addEventListener(TOUR_REPLAY_EVENT, handleReplayTour);
+
+    fetchSettingsModalSnapshot()
+      .then((snap) => {
+        if (cancelled) return;
+        const resolved = snap.app_version?.trim().replace(/^[vV]/, "") || TOUR_VERSION;
+        setTourVersion(resolved);
+        try {
+          if (localStorage.getItem(TOUR_STORAGE_KEY) !== resolved) {
+            setShowIntroTour(true);
+          }
+        } catch {
+          setShowIntroTour(true);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        try {
+          if (localStorage.getItem(TOUR_STORAGE_KEY) !== TOUR_VERSION) {
+            setShowIntroTour(true);
+          }
+        } catch {
+          setShowIntroTour(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(TOUR_REPLAY_EVENT, handleReplayTour);
+    };
+  }, []);
 
   useEffect(() => {
     const onOpen = () => setShowStreamModal(true);
@@ -1177,7 +1235,7 @@ function App() {
           videoReady={Boolean(mediaInfo?.video_ready)}
         />
 
-        {!hasMedia && !startupPending && <EmptyScreen paused={showSettings || showUpdateModal} />}
+        {!hasMedia && !startupPending && <EmptyScreen paused={showSettings || showUpdateModal || showIntroTour} />}
       </div>
 
       <LiquidGlassSync
@@ -1421,6 +1479,16 @@ function App() {
         )}
 
       </AnimatePresence>
+
+      {showIntroTour && (
+        <Suspense fallback={null}>
+          <IntroTourModal
+            open={showIntroTour}
+            version={tourVersion}
+            onClose={handleCloseIntroTour}
+          />
+        </Suspense>
+      )}
 
       <DeferredPlaylistDrawer isOpen={isPlaylistOpen} />
     </div>

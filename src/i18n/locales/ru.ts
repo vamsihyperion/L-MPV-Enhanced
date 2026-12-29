@@ -157,6 +157,7 @@ export const ru: TranslationDict = {
       general: "Общие",
       appearance: "Кастом",
       presets: "Пресеты",
+      videoHdr: "Видео / HDR",
       upscaling: "Апскейлинг",
       hotkeys: "Хоткей",
       system: "Система",

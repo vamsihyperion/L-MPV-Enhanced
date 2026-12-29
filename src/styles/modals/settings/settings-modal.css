@@ -1469,15 +1469,29 @@ html.no-animations .color-circle--palette { will-change: auto; }
 .modal--settings .modal__body {
   background: transparent;
   overflow-anchor: none;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-  scrollbar-gutter: auto !important;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  scrollbar-gutter: stable;
 }
 
 .modal--settings .modal__body::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
+  display: block;
+  width: 6px;
+  height: 6px;
+}
+
+.modal--settings .modal__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modal--settings .modal__body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 9999px;
+}
+
+.modal--settings .modal__body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.42);
 }
 
 /* ─── Settings Island Cards: EXCLUSIVELY for "Capsule" style (modal and panel) ─── */

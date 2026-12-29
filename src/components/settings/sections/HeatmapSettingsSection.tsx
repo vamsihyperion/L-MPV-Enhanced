@@ -87,7 +87,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
   sectionId,
   onToggleSection,
 }) => {
-  const { dict } = useTranslation();
+  const { dict, locale } = useTranslation();
   const [config, setConfig] = useState<HeatmapConfig>(() => getHeatmapConfig());
   const [isClearingCache, setIsClearingCache] = useState<boolean>(false);
   const [cacheFeedback, setCacheFeedback] = useState<string | null>(null);
@@ -102,7 +102,9 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
       const count = await clearAllWaveformCaches();
       const msg = dict.settings.appearance.heatmap?.cacheCleared
         ? dict.settings.appearance.heatmap.cacheCleared(count)
-        : `Удалено: ${count}`;
+        : locale === "ru"
+        ? `Удалено: ${count}`
+        : `Cleared: ${count}`;
       setCacheFeedback(msg);
       if (feedbackTimerRef.current) {
         clearTimeout(feedbackTimerRef.current);
@@ -216,27 +218,27 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
   }> = [
     {
       id: "bars",
-      label: dict.settings.appearance.heatmap?.styles?.bars || "Столбики",
+      label: dict.settings.appearance.heatmap?.styles?.bars || "Bars",
       desc:
         dict.settings.appearance.heatmap?.styles?.barsDesc ||
-        "Классический микро-эквалайзер",
+        "Classic micro-equalizer",
       icon: <BarChart3 size={13} />,
     },
     {
       id: "spline",
-      label: dict.settings.appearance.heatmap?.styles?.spline || "Сплайн-рельеф",
+      label: dict.settings.appearance.heatmap?.styles?.spline || "Fluid Spline",
       desc:
         dict.settings.appearance.heatmap?.styles?.splineDesc ||
-        "Чистая светящаяся линия Безье без градиента",
+        "Clean glowing Bezier line",
       icon: <Waves size={13} />,
     },
     {
       id: "blocks",
       label:
-        dict.settings.appearance.heatmap?.styles?.blocks || "Ступенчатые блоки",
+        dict.settings.appearance.heatmap?.styles?.blocks || "Digital Blocks",
       desc:
         dict.settings.appearance.heatmap?.styles?.blocksDesc ||
-        "Дигитальная Hi-Fi матрица",
+        "Digital Hi-Fi matrix",
       icon: <LayoutGrid size={13} />,
     },
     {
@@ -267,19 +269,19 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
   }> = [
     {
       id: "audio",
-      label: dict.settings.appearance.heatmap?.sources?.audio || "Громкость звука",
+      label: dict.settings.appearance.heatmap?.sources?.audio || "Audio Volume",
       desc:
         dict.settings.appearance.heatmap?.sources?.audioDesc ||
-        "Амплитудный RMS рельеф аудиодорожки",
+        "RMS amplitude relief of the audio track",
       icon: <Volume2 size={13} />,
     },
     {
       id: "video_bitrate",
       label:
-        dict.settings.appearance.heatmap?.sources?.videoBitrate || "Битрейт видео",
+        dict.settings.appearance.heatmap?.sources?.videoBitrate || "Video Bitrate",
       desc:
         dict.settings.appearance.heatmap?.sources?.videoBitrateDesc ||
-        "Плотность потока и насыщенность сцен",
+        "Stream density and scene complexity",
       icon: <Film size={13} />,
     },
   ];
@@ -291,42 +293,42 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
   }> = [
     {
       id: "theme",
-      label: dict.settings.appearance.heatmap?.palettes?.theme || "Акцент темы",
+      label: dict.settings.appearance.heatmap?.palettes?.theme || "Theme Accent",
       swatch: "linear-gradient(135deg, var(--accent, #7fc7ff), #ffffff)",
     },
     {
       id: "thermal",
-      label: dict.settings.appearance.heatmap?.palettes?.thermal || "Термальная",
+      label: dict.settings.appearance.heatmap?.palettes?.thermal || "Thermal",
       swatch: "linear-gradient(135deg, #1e6ef5, #14cd8c, #ffcd28, #ff3c2d)",
     },
     {
       id: "cyberpunk",
-      label: dict.settings.appearance.heatmap?.palettes?.cyberpunk || "Киберпанк",
+      label: dict.settings.appearance.heatmap?.palettes?.cyberpunk || "Cyberpunk",
       swatch: "linear-gradient(135deg, #9628ff, #ff1e96, #00f0ff)",
     },
     {
       id: "monochrome",
-      label: dict.settings.appearance.heatmap?.palettes?.monochrome || "Монохром",
+      label: dict.settings.appearance.heatmap?.palettes?.monochrome || "Monochrome",
       swatch: "linear-gradient(135deg, rgba(255,255,255,0.4), #ffffff)",
     },
     {
       id: "sunset",
-      label: dict.settings.appearance.heatmap?.palettes?.sunset || "Огненный закат",
+      label: dict.settings.appearance.heatmap?.palettes?.sunset || "Sunset Fire",
       swatch: "linear-gradient(135deg, #7b1fa2, #e53935, #ffb300)",
     },
     {
       id: "aurora",
-      label: dict.settings.appearance.heatmap?.palettes?.aurora || "Северное сияние",
+      label: dict.settings.appearance.heatmap?.palettes?.aurora || "Aurora",
       swatch: "linear-gradient(135deg, #0d47a1, #00bfa5, #69f0ae)",
     },
     {
       id: "ocean",
-      label: dict.settings.appearance.heatmap?.palettes?.ocean || "Морская глубина",
+      label: dict.settings.appearance.heatmap?.palettes?.ocean || "Ocean Depth",
       swatch: "linear-gradient(135deg, #1a237e, #0288d1, #80d8ff)",
     },
     {
       id: "plasma",
-      label: dict.settings.appearance.heatmap?.palettes?.plasma || "Электро-плазма",
+      label: dict.settings.appearance.heatmap?.palettes?.plasma || "Electro Plasma",
       swatch: "linear-gradient(135deg, #4a148c, #d500f9, #00e5ff)",
     },
   ];
@@ -334,11 +336,11 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
   const placementItems: Array<{ id: HeatmapPlacement; label: string }> = [
     {
       id: "above_controls",
-      label: dict.settings.appearance.heatmap?.aboveControls || "Над панелью",
+      label: dict.settings.appearance.heatmap?.aboveControls || "Above Controls",
     },
     {
       id: "above_timeline",
-      label: dict.settings.appearance.heatmap?.aboveTimeline || "Над таймлайном",
+      label: dict.settings.appearance.heatmap?.aboveTimeline || "Above Timeline",
     },
   ];
 
@@ -477,7 +479,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
       icon={<ChartColumnIncreasing size={18} />}
       title={
         dict.settings.appearance.heatmap?.sectionTitle ||
-        "Тепловая карта таймлайна"
+        "Timeline Heatmap"
       }
     >
       <div
@@ -498,7 +500,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
               <SettingsIcon><ChartColumnIncreasing size={14} className="t-accent no-shrink" /></SettingsIcon>
               <span style={optionBlockTitleTextStyle}>
                 {dict.settings.appearance.heatmap?.previewTitle ||
-                  "Интерактивный предпросмотр рельефа"}
+                  "Interactive relief preview"}
               </span>
             </div>
             <span style={optionValueBadgeStyle}>
@@ -564,7 +566,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
                 <SettingsIcon><Palette size={14} className="t-accent no-shrink" /></SettingsIcon>
                 <span style={optionBlockTitleTextStyle}>
                   {dict.settings.appearance.heatmap?.paletteTitle ||
-                    "Цветовая палитра спектра"}
+                    "Spectrum color palette"}
                 </span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -581,7 +583,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
                       data-reset-hidden={isDefaultPalette}
                       disabled={isDefaultPalette}
                       tabIndex={isDefaultPalette ? -1 : 0}
-                      aria-label="Сбросить палитру спектра"
+                      aria-label="Reset spectrum palette"
                     >
                       <RotateCcw size={16} />
                     </button>
@@ -643,13 +645,13 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
               title={
                 config.enabled
                   ? dict.settings.appearance.heatmap?.enableTitle ||
-                    "Выключить тепловую карту"
+                    "Disable timeline heatmap"
                   : dict.settings.appearance.heatmap?.enableDesc ||
-                    "Включить тепловую карту таймлайна"
+                    "Enable timeline heatmap"
               }
               aria-label={
                 dict.settings.appearance.heatmap?.enableTitle ||
-                "Включить тепловую карту таймлайна"
+                "Enable timeline heatmap"
               }
               aria-pressed={config.enabled}
             >
@@ -684,7 +686,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
                   <SettingsIcon><Film size={14} className="t-accent no-shrink" /></SettingsIcon>
                   <span style={optionBlockTitleTextStyle}>
                     {dict.settings.appearance.heatmap?.sourceTitle ||
-                      "Источник данных"}
+                      "Data Source"}
                   </span>
                 </div>
                 <button
@@ -777,7 +779,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
                   <SettingsIcon><PanelBottom size={14} className="t-accent no-shrink" /></SettingsIcon>
                   <span style={optionBlockTitleTextStyle}>
                     {dict.settings.appearance.heatmap?.placementLabel ||
-                      "Расположение"}
+                      "Placement"}
                   </span>
                 </div>
                 <button
@@ -845,7 +847,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
                   <SettingsIcon><Waves size={14} className="t-accent no-shrink" /></SettingsIcon>
                   <span style={optionBlockTitleTextStyle}>
                     {dict.settings.appearance.heatmap?.styleTitle ||
-                      "Внешний вид рельефа (Стиль)"}
+                      "Relief Visual Style"}
                   </span>
                 </div>
                 <button
@@ -923,17 +925,17 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
         {renderCompactSliderRow({
           icon: <Sliders size={15} />,
           label:
-            dict.settings.appearance.heatmap?.heightLabel || "Высота полосы",
+            dict.settings.appearance.heatmap?.heightLabel || "Strip Height",
           tooltip:
             dict.settings.appearance.heatmap?.heightDesc ||
-            "Оптимально 34px для сбалансированного HUD",
+            "34px is optimal for a balanced HUD",
           value: config.height,
           min: MIN_HEATMAP_HEIGHT,
           max: MAX_HEATMAP_HEIGHT,
           step: 2,
           defaultValue: DEFAULT_HEATMAP_CONFIG.height,
           displayValue: `${config.height} px`,
-          resetTitle: `Сбросить (${DEFAULT_HEATMAP_CONFIG.height} px)`,
+          resetTitle: `Reset (${DEFAULT_HEATMAP_CONFIG.height} px)`,
           onChange: (val) => updateConfig({ height: val }),
           onReset: () =>
             updateConfig({ height: DEFAULT_HEATMAP_CONFIG.height }),
@@ -943,17 +945,17 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
           icon: <Eye size={15} />,
           label:
             dict.settings.appearance.heatmap?.opacityLabel ||
-            "Непрозрачность",
+            "Opacity",
           tooltip:
             dict.settings.appearance.heatmap?.opacityDesc ||
-            "Мягкое кинематографичное слияние с кадром",
+            "Soft cinematic blend over the frame",
           value: Math.round(config.opacity * 100),
           min: 40,
           max: 100,
           step: 5,
           defaultValue: Math.round(DEFAULT_HEATMAP_CONFIG.opacity * 100),
           displayValue: `${Math.round(config.opacity * 100)}%`,
-          resetTitle: `Сбросить (${Math.round(
+          resetTitle: `Reset (${Math.round(
             DEFAULT_HEATMAP_CONFIG.opacity * 100
           )}%)`,
           onChange: (val) => updateConfig({ opacity: val / 100 }),
@@ -977,7 +979,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
             <Trash2 size={14} className="t-accent no-shrink" />
             <span style={optionBlockTitleTextStyle}>
               {dict.settings.appearance.heatmap?.clearCache ||
-                "Дисковый кэш тепловых карт"}
+                "Clear Waveform Disk Cache"}
             </span>
           </div>
 
@@ -1000,7 +1002,7 @@ export const HeatmapSettingsSection: React.FC<HeatmapSettingsSectionProps> = Rea
             disabled={isClearingCache}
           >
             <Trash2 size={12} className="t-accent" />
-            <span>{cacheFeedback || "Очистить кэш"}</span>
+            <span>{cacheFeedback || (locale === "ru" ? "Очистить кэш" : "Clear cache")}</span>
           </button>
         </div>
       </div>
