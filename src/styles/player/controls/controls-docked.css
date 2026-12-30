@@ -113,11 +113,11 @@
   border-radius: var(--radius-xs, 4px);
 }
 
-/* Control buttons row: 3-column isolated Grid (prevents group overlap) */
+/* Control buttons row: flex layout prevents right/left groups from colliding with center */
 .player-controls--docked .controls-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   width: 100%;
   column-gap: 10px;
   position: relative;
@@ -129,8 +129,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  max-width: 100%;
-  justify-self: start;
+  flex: 0 1 auto;
 }
 
 .player-controls--docked .controls-row__center {
@@ -140,18 +139,17 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  justify-self: center;
-  flex-shrink: 0;
+  flex: 0 0 auto;
 }
 
 .player-controls--docked .controls-row__right {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  max-width: 100%;
-  justify-self: end;
+  flex: 0 1 auto;
+  overflow: hidden;
 }
 
 /* Button sizes in "Classic" style (36px regular / 40px Play) */
@@ -248,8 +246,8 @@
 
 .player-controls--docked .volume-slider:hover .volume-slider__expandable,
 .player-controls--docked .volume-slider__expandable:focus-within {
-  max-width: 74px;
-  padding: 0 4px 0 8px;
+  max-width: 148px;
+  padding: 0 4px 0 6px;
 }
 
 /* Toolbar time widget */

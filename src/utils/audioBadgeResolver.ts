@@ -37,6 +37,62 @@ interface CodecRule {
   resolve: (tone: BadgeTone) => { src: string; invertOnLight?: boolean };
 }
 
+export interface MediaInfoAudioMeta {
+  /** MediaInfo "Format" field (e.g. "DTS XLL", "DTS", "E-AC-3 JOC"). */
+  format: string;
+  /** MediaInfo "Format/Info" field (e.g. "Enhanced AC-3 with Joint Object Coding"). */
+  formatInfo: string;
+  /** MediaInfo "Commercial name" field (e.g. "DTS-HD Master Audio", "Dolby Digital Plus with Dolby Atmos"). */
+  commercialName: string;
+  /** MediaInfo "Compression mode" field (e.g. "Lossless / Lossy", "Lossy"). */
+  compressionMode: string;
+}
+
+/**
+ * Parses MediaInfo text output (`Audio` / `Audio #1`, `Audio #2`, ...) and extracts
+ * exact `Format`, `Format/Info`, `Commercial name`, and `Compression mode` per stream.
+ * Accurately distinguishes DTS-HD MA (`DTS XLL`), DTS Core (`DTS`), DTS:X (`DTS XLL X`),
+ * E-AC-3 JOC (Dolby Atmos), plain E-AC-3 (Dolby Digital Plus), and AC-3 (Dolby Digital).
+ */
+export function parseMediaInfoAudioFormats(rawReport?: string | null): MediaInfoAudioMeta[] {
+  if (!rawReport || typeof rawReport !== "string") return [];
+  const results: MediaInfoAudioMeta[] = [];
+  let current: MediaInfoAudioMeta | null = null;
+
+  for (const rawLine of rawReport.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Section header (e.g. "Audio", "Audio #1", "Audio #2", "Video", "Text #1")
+    if (!line.includes(":")) {
+      if (/^Audio(\s+#\d+)?$/i.test(line)) {
+        if (current) results.push(current);
+        current = { format: "", formatInfo: "", commercialName: "", compressionMode: "" };
+      } else if (/^(General|Video|Text|Image|Menu|Other|Chapters)(\s+#\d+)?$/i.test(line)) {
+        if (current) {
+          results.push(current);
+          current = null;
+        }
+      }
+      continue;
+    }
+
+    if (!current) continue;
+    const colonIdx = line.indexOf(":");
+    const key = line.slice(0, colonIdx).trim().toLowerCase();
+    const val = line.slice(colonIdx + 1).trim();
+    if (!val) continue;
+
+    if (key === "format") current.format = val;
+    else if (key === "format/info") current.formatInfo = val;
+    else if (key === "commercial name") current.commercialName = val;
+    else if (key === "compression mode") current.compressionMode = val;
+  }
+
+  if (current) results.push(current);
+  return results;
+}
+
 const CODEC_RULES: CodecRule[] = [
   {
     id: "auro-3d",
@@ -55,39 +111,83 @@ const CODEC_RULES: CodecRule[] = [
     },
     resolve: () => ({ src: `${CODEC_BASE}/auro-3d.png`, invertOnLight: true }),
   },
+  // DTS:X checked BEFORE Dolby Atmos so DTS:X tracks mentioning Atmos objects stay DTS:X.
+  {
+    id: "dts-x",
+    alt: "DTS:X",
+    match: (combined, codec) => {
+      const isDts =
+        codec.includes("dts") ||
+        codec.includes("dca") ||
+        (!codec && /\bdts\b/.test(combined));
+      return isDts && /\b(dts[\s:_-]*x|xll\s*x|dts[\s_-]*xll[\s_-]*x)\b/.test(combined);
+    },
+    resolve: () => ({ src: `${CODEC_BASE}/dts-x.svg`, invertOnLight: true }),
+  },
+  {
+    id: "datmos-truehd",
+    alt: "Dolby Atmos TrueHD",
+    match: (combined, codec) => {
+      if (codec.includes("dts") || codec.includes("dca")) return false;
+      const isTrueHd =
+        codec.includes("truehd") ||
+        codec.includes("mlp") ||
+        /\b(truehd|mlp\s*fba)\b/.test(combined);
+      return (
+        isTrueHd &&
+        /\b(atmos|truehd[\s_-]*atmos|16-ch)\b/.test(combined)
+      );
+    },
+    resolve: () => ({ src: `${CODEC_BASE}/datmos-truehd.svg`, invertOnLight: true }),
+  },
   {
     id: "datmos",
     alt: "Dolby Atmos",
     match: (combined, codec) => {
+      // Never label DTS/DCA streams as Dolby Atmos.
+      if (codec.includes("dts") || codec.includes("dca")) return false;
       const atmosCapable =
         !codec ||
         codec.includes("truehd") ||
         codec.includes("eac3") ||
         codec.includes("e-ac-3") ||
+        codec.includes("ec-3") ||
         codec.includes("ac3") ||
         codec.includes("ac4") ||
         codec.includes("mlp");
       return (
         atmosCapable &&
-        /\b(atmos|joc|ddp\s*atmos|truehd\s*atmos)\b/.test(combined)
+        /\b(atmos|joc|joint\s*object\s*coding|ddp[\s_-]*atmos|truehd[\s_-]*atmos|ec\+3)\b/.test(combined)
       );
     },
-    resolve: () => ({ src: `${CODEC_BASE}/datmos-white.png`, invertOnLight: true }),
+    resolve: () => ({ src: `${CODEC_BASE}/datmos.svg`, invertOnLight: true }),
   },
   {
-    id: "dts-x",
-    alt: "DTS:X",
-    match: (combined, codec, channelCount) => {
+    id: "dts-hd-ma",
+    alt: "DTS-HD Master Audio",
+    match: (combined, codec) => {
       const isDts =
         codec.includes("dts") ||
         codec.includes("dca") ||
         (!codec && /\bdts\b/.test(combined));
-      if (!isDts) return false;
-      if (/\bdts[\s:_-]*x\b/.test(combined)) return true;
-      if (channelCount > 6) return true;
-      return /\b(dts[\s_-]*hd[\s_-]*ma|dts[\s_-]*hd|master\s*audio)\b/.test(combined);
+      return (
+        isDts &&
+        /\b(dts[\s_-]*hd[\s_-]*ma|dts[\s_-]*xll|master\s*audio|xll)\b/.test(combined)
+      );
     },
-    resolve: () => ({ src: `${CODEC_BASE}/dts-x.svg`, invertOnLight: true }),
+    resolve: () => ({ src: `${CODEC_BASE}/dts-hd-ma.png` }),
+  },
+  {
+    id: "dts-es",
+    alt: "DTS-ES",
+    match: (combined, codec) => {
+      const isDts =
+        codec.includes("dts") ||
+        codec.includes("dca") ||
+        (!codec && /\bdts\b/.test(combined));
+      return isDts && /\bdts[\s_-]*es\b/.test(combined);
+    },
+    resolve: () => ({ src: `${CODEC_BASE}/dts-es.png` }),
   },
   {
     id: "sony-ra",
@@ -107,8 +207,8 @@ const CODEC_RULES: CodecRule[] = [
     id: "dts",
     alt: "DTS",
     match: (_, codec) => codec.includes("dts") || codec.includes("dca"),
-    resolve: (tone) => ({
-      src: `${CODEC_BASE}/dts-${tone === "dark" ? "white" : "black"}.png`,
+    resolve: () => ({
+      src: `${CODEC_BASE}/dts-orange.png`,
     }),
   },
   {
@@ -126,9 +226,19 @@ const CODEC_RULES: CodecRule[] = [
     }),
   },
   {
+    id: "ddp",
+    alt: "Dolby Digital Plus",
+    match: (combined, codec) =>
+      codec.includes("eac3") ||
+      codec.includes("e-ac-3") ||
+      codec.includes("ec-3") ||
+      /\b(e-ac-3|eac3|ddp|dd\+|dolby\s*digital\s*plus)\b/.test(combined),
+    resolve: () => ({ src: `${CODEC_BASE}/ddp.svg`, invertOnLight: true }),
+  },
+  {
     id: "ac3",
     alt: "Dolby Digital",
-    match: (_, codec) => codec.includes("eac3") || codec.includes("e-ac-3") || codec.includes("ac3"),
+    match: (_, codec) => codec.includes("ac3"),
     resolve: (tone) => ({
       src: `${CODEC_BASE}/ac3-${tone === "dark" ? "white" : "black"}.png`,
     }),

@@ -57,6 +57,13 @@ export function EmptyScreen({ paused = false }: EmptyScreenProps) {
           />
         </Suspense>
       )}
+      <div className="empty-screen__hint-wrap">
+        <div className="empty-screen__hint-pill">
+          <span>Drag &amp; drop a file or URL</span>
+          <span className="empty-screen__hint-sep">·</span>
+          <span>Right-click to open menu</span>
+        </div>
+      </div>
     </div>
   );
 }

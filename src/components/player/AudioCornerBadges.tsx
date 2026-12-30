@@ -1,5 +1,6 @@
 import React from "react";
 import type { MediaInfo, TrackInfo } from "../../contexts/PlayerStateContext";
+import { useMediaInfoAudioFormats } from "../../hooks/useMediaInfoAudioFormats";
 import { AudioChannelBadge, AudioCodecBadge } from "../common/AudioBadges";
 
 export interface AudioCornerBadgesProps {
@@ -127,7 +128,10 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
   tracks,
 }) => {
   const audioTracks = tracks.filter((t) => t.type === "audio");
-  const activeAudioTrack = audioTracks.find((t) => t.selected);
+  const activeIdx = audioTracks.findIndex((t) => t.selected);
+  const activeAudioTrack = activeIdx >= 0 ? audioTracks[activeIdx] : undefined;
+  const miFormats = useMediaInfoAudioFormats(mediaInfo?.path);
+  const miMeta = activeIdx >= 0 ? miFormats[activeIdx] : miFormats[0];
   const codec = mediaInfo?.audio_codec?.trim() || activeAudioTrack?.codec?.trim() || "";
   const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
   // Only fall back to filename/media_title when there is a single audio track
@@ -135,6 +139,9 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
   // "DTS-HDMA.TrueHD5.1.mkv" from poisoning another track's codec/channel badge.
   const useFileHint = audioTracks.length <= 1;
   const hint = [
+    miMeta?.commercialName,
+    miMeta?.format,
+    miMeta?.formatInfo,
     mediaInfo?.audio_codec_desc,
     activeAudioTrack?.title,
     useFileHint ? mediaInfo?.media_title : "",

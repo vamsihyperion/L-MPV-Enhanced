@@ -1,5 +1,6 @@
 import React from "react";
 import type { MediaInfo, TrackInfo } from "../../contexts/PlayerStateContext";
+import { useMediaInfoAudioFormats } from "../../hooks/useMediaInfoAudioFormats";
 import { AudioChannelBadge, AudioCodecBadge } from "../common/AudioBadges";
 
 export interface AudioPlaceholderProps {
@@ -15,9 +16,13 @@ export const AudioPlaceholder: React.FC<AudioPlaceholderProps> = ({
   mediaInfo,
   tracks,
 }) => {
+  const miFormats = useMediaInfoAudioFormats(mediaInfo?.path);
   if (!mediaInfo) return null;
 
-  const activeAudioTrack = tracks.find((t) => t.type === "audio" && t.selected);
+  const audioTracks = tracks.filter((t) => t.type === "audio");
+  const activeIdx = audioTracks.findIndex((t) => t.selected);
+  const activeAudioTrack = activeIdx >= 0 ? audioTracks[activeIdx] : undefined;
+  const miMeta = activeIdx >= 0 ? miFormats[activeIdx] : miFormats[0];
   const fileName = mediaInfo.path
     ? mediaInfo.path.split(/[/\\]/).pop() || mediaInfo.path
     : "Audio Track";
@@ -25,7 +30,16 @@ export const AudioPlaceholder: React.FC<AudioPlaceholderProps> = ({
   const codec = mediaInfo.audio_codec?.trim() || activeAudioTrack?.codec?.trim() || "";
   const channels =
     mediaInfo.audio_channels?.trim() || activeAudioTrack?.channels?.trim() || "";
-  const hint = [mediaInfo.audio_codec_desc, activeAudioTrack?.title, fileName]
+  const useFileHint = audioTracks.length <= 1;
+  const hint = [
+    miMeta?.commercialName,
+    miMeta?.format,
+    miMeta?.formatInfo,
+    mediaInfo.audio_codec_desc,
+    activeAudioTrack?.title,
+    useFileHint ? mediaInfo.media_title : "",
+    useFileHint ? fileName : "",
+  ]
     .filter(Boolean)
     .join(" ");
   const sampleRate =

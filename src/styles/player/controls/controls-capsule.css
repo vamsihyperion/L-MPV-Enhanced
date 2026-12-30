@@ -526,6 +526,12 @@ button.controls-island--time,
     width: 36px;
     height: 36px;
   }
+  .player-controls--capsule .controls-island--volume .volume-slider__step-btn {
+    display: none !important;
+  }
+  .player-controls--capsule .controls-island--volume .volume-slider__track-wrap {
+    width: 48px;
+  }
   .player-controls--capsule .controls-island--volume .volume-slider:hover .volume-slider__expandable,
   .player-controls--capsule .controls-island--volume .volume-slider__expandable:focus-within {
     max-width: 56px;
@@ -592,6 +598,12 @@ button.controls-island--time,
   }
   .player-controls--capsule .controls-island--volume .volume-slider__value {
     display: none !important;
+  }
+  .player-controls--capsule .controls-island--volume .volume-slider__step-btn {
+    display: none !important;
+  }
+  .player-controls--capsule .controls-island--volume .volume-slider__track-wrap {
+    width: 38px;
   }
   .player-controls--capsule .controls-island--volume .volume-slider:hover .volume-slider__expandable,
   .player-controls--capsule .controls-island--volume .volume-slider__expandable:focus-within {

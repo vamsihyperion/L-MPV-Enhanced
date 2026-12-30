@@ -123,15 +123,20 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'L-MPV Enhanced v__VERSION__'
           releaseBody: |
-            Feature release of L-MPV Enhanced introducing system-wide Picture-in-Picture (PiP) miniplayer mode, single-line synced lyrics overlay, never-clipped responsive audio codec badges, and community links.
+            Patch release of L-MPV Enhanced with MediaInfo-powered audio codec detection across every surface, official DTS & Dolby Atmos TrueHD vector logos, precision `− / +` volume controls, native MediaInfo `.txt` export, preset bar layout fixes, and a cleaner offline What's New tour.
 
             ### What's New in v__VERSION__
 
-            - **System-Wide Picture-in-Picture (PiP) Miniplayer**: Floating, always-on-top 16:9 miniplayer (`420×236` DPI-scaled) positioned in the bottom-right corner of the active monitor's work area (respecting the taskbar). Drag anywhere across monitors, double-click to expand, and use hover controls (**Prev / Play-Pause / Next / Mute**, seekable progress bar, **Expand / Close**). Trigger via **bottom bar PiP button** (next to Fullscreen), **titlebar button**, or **`Alt+P`** (`Esc` exits). Restores prior window size, position, maximized, and always-on-top state cleanly.
-            - **Single-Line Synced Lyrics Overlay**: Stock-mpv style bold white outlined lyrics centered neatly above the control bar with full Unicode support (Tamil, Telugu, Hindi, CJK, Cyrillic, English). Automatically loads sidecar `.lrc` files (case-insensitive stem match) or embedded lyrics via Lofty (`ItemKey::Lyrics`). Renders only the active timestamped line so artwork stays unobstructed. Toggle anytime with **`L`**.
-            - **Never-Clipped Responsive Audio Codec Badges**: Fixed narrow-window clipping on `AAC` / `FLAC` / `Dolby` / `DTS` SVG logos in Modern and Docked bars—codec badges stay crisp and unclipped while optional text labels collapse gracefully at narrow widths (`@container controls (max-width: 680px)`).
-            - **Community Links**: Added **Telegram** (`https://t.me/vaathimpv`) and **Reddit** (`https://www.reddit.com/r/LMPVEnhanced/`) buttons to the Settings footer and header badges in `README.md`.
-            - **Automated Multi-Channel Releases**: Every `v*` release now automatically notifies both the Telegram release topic (`workflow_call`) and `r/LMPVEnhanced` (`lmpv-release-bot`).
+            - **MediaInfo-Powered Audio Codec Detection (All 4 Surfaces)**: Added shared cached `useMediaInfoAudioFormats()` hook parsing `Format`, `Format/Info`, `Commercial name`, and `Compression mode` from `DetailedMediaInfo.text`. Bottom bar, corner badge, center audio stage, and Audio Tracks popover now always agree identically.
+            - **New Official Codec Logos & Badge Logic**:
+              - **Dolby Atmos TrueHD** (`datmos-truehd.svg`): tight-cropped vector badge with `TRUEHD` beneath `DOLBY ATMOS` for `TrueHD` / `MLP FBA 16-ch` + Atmos streams.
+              - **Dolby Atmos (E-AC-3 JOC)** (`datmos.svg`), **Dolby Digital Plus** (`ddp.svg`), and **Dolby Digital** (`ac3`).
+              - **DTS-HD Master Audio** (`dts-hd-ma.png`), **DTS-ES** (`dts-es.png`), **DTS:X** (`dts-x.svg`, prioritized ahead of Atmos so DTS:X stays DTS:X), and new tight-cropped orange **`dts®`** (`dts-orange.png`) for standard DTS Core.
+            - **Precision Volume Controls**: Added incremental `− / +` fine-step buttons (`±1%`, `Shift: ±5%`), `100% (0 dB)` unity notch, amber software-boost track tint above `100%`, dB hover tooltip, and click-to-reset `100%`.
+            - **Preset Control Bar Distortion Fix**: Fixed button overlap on **Night Cinema**, **Silent Titanium**, **Espresso Lounge**, and **Obsidian Studio** by switching `.controls-row` to flex layout and expanding `.volume-slider__expandable` across Modern, Docked, and Capsule presets.
+            - **MediaInfo `Export to .txt` Fix**: Replaced blocked WebView2 `<a download>` blob export with native Windows Save As dialog (`saveTextWithDialog`).
+            - **Minimal Launch Screen Hint**: Added a clean `Drag & drop a file or URL · Right-click to open menu` pill beneath the L-MPV wordmark without disturbing the WebGL Dot Grid + Liquid Ether shader.
+            - **Offline What's New Tour**: Updated tour highlights to current features and removed the Watch Video tab for fast offline startup.
 
             ### Quick CLI Usage
             Add the install folder (e.g. `C:\L-MPV Enhanced`) to your Windows `PATH` (folder only, no quotes or `.exe`), open a new terminal, and run:

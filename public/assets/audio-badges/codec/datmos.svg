@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 182 32" fill="none">
+  <rect x="0.75" y="2.75" width="35.5" height="26.5" rx="3" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M5.5 7.5h4.2c5.4 0 8.8 3.3 8.8 8.5s-3.4 8.5-8.8 8.5H5.5V7.5Z" fill="#ffffff"/>
+  <path d="M31.5 7.5h-4.2c-5.4 0-8.8 3.3-8.8 8.5s3.4 8.5 8.8 8.5h4.2V7.5Z" fill="#ffffff"/>
+  <text x="44" y="22.5" fill="#ffffff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="18.5" font-weight="800" letter-spacing="0.04em">DOLBY</text>
+  <text x="114" y="22.5" fill="#ffffff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="18.5" font-weight="500" letter-spacing="0.04em">ATMOS</text>
+</svg>

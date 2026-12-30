@@ -1,4 +1,4 @@
-export const TOUR_VERSION = "1.1.0";
+export const TOUR_VERSION = "1.2.1";
 export const TOUR_STORAGE_KEY = "l-mpv-last-seen-tour-version";
 export const TOUR_REPLAY_EVENT = "l-mpv-replay-tour";
 
@@ -26,103 +26,99 @@ export function normalizeTourVersion(version: string): string {
   return cleaned || TOUR_VERSION;
 }
 
-export function getTourVideoUrl(version: string): string {
-  const normalized = normalizeTourVersion(version);
-  return `https://github.com/vamsihyperion/L-MPV-Enhanced/releases/download/v${normalized}/whats-new-v${normalized}.mp4`;
-}
-
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
-    badge: "What's New in v1.1.0",
+    badge: "What's New in v1.2.0",
     title: "Welcome to L-MPV Enhanced",
     summary:
-      "A focused release that trims extra clicks from playback menus, adds Windows display auto-detection for HDR, and keeps updates and launching snappy.",
+      "System-wide Picture-in-Picture miniplayer, single-line synced lyrics, unclipped audio codec badges, and a redesigned Settings scrollbar.",
     highlights: [
-      "Take a quick 7-step walkthrough of what changed in v1.1.0.",
-      "Switch to the Watch Video tab anytime for a visual recap.",
+      "Take a quick 7-step walkthrough of what changed in v1.2.0.",
+      "Everything runs smoothly offline inside the player.",
       "Replay this tour later from Settings → System.",
     ],
     icon: "sparkles",
     tip: "Use Left / Right arrow keys to move between steps, or Esc to close.",
   },
   {
-    id: "audio-menu",
-    badge: "Audio",
-    title: "Audio Track Menu Direct Open & Auto-Close",
+    id: "pip-mode",
+    badge: "Picture-in-Picture",
+    title: "System-Wide PiP Miniplayer",
     summary:
-      "Switching audio tracks is faster and cleaner with zero stuck popovers.",
+      "Keep videos floating on top of every Windows app in a compact YouTube-style 16:9 corner player.",
     highlights: [
-      "Clicking the audio button opens the track list directly instead of an extra wrapper step.",
-      "Picking a track or clicking outside closes the menu automatically.",
-      "Keyboard shortcuts and mouse clicks stay in sync with the active track.",
-    ],
-    icon: "audio",
-  },
-  {
-    id: "flat-menus",
-    badge: "Menus",
-    title: "Flattened Single-Level Video & Video FX Menus",
-    summary:
-      "No more hunting through nested submenus during playback.",
-    highlights: [
-      "Video and Video FX controls now sit in clean single-level menus.",
-      "Aspect, rotation, zoom, shaders, and FX toggles are one click away.",
-      "Less hover juggling on trackpads and high-DPI displays.",
+      "Click the PiP button in the bottom bar (next to Fullscreen) or titlebar, or press Alt+P.",
+      "Drag anywhere across monitors, double-click to expand, and use hover controls for Prev / Play-Pause / Next / Mute.",
+      "Cleanly restores your previous window size, position, maximized, and always-on-top state on exit.",
     ],
     icon: "layers",
   },
   {
-    id: "video-hdr",
-    badge: "HDR & Display",
-    title: "Video / HDR Settings & Windows Display Auto-Detect",
+    id: "lyrics-overlay",
+    badge: "Lyrics",
+    title: "Single-Line Synced Lyrics Overlay",
     summary:
-      "HDR tone-mapping and playback defaults now match the monitor you are actually watching on.",
+      "Clean stock-mpv style bold white outlined lyrics centered neatly above the control bar.",
     highlights: [
-      "Reads your active Windows display capabilities automatically.",
-      "Tune tone mapping, contrast recovery, dither depth, and debanding in one place.",
-      "Smoothly adapts when moving the player between SDR and HDR screens.",
+      "Automatically loads sidecar .lrc files (case-insensitive match) or embedded lyrics tags via Lofty.",
+      "Full Unicode support for Tamil, Telugu, Hindi, CJK, Cyrillic, and English.",
+      "Shows only the active timestamped line so album artwork stays completely unobstructed.",
     ],
-    icon: "monitor",
+    icon: "audio",
+    tip: "Press L anytime during playback to toggle lyrics on or off.",
   },
   {
-    id: "glsl-anime4k",
-    badge: "Shaders",
-    title: "GLSL Shaders & Anime4K Presets",
+    id: "codec-badges",
+    badge: "Bottom Bar",
+    title: "Never-Clipped Responsive Audio Codec Badges",
     summary:
-      "Real-time GPU upscaling and sharpening presets are ready out of the box.",
+      "AAC, FLAC, Dolby, and DTS logos stay sharp and fully visible even when resizing to narrow windows.",
     highlights: [
-      "Apply GLSL shaders and Anime4K presets directly without editing mpv.conf.",
-      "Toggle or swap presets live while a video is playing.",
-      "Pairs cleanly with hardware decoding for low overhead.",
-    ],
-    icon: "wand",
-  },
-  {
-    id: "scrollbars-audio-gain",
-    badge: "Polish & Stability",
-    title: "Visible Scrollbars & Audio Gain Stability",
-    summary:
-      "Everyday ergonomics and loudness consistency got a reliability pass.",
-    highlights: [
-      "Long lists in menus and settings now show clear, visible scrollbars.",
-      "Audio gain stays stable across seeks, track switches, and volume changes.",
-      "Prevents sudden clipping or unexpected jumps when boosting quiet media.",
+      "Audio codec badges are protected from fixed square-button clipping in Modern and Docked bars.",
+      "Optional text labels collapse gracefully at narrow widths before badges ever shrink.",
+      "Works seamlessly alongside the direct-open, auto-closing audio track selector.",
     ],
     icon: "sliders",
   },
   {
-    id: "cli-updates",
-    badge: "Launcher & Updates",
-    title: "CLI Launcher & Startup / Critical Updates",
+    id: "settings-scrollbar",
+    badge: "Settings UI",
+    title: "Custom Overlay Scrollbar & Wider Tabs",
     summary:
-      "Launch faster from terminals and stay protected with clearer update checks.",
+      "Replaced the broken native WebView2 scrollbar with a smooth draggable overlay scrollbar across every preset and mode.",
     highlights: [
-      "Improved CLI launcher handling for files, playlists, and deep links.",
-      "Startup update checks run quietly without blocking playback.",
-      "Critical updates surface immediately so you do not miss important fixes.",
+      "Automatically tracks expanding and collapsing nested accordions (e.g. Visualization → Heatmap).",
+      "Wider modal (920px) and sidebar layouts keep all tab names on one line with crisp hover states.",
+      "Fixed descender clipping on tab labels like Upscaling, Keybindings, and System.",
+    ],
+    icon: "wand",
+  },
+  {
+    id: "video-hdr-presets",
+    badge: "HDR & Presets",
+    title: "Video / HDR Controls & Preset Fixes",
+    summary:
+      "More control over playback rendering, shader imports, and built-in presets in full English.",
+    highlights: [
+      "Dedicated Deinterlace Mode selector (no / auto / yes) and working native GLSL shader file picker.",
+      "MediaInfo now reports full multi-shader chain status.",
+      "All 12 control bar preference toggles enabled across built-in presets, plus English import/export dialogs.",
+    ],
+    icon: "monitor",
+  },
+  {
+    id: "community-updates",
+    badge: "Community & Updates",
+    title: "Community Links & Automated Releases",
+    summary:
+      "Stay connected with updates, builds, and feedback directly from the Settings footer.",
+    highlights: [
+      "Direct GitHub, Telegram (t.me/vaathimpv), and Reddit (r/LMPVEnhanced) buttons in the Settings footer.",
+      "Live Downloads & Star History charts added to the repository README.",
+      "Every new GitHub release automatically publishes to both Telegram and r/LMPVEnhanced.",
     ],
     icon: "terminal",
-    tip: "You can reopen this tour anytime via Settings → System → Replay What's New Tour.",
+    tip: "Reopen this walkthrough anytime via Settings → System → Replay What's New Tour.",
   },
 ];

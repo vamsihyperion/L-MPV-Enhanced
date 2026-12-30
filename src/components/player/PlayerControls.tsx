@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { usePlayerState } from "../../contexts/PlayerStateContext";
+import { useMediaInfoAudioFormats } from "../../hooks/useMediaInfoAudioFormats";
 import { AnimatePresence } from "motion/react";
 import { useControlPopover } from "./controls/useControlPopover";
 import { useControlBarSettings } from "../../hooks/useControlBarSettings";
@@ -14,6 +15,8 @@ import {
   FileText,
   MoreHorizontal,
   PictureInPicture2,
+  Minus,
+  Plus,
 } from "lucide-react";
 import { Timeline } from "./Timeline";
 import {
@@ -323,11 +326,26 @@ export function PlayerControls({
     return () => window.removeEventListener("l-mpv-toggle-popover", handleTogglePopover);
   }, [toggleTrackPopover]);
 
-  const activeAudioTrack = useMemo(() => tracks.find(t => t.type === "audio" && t.selected), [tracks]);
+  const miAudioFormats = useMediaInfoAudioFormats(mediaInfo?.path);
+  const audioTracksListMemo = useMemo(() => tracks.filter(t => t.type === "audio"), [tracks]);
+  const activeAudioIdx = useMemo(() => audioTracksListMemo.findIndex(t => t.selected), [audioTracksListMemo]);
+  const activeAudioTrack = activeAudioIdx >= 0 ? audioTracksListMemo[activeAudioIdx] : undefined;
   const renderAudioButtonIcon = () => {
     const codec = mediaInfo?.audio_codec?.trim() || activeAudioTrack?.codec?.trim() || "";
     const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
-    const hint = [mediaInfo?.audio_codec_desc, activeAudioTrack?.title, mediaInfo?.media_title, fileName].filter(Boolean).join(" ");
+    const miMeta = activeAudioIdx >= 0 ? miAudioFormats[activeAudioIdx] : miAudioFormats[0];
+    const useFileHint = audioTracksListMemo.length <= 1;
+    const hint = [
+      miMeta?.commercialName,
+      miMeta?.format,
+      miMeta?.formatInfo,
+      mediaInfo?.audio_codec_desc,
+      activeAudioTrack?.title,
+      useFileHint ? mediaInfo?.media_title : "",
+      useFileHint ? fileName : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
     const channels = mediaInfo?.audio_channels?.trim() || activeAudioTrack?.channels?.trim() || "";
     if (codec && resolveAudioCodecBadge(codec, hint, "dark", channels)) {
       return (
@@ -898,8 +916,9 @@ export function PlayerControls({
     <div
       className="volume-slider"
       onWheel={(e) => {
-        const delta = e.deltaY < 0 ? 5 : -5;
-        const newVol = Math.max(0, Math.min(150, volume + delta));
+        const step = e.shiftKey ? 1 : 2;
+        const delta = e.deltaY < 0 ? step : -step;
+        const newVol = Math.max(0, Math.min(150, Math.round(volume) + delta));
         handleVolumeChange(newVol);
       }}
     >
@@ -912,23 +931,74 @@ export function PlayerControls({
         <VolumeMorphIcon volume={volume} size={19} />
       </button>
       <div className="volume-slider__expandable">
-        <input
-          type="range"
-          className="ui-premium-slider volume-slider__input"
-          min="0"
-          max="150"
-          value={volume}
-          style={{
-            "--track-fill": `linear-gradient(to right, var(--accent) 0%, var(--accent) ${Math.min(100, (volume / 150) * 100)}%, rgba(255, 255, 255, 0.12) ${Math.min(100, (volume / 150) * 100)}%, rgba(255, 255, 255, 0.12) 100%)`,
-          } as React.CSSProperties}
-          aria-label={dict.controls.volume}
-          onChange={(e) =>
-            handleVolumeChange(Number(e.target.value))
-          }
-          id="slider-volume"
-        />
+        <button
+          type="button"
+          className="volume-slider__step-btn"
+          aria-label="Decrease volume (Shift: -5%)"
+          title="−1% (Shift: −5%)"
+          onClick={(e) => {
+            e.stopPropagation();
+            const step = e.shiftKey ? 5 : 1;
+            handleVolumeChange(Math.max(0, Math.round(volume) - step));
+          }}
+        >
+          <Minus size={11} strokeWidth={2.6} />
+        </button>
+        <div className="volume-slider__track-wrap">
+          <input
+            type="range"
+            className="ui-premium-slider volume-slider__input"
+            min="0"
+            max="150"
+            step="1"
+            value={volume}
+            style={{
+              "--track-fill":
+                volume > 100
+                  ? `linear-gradient(to right, var(--accent) 0%, var(--accent) 66.67%, #f59e0b 66.67%, #f59e0b ${Math.min(100, (volume / 150) * 100)}%, rgba(255, 255, 255, 0.12) ${Math.min(100, (volume / 150) * 100)}%, rgba(255, 255, 255, 0.12) 100%)`
+                  : `linear-gradient(to right, var(--accent) 0%, var(--accent) ${Math.min(100, (volume / 150) * 100)}%, rgba(255, 255, 255, 0.12) ${Math.min(100, (volume / 150) * 100)}%, rgba(255, 255, 255, 0.12) 100%)`,
+            } as React.CSSProperties}
+            aria-label={dict.controls.volume}
+            onChange={(e) =>
+              handleVolumeChange(Number(e.target.value))
+            }
+            id="slider-volume"
+          />
+          <span
+            className="volume-slider__unity-notch"
+            aria-hidden="true"
+            title="100% (0 dB unity)"
+          />
+        </div>
+        <button
+          type="button"
+          className="volume-slider__step-btn"
+          aria-label="Increase volume (Shift: +5%)"
+          title="+1% (Shift: +5%)"
+          onClick={(e) => {
+            e.stopPropagation();
+            const step = e.shiftKey ? 5 : 1;
+            handleVolumeChange(Math.min(150, Math.round(volume) + step));
+          }}
+        >
+          <Plus size={11} strokeWidth={2.6} />
+        </button>
       </div>
-      <span className="volume-slider__value">
+      <span
+        className={`volume-slider__value ${volume > 100 ? "volume-slider__value--boost" : ""}`}
+        title={
+          volume <= 0
+            ? "−∞ dB (click to reset to 100% / 0 dB)"
+            : `${volume >= 100 ? "+" : ""}${(60 * Math.log10(volume / 100)).toFixed(1)} dB${
+                volume > 100 ? " — software boost" : ""
+              } (click to reset to 100%)`
+        }
+        style={{ cursor: "pointer" }}
+        onClick={(e) => {
+          e.stopPropagation();
+          handleVolumeChange(100);
+        }}
+      >
         <RollingDigits text={`${Math.round(volume)}%`} value={Math.round(volume)} />
       </span>
     </div>

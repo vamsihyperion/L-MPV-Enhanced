@@ -142,9 +142,11 @@ jobs:
 
           raw_base = f"https://raw.githubusercontent.com/{repo}/main/assets/enhanced"
           gallery_images = [
-              f"{raw_base}/hdr10-mediainfo-rendering.jpg",
-              f"{raw_base}/video-fx-shaders-menu.jpg",
-              f"{raw_base}/context-menu-cascade.jpg",
+              f"{raw_base}/dts-hd-ma-showcase.jpg",
+              f"{raw_base}/dolby-atmos-tracks-volume.jpg",
+              f"{raw_base}/mediainfo-dolby-atmos-truehd.jpg",
+              f"{raw_base}/dolby-atmos-playback.jpg",
+              f"{raw_base}/dts-hd-ma-vs-dts-core.jpg",
           ]
 
           # 1. Send crisp screenshot gallery album into the topic (falls back to single sendPhoto)

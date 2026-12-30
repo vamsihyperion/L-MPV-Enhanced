@@ -3,10 +3,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { MotionSurface } from "../../../motion/MotionSurface";
 import { hoverRailHostClass, useHoverRail } from "../../../motion/useHoverRail";
 import { HoverRailTrack } from "../../../motion/HoverRailTrack";
-import type {
-  TrackDownloadState,
-  TrackInfo,
+import {
+  usePlayerState,
+  type TrackDownloadState,
+  type TrackInfo,
 } from "../../../../contexts/PlayerStateContext";
+import { useMediaInfoAudioFormats } from "../../../../hooks/useMediaInfoAudioFormats";
 import type { ControlBarStyle } from "../../../../theme/controlBarStyle";
 import { useTranslation } from "../../../../i18n/LanguageContext";
 import { truncateMiddle } from "../../../../utils/textUtils";
@@ -137,6 +139,7 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
   onOpenSubtitlesSearch,
 }) => {
   const { dict } = useTranslation();
+  const { mediaInfo } = usePlayerState();
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const hoverRail = useHoverRail({
@@ -147,6 +150,7 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
   const [audioDevices, setAudioDevices] = useState<
     Array<{ name: string; description: string; active: boolean }>
   >([]);
+  const miAudioFormats = useMediaInfoAudioFormats(mediaInfo?.path);
 
   useEffect(() => {
     if (displayedPopover !== "audio") return;
@@ -261,7 +265,7 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
               {dict.controls.noAudioTracks}
             </div>
           )}
-          {kindTracks.map((t) => {
+          {kindTracks.map((t, trackIdx) => {
             const rowKey = `${t.type}-${t.id}`;
             const isMatched = trackDownloadState?.trackKey === rowKey;
             const isDownloading =
@@ -269,6 +273,22 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
               downloadingTrackKey === rowKey;
             const isCompleted =
               isMatched && trackDownloadState?.status === "completed";
+            const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
+            const useFileHint = isAudio && kindTracks.length <= 1;
+            const miMeta = isAudio ? miAudioFormats[trackIdx] : undefined;
+            const trackHint = isAudio
+              ? [
+                  miMeta?.commercialName,
+                  miMeta?.format,
+                  miMeta?.formatInfo,
+                  t.selected ? mediaInfo?.audio_codec_desc : "",
+                  t.title,
+                  useFileHint ? mediaInfo?.media_title : "",
+                  useFileHint ? fileName : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+              : t.title;
 
             return (
               <TrackRow
@@ -292,12 +312,12 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
                     >
                       <AudioCodecBadge
                         codec={t.codec}
-                        hint={t.title}
+                        hint={trackHint}
                         channels={t.channels}
                         height={11}
                         fallbackText={false}
                       />
-                      <AudioChannelBadge channels={t.channels} hint={t.title} height={11} withText={false} />
+                      <AudioChannelBadge channels={t.channels} hint={trackHint} height={11} withText={false} />
                     </span>
                   ) : undefined
                 }

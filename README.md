@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.2.0-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.2.0"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.2.1-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.2.1"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -94,38 +94,33 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="top">
-      <b>Video &amp; GPU Adapter Selector</b><br>
-      <sub>Smart Auto / iGPU / dGPU switching with inline <code>i</code> tooltips</sub><br><br>
-      <img src="./assets/enhanced/video-gpu-adapter-menu.jpg" alt="Video and GPU Adapter Menu" width="100%">
+      <b>DTS-HD Master Audio Playback</b><br>
+      <sub>Matching official <code>DTS-HD MA 5.1</code> badges across corner, bar &amp; track list</sub><br><br>
+      <img src="./assets/enhanced/dts-hd-ma-showcase.jpg" alt="DTS-HD Master Audio Playback" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <b>Video FX &amp; Shaders Menu</b><br>
-      <sub>Anime4K presets, FSRCNNX, ArtCNN, CuNNy, and custom shader import</sub><br><br>
-      <img src="./assets/enhanced/video-fx-shaders-menu.jpg" alt="Video FX and Shaders Menu" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <b>4K HDR10 &amp; Rendering Telemetry</b><br>
-      <sub>Live Active GPU, NVDEC (HW), VRAM, PQ/MaxCLL, and A/V sync</sub><br><br>
-      <img src="./assets/enhanced/hdr10-mediainfo-rendering.jpg" alt="4K HDR10 and Active GPU Rendering Stats" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <b>Dedicated GPU Acceleration</b><br>
-      <sub>Running on NVIDIA RTX GPU with hardware decode active</sub><br><br>
-      <img src="./assets/enhanced/gpu-dgpu-nvidia.jpg" alt="NVIDIA GPU Activity and Rendering Stats" width="100%">
+      <b>Dolby Atmos TrueHD / E-AC-3 JOC &amp; Precision Volume</b><br>
+      <sub>Distinct TrueHD Atmos, DD+, DD badges with <code>− / +</code> volume &amp; 100% unity notch</sub><br><br>
+      <img src="./assets/enhanced/dolby-atmos-tracks-volume.jpg" alt="Dolby Atmos Tracks and Precision Volume Slider" width="100%">
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <b>Audio Tracks &amp; Codec Badges</b><br>
-      <sub>Codec/channel logos with compact track list &amp; output device selector</sub><br><br>
-      <img src="./assets/enhanced/audio-tracks-codec-logos.png" alt="Audio Tracks with Codec Logos" width="100%">
+      <b>Media Info Overlay (TrueHD Atmos)</b><br>
+      <sub>Live bitrate graph, GLSL shader state, and matching TrueHD Atmos badges</sub><br><br>
+      <img src="./assets/enhanced/mediainfo-dolby-atmos-truehd.jpg" alt="Media Info Overlay with Dolby Atmos TrueHD" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <b>Subtitles &amp; Clean Context Menu</b><br>
-      <sub>Quick track switching with separate Video &amp; Video FX menus</sub><br><br>
-      <img src="./assets/enhanced/subtitles-menu.png" alt="Subtitles Context Menu" width="100%">
+      <b>DTS-HD Master Audio vs DTS Core</b><br>
+      <sub>MediaInfo-powered detection distinguishing lossless MA from core DTS</sub><br><br>
+      <img src="./assets/enhanced/dts-hd-ma-vs-dts-core.jpg" alt="DTS-HD Master Audio vs DTS Core Track List" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <b>Dolby Atmos 7.1 Clean Playback</b><br>
+      <sub>Uncluttered playback bar with PiP toggle, corner badges, and crisp vector logos</sub><br><br>
+      <img src="./assets/enhanced/dolby-atmos-playback.jpg" alt="Dolby Atmos 7.1 Playback" width="85%">
     </td>
   </tr>
 </table>

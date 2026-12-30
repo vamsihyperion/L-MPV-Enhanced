@@ -1,6 +1,6 @@
 [package]
 name = "l-mpv"
-version = "1.2.0"
+version = "1.2.1"
 description = "L-MPV Enhanced — Modern & Portable Spatial Media Player"
 authors = ["Leo DiSanche"]
 license = "GPL-3.0-or-later"

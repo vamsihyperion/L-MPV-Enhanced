@@ -671,7 +671,7 @@ html.no-animations .timeline__pulse {
 .volume-slider__expandable {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   max-width: 0;
   height: 28px;
   padding: 0;
@@ -689,12 +689,66 @@ html.no-animations .timeline__pulse {
 
 .volume-slider:hover .volume-slider__expandable,
 .volume-slider__expandable:focus-within {
-  max-width: 80px;
-  padding: 0 3px 0 8px;
+  max-width: 148px;
+  gap: 4px;
+  padding: 0 4px 0 6px;
   opacity: 1;
   overflow: visible;
   pointer-events: auto;
   transform: translateX(0);
+}
+
+.volume-slider__step-btn {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.volume-slider__step-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--text-primary);
+}
+
+.volume-slider__step-btn:active {
+  transform: scale(0.92);
+}
+
+.volume-slider__track-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 72px;
+  flex-shrink: 0;
+}
+
+.volume-slider__unity-notch {
+  position: absolute;
+  left: 66.67%;
+  top: 50%;
+  width: 1.5px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.45);
+  border-radius: 1px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.volume-slider__value--boost {
+  color: #f59e0b !important;
 }
 
 .volume-slider__value {
@@ -794,16 +848,26 @@ html[data-glow="off"] .timeline__thumb {
   }
 }
 
-/* 3. Hide visualizer and low-priority buttons at width <= 780px */
-@container controls (max-width: 780px) {
+/* 3. Hide visualizer and low-priority buttons at width <= 980px so bars never collide */
+@container controls (max-width: 980px) {
   .audio-visualizer--toolbar {
     display: none !important;
   }
   .control-btn--priority-low {
     display: none !important;
   }
+  .volume-slider__step-btn {
+    display: none !important;
+  }
+  .volume-slider:hover .volume-slider__expandable,
+  .volume-slider__expandable:focus-within {
+    max-width: 78px !important;
+  }
+  .volume-slider__track-wrap {
+    width: 66px;
+  }
   .controls-row__center {
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
   .controls-row__left,
   .controls-row__right {
@@ -819,10 +883,16 @@ html[data-glow="off"] .timeline__thumb {
   .volume-slider__value {
     display: none !important;
   }
+  .volume-slider__step-btn {
+    display: none !important;
+  }
   .volume-slider:hover .volume-slider__expandable,
   .volume-slider__expandable:focus-within {
-    max-width: 52px;
+    max-width: 52px !important;
     overflow: visible;
+  }
+  .volume-slider__track-wrap {
+    width: 44px;
   }
   .control-btn--priority-medium {
     display: none !important;

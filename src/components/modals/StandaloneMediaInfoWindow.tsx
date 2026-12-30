@@ -21,6 +21,7 @@ import { MediaInfoSkeleton } from "../common/ShimmerSkeleton";
 import { WindowMaximizeMorphIcon } from "../common/WindowMaximizeMorphIcon";
 import { PinMorphIcon } from "../player/controls/PinMorphIcon";
 import { parseMediaInfoLines } from "../../utils/mediaInfoParser";
+import { saveTextWithDialog } from "../../utils/saveDialogExport";
 import {
   CategoryKey,
   buildCategoryTabs,
@@ -403,26 +404,25 @@ export const StandaloneMediaInfoWindow: React.FC = () => {
     }
   }, []);
 
-  // Export report to .txt without extra spaces
-  const handleExportTxt = useCallback(() => {
+  // Export report to .txt via native Tauri Save As dialog
+  const handleExportTxt = useCallback(async () => {
     const textToExport = baseReport.cleanText || baseReport.rawText;
     if (!textToExport) return;
     try {
       const name = fileName ? `${fileName}.mediainfo.txt` : "mediainfo.txt";
-      const blob = new Blob([textToExport], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const savedPath = await saveTextWithDialog({
+        title: "Save MediaInfo report (.txt)",
+        defaultFileName: name,
+        filterName: "Text files (*.txt)",
+        extensions: ["txt"],
+        content: textToExport,
+      });
+      if (!savedPath) return;
       setExported(true);
       if (exportTimerRef.current) clearTimeout(exportTimerRef.current);
       exportTimerRef.current = setTimeout(() => setExported(false), 2000);
     } catch (e) {
-      console.error("Ошибка экспорта в текстовый файл:", e);
+      console.error("Failed to export MediaInfo report to .txt:", e);
     }
   }, [baseReport.cleanText, baseReport.rawText, fileName]);
 
