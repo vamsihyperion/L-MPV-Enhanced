@@ -311,6 +311,39 @@ Thank you as well to the maintainers and communities behind:
 
 ---
 
+<a id="stats"></a>
+
+## Downloads & Star History
+
+<p align="center">
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/github/downloads/vamsihyperion/L-MPV-Enhanced/total?style=for-the-badge&color=10b981&labelColor=21262d&label=Total%20Downloads" alt="Total Downloads"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/stargazers"><img src="https://img.shields.io/github/stars/vamsihyperion/L-MPV-Enhanced?style=for-the-badge&color=f59e0b&labelColor=21262d&label=GitHub%20Stars" alt="GitHub Stars"></a>
+</p>
+
+### Downloads Over Time
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/stats/downloads-history-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/stats/downloads-history-light.svg" />
+    <img alt="L-MPV Enhanced Downloads History" src="./assets/stats/downloads-history-dark.svg" width="100%" />
+  </picture>
+</p>
+
+### Star History
+
+<p align="center">
+  <a href="https://www.star-history.com/#vamsihyperion/L-MPV-Enhanced&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=vamsihyperion/L-MPV-Enhanced&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=vamsihyperion/L-MPV-Enhanced&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=vamsihyperion/L-MPV-Enhanced&type=Date" width="100%" />
+    </picture>
+  </a>
+</p>
+
+---
+
 <a id="license"></a>
 
 ## License
