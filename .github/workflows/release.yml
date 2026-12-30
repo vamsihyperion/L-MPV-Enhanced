@@ -28,7 +28,7 @@ jobs:
   publish-tauri:
     permissions:
       contents: write
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
       - name: Checkout source code
