@@ -58,6 +58,13 @@ static WATCH_HISTORY: OnceLock<
     Mutex<HashMap<String, WatchHistoryItem>>,
 > = OnceLock::new();
 static RESUME_START_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static ALWAYS_PLAY_FROM_START: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Controls whether files always start from 00:00 instead of resuming from history.json.
+#[tauri::command]
+pub fn set_always_play_from_start(enabled: bool) {
+    ALWAYS_PLAY_FROM_START.store(enabled, std::sync::atomic::Ordering::SeqCst);
+}
 static LAST_DISK_SAVE: OnceLock<Mutex<u64>> =
     OnceLock::new();
 
@@ -443,6 +450,7 @@ pub fn apply_resume_start_exact(
     // When an explicit timecode is provided (even 0.0), skip history.json so an old entry doesn't override start.
     let (position, is_resume) = match explicit_position {
         Some(pos) => (pos, pos >= 0.2),
+        None if ALWAYS_PLAY_FROM_START.load(std::sync::atomic::Ordering::SeqCst) => (0.0, false),
         None => {
             sync_history_from_disk();
             let key = normalize_history_path(path);

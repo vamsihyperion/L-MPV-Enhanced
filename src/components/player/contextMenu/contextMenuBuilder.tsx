@@ -227,6 +227,8 @@ export interface ContextMenuBuilderParams {
     vo?: string;
     display_hdr_supported?: boolean;
     display_hdr_enabled?: boolean;
+    audio_exclusive?: string;
+    audio_spdif?: string;
   } | null;
   handleSetDvSafeMode?: (enabled: boolean) => void;
   handleSetHwdec?: (mode: string, label: string) => void;
@@ -653,6 +655,61 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                 indicator: "dot" as const,
                 action: () => handleSelectAudioDevice(dev.name, dev.description),
               })),
+            ]
+          : []),
+        ...(handleSetVideoProperty && videoState
+          ? [
+              { type: "header" as const, label: "Hi-Res Output / DoP" },
+              {
+                type: "item" as const,
+                label: "Exclusive Mode (Bit-Perfect)",
+                active: videoState.audio_exclusive === "yes",
+                indicator: "dot" as const,
+                action: () =>
+                  handleSetVideoProperty(
+                    "audio-exclusive",
+                    videoState.audio_exclusive === "yes" ? "no" : "yes",
+                    videoState.audio_exclusive === "yes" ? "Exclusive Mode: OFF" : "Exclusive Mode: ON"
+                  ),
+              },
+              {
+                type: "item" as const,
+                label: "Normal Output (PCM)",
+                active: !videoState.audio_spdif,
+                indicator: "dot" as const,
+                action: () => handleSetVideoProperty("audio-spdif", "", "Normal Output (PCM)"),
+              },
+              {
+                type: "item" as const,
+                label: "DSD over PCM (DoP)",
+                active: videoState.audio_spdif === "dsd",
+                indicator: "dot" as const,
+                action: () => handleSetVideoProperty("audio-spdif", "dsd", "DSD over PCM (DoP)"),
+              },
+              {
+                type: "item" as const,
+                label: "All Surround (Atmos / TrueHD / DTS-HD)",
+                active: videoState.audio_spdif === "ac3,eac3,dts,dts-hd,truehd",
+                indicator: "dot" as const,
+                action: () =>
+                  handleSetVideoProperty(
+                    "audio-spdif",
+                    "ac3,eac3,dts,dts-hd,truehd",
+                    "Surround Passthrough"
+                  ),
+              },
+              {
+                type: "item" as const,
+                label: "All Surround + DSD (DoP)",
+                active: videoState.audio_spdif === "ac3,eac3,dts,dts-hd,truehd,dsd",
+                indicator: "dot" as const,
+                action: () =>
+                  handleSetVideoProperty(
+                    "audio-spdif",
+                    "ac3,eac3,dts,dts-hd,truehd,dsd",
+                    "Surround + DSD (DoP)"
+                  ),
+              },
             ]
           : []),
       ],

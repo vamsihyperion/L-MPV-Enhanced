@@ -1,7 +1,34 @@
 import React, { useEffect, useState } from "react";
 import { Plus, Trash2, Download, Upload, Terminal } from "lucide-react";
-import { getKeyDisplay } from "../../../utils/hotkeyUtils";
+import { getCustomHotkeys, getKeyDisplay } from "../../../utils/hotkeyUtils";
 import { saveTextWithDialog } from "../../../utils/saveDialogExport";
+
+const ACTION_PRESETS: Array<{ label: string; command: string }> = [
+  { label: "Audio delay +0.1s", command: "add audio-delay 0.1" },
+  { label: "Audio delay -0.1s", command: "add audio-delay -0.1" },
+  { label: "Video zoom +0.1", command: "add video-zoom 0.1" },
+  { label: "Video zoom -0.1", command: "add video-zoom -0.1" },
+  { label: "Subtitle delay +0.1s", command: "add sub-delay 0.1" },
+  { label: "Subtitle delay -0.1s", command: "add sub-delay -0.1" },
+  { label: "Move subtitle down", command: "add sub-pos 1" },
+  { label: "Move subtitle up", command: "add sub-pos -1" },
+  { label: "Subtitle scale +0.1", command: "add sub-scale 0.1" },
+  { label: "Subtitle scale -0.1", command: "add sub-scale -0.1" },
+  { label: "Contrast +2", command: "add contrast 2" },
+  { label: "Contrast -2", command: "add contrast -2" },
+  { label: "Brightness +2", command: "add brightness 2" },
+  { label: "Brightness -2", command: "add brightness -2" },
+  { label: "Exposure (Gamma) +2", command: "add gamma 2" },
+  { label: "Exposure (Gamma) -2", command: "add gamma -2" },
+  { label: "Saturation +2", command: "add saturation 2" },
+  { label: "Saturation -2", command: "add saturation -2" },
+  { label: "Toggle A–B loop", command: "ab-loop" },
+  { label: "Toggle debanding", command: "cycle deband" },
+  { label: "Flip horizontal", command: "vf toggle hflip" },
+  { label: "Flip vertical", command: "vf toggle vflip" },
+  { label: "Reset zoom (0)", command: "set video-zoom 0" },
+  { label: "Reset speed (1.0x)", command: "set speed 1" },
+];
 import {
   CUSTOM_BINDS_EVENT,
   createCustomBindId,
@@ -95,11 +122,31 @@ export function CustomInputBindsSection() {
     window.setTimeout(() => setStatus(""), 2400);
   };
 
+  const findConflict = (key: string, ignoreId?: string): string | null => {
+    if (!key) return null;
+    const custom = binds.find((b) => b.id !== ignoreId && b.key.toLowerCase() === key.toLowerCase());
+    if (custom) return `Already used by "${custom.comment || custom.command}"`;
+    const builtin = getCustomHotkeys();
+    for (const [id, codes] of Object.entries(builtin)) {
+      if (codes.some((c) => c.toLowerCase() === key.toLowerCase())) {
+        return `Already used by built-in action "${id}"`;
+      }
+    }
+    return null;
+  };
+
+  const draftConflict = findConflict(draftKey);
+
   const handleAdd = () => {
     const k = draftKey.trim();
     const c = draftCmd.trim();
     if (!k || !c) {
-      flash("Record a key and enter an mpv command.");
+      flash("Record a key and pick or enter an action.");
+      return;
+    }
+    const conflictMsg = findConflict(k);
+    if (conflictMsg) {
+      flash(`Key conflict: ${conflictMsg}. Pick another key.`);
       return;
     }
     const next: CustomInputBind[] = [
@@ -203,8 +250,36 @@ export function CustomInputBindsSection() {
       </div>
 
       <span style={{ fontSize: "11px", color: "var(--text-muted, rgba(255,255,255,0.62))" }}>
-        Bind any key to any stock-mpv command (e.g. <code>add contrast 2</code>, <code>cycle deband</code>, <code>set speed 1.5</code>, <code>vf toggle hflip</code>).
+        Pick an action from the dropdown (or enter any custom command), record a key, and click Add. Conflicts with existing shortcuts are blocked automatically.
       </span>
+
+      {/* Quick Action Preset Dropdown */}
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+        <select
+          style={{ ...inputStyle, flex: 1, minWidth: "220px", fontFamily: "inherit", cursor: "pointer" }}
+          value=""
+          onChange={(e) => {
+            const preset = ACTION_PRESETS.find((p) => p.command === e.target.value);
+            if (!preset) return;
+            setDraftCmd(preset.command);
+            setDraftComment(preset.label);
+            flash(`Selected: ${preset.label} — now bind a key`);
+          }}
+        >
+          <option value="">Choose an available action…</option>
+          {ACTION_PRESETS.map((p) => (
+            <option key={p.command} value={p.command}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {draftConflict && (
+        <span style={{ fontSize: "11px", color: "var(--danger-text, #f87171)", fontWeight: 600 }}>
+          {draftConflict} — choose a different key to avoid conflicts.
+        </span>
+      )}
 
       {/* Add row */}
       <div style={{ display: "grid", gridTemplateColumns: "140px 1fr 160px auto", gap: "8px", alignItems: "center" }}>

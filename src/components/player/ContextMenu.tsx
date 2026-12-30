@@ -891,6 +891,8 @@ export function ContextMenu({
     ytdl_format?: string;
     is_stream?: boolean;
     vo?: string;
+    audio_exclusive?: string;
+    audio_spdif?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -1004,6 +1006,8 @@ export function ContextMenu({
         if (key === "gamma" && !Number.isNaN(num)) return { ...prev, gamma: num };
         if (key === "hue" && !Number.isNaN(num)) return { ...prev, hue: num };
         if (key === "edition" && !Number.isNaN(num)) return { ...prev, edition: num };
+        if (key === "audio-exclusive") return { ...prev, audio_exclusive: value };
+        if (key === "audio-spdif") return { ...prev, audio_spdif: value };
         return prev;
       });
       showOsd(label, { icon: "sparkles" });

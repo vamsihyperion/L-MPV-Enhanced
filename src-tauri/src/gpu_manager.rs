@@ -63,6 +63,18 @@ pub struct VideoMenuState {
     pub vo: String,
     pub display_hdr_supported: bool,
     pub display_hdr_enabled: bool,
+    pub audio_exclusive: String,
+    pub audio_spdif: String,
+    pub audio_delay: f64,
+    pub sub_delay: f64,
+    pub panscan: f64,
+    pub ab_loop_a: String,
+    pub ab_loop_b: String,
+    pub audio_codec_name: String,
+    pub audio_sample_rate: f64,
+    pub audio_out_format: String,
+    pub audio_out_sample_rate: f64,
+    pub mpv_version: String,
 }
 
 /// Detects Windows display HDR capability and whether HDR is currently enabled
@@ -572,12 +584,32 @@ pub fn set_video_property(
         "hue",
         "sharpen",
         "video-zoom",
+        "panscan",
         "edition",
+        "audio-exclusive",
+        "audio-spdif",
+        "volume",
+        "volume-max",
+        "audio-delay",
+        "sub-delay",
+        "ab-loop-a",
+        "ab-loop-b",
     ];
     if !allowed.contains(&key.as_str()) {
         return Err(format!("Unsupported video property: {key}"));
     }
-    state.mpv.set_property_string(&key, &value)
+    // Safety guard: native DoP (`audio-spdif=dsd`) requires WASAPI Exclusive + 100% unity volume
+    // + zero `af` filters (Peak Limiter / Normalization would force DSD→PCM decoding).
+    if key == "audio-spdif" && value.to_ascii_lowercase().contains("dsd") {
+        let _ = state.mpv.set_property_string("audio-exclusive", "yes");
+        let _ = state.mpv.set_property_string("volume", "100");
+        let _ = state.mpv.set_property_string("af", "");
+    }
+    state.mpv.set_property_string(&key, &value)?;
+    if matches!(key.as_str(), "audio-exclusive" | "audio-spdif") {
+        let _ = state.mpv.command("ao-reload");
+    }
+    Ok(())
 }
 
 /// Executes a raw mpv input.conf command string (e.g. `add contrast 2`, `cycle deband`).
@@ -651,6 +683,18 @@ pub fn get_video_menu_state(state: State<'_, PlayerState>) -> VideoMenuState {
         vo: s("vo"),
         display_hdr_supported,
         display_hdr_enabled,
+        audio_exclusive: s("audio-exclusive"),
+        audio_spdif: s("audio-spdif"),
+        audio_delay: d("audio-delay"),
+        sub_delay: d("sub-delay"),
+        panscan: d("panscan"),
+        ab_loop_a: s("ab-loop-a"),
+        ab_loop_b: s("ab-loop-b"),
+        audio_codec_name: s("audio-codec-name"),
+        audio_sample_rate: d("audio-params/samplerate"),
+        audio_out_format: s("audio-out-params/format"),
+        audio_out_sample_rate: d("audio-out-params/samplerate"),
+        mpv_version: s("mpv-version"),
     }
 }
 

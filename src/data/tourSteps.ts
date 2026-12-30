@@ -1,4 +1,4 @@
-export const TOUR_VERSION = "1.2.3";
+export const TOUR_VERSION = "1.2.4";
 export const TOUR_STORAGE_KEY = "l-mpv-last-seen-tour-version";
 export const TOUR_REPLAY_EVENT = "l-mpv-replay-tour";
 

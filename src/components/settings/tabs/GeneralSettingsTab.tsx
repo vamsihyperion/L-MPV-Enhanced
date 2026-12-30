@@ -128,6 +128,18 @@ export function GeneralSettingsTab(props: GeneralSettingsTabProps) {
   // ── Video/audio optimization settings state ──
   const [volumeOsd, setVolumeOsdState] = useState(isVolumeOsdEnabled);
   const [audioLimiter, setAudioLimiter] = useState(true);
+  const [alwaysPlayFromStart, setAlwaysPlayFromStart] = useState(() => {
+    try { return localStorage.getItem("l-mpv-always-play-from-start") === "true"; } catch { return false; }
+  });
+  const [defaultVolEnabled, setDefaultVolEnabled] = useState(() => {
+    try { return localStorage.getItem("l-mpv-default-volume-enabled") === "true"; } catch { return false; }
+  });
+  const [defaultVol, setDefaultVol] = useState(() => {
+    try { const n = Number(localStorage.getItem("l-mpv-default-volume")); return Number.isFinite(n) && n >= 0 && n <= 150 ? n : 70; } catch { return 70; }
+  });
+  const [maxVol, setMaxVol] = useState(() => {
+    try { const n = Number(localStorage.getItem("l-mpv-volume-max")); return Number.isFinite(n) && n >= 100 && n <= 150 ? n : 130; } catch { return 130; }
+  });
   const [audioSettingsPending, setAudioSettingsPending] = useState(true);
   const [volumeIndicatorEnabled, setVolumeIndicatorEnabledState] = useState(isVolumeIndicatorEnabled);
   const [debandEnabled, setDebandEnabled] = useState(false);
@@ -600,6 +612,37 @@ export function GeneralSettingsTab(props: GeneralSettingsTabProps) {
             </label>
           </div>
 
+          {/* 1.2b Always play from start */}
+          <div style={cardStyle} className="theme-card">
+            <label className="option-row">
+              <input
+                type="checkbox"
+                className="ui-checkbox"
+                checked={alwaysPlayFromStart}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setAlwaysPlayFromStart(val);
+                  try { localStorage.setItem("l-mpv-always-play-from-start", val ? "true" : "false"); } catch {}
+                  invoke("set_always_play_from_start", { enabled: val }).catch(() => {});
+                  window.dispatchEvent(new Event("l-mpv-settings-changed"));
+                }}
+              />
+              <div className="option-body">
+                <div className="row-center row-gap-3">
+                  <Play size={14} className="t-accent" />
+                  <span className="t-label">
+                    {isRu ? "Всегда воспроизводить с начала" : "Always play from start"}
+                  </span>
+                </div>
+                <span className="t-label-xs">
+                  {isRu
+                    ? "Не запоминать последнюю позицию — каждый файл открывается с 00:00."
+                    : "Start every file from 00:00 instead of resuming where you left off after closing."}
+                </span>
+              </div>
+            </label>
+          </div>
+
           {/* 1.3 Hide UI in fullscreen mode */}
           <div style={cardStyle} className="theme-card">
             <label className="option-row">
@@ -868,6 +911,78 @@ export function GeneralSettingsTab(props: GeneralSettingsTabProps) {
                 </span>
               </div>
             </label>
+          </div>
+
+          {/* 2.6 Default startup volume & max boost (mpv.conf style) */}
+          <div style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: 10 }} className="theme-card">
+            <label className="option-row">
+              <input
+                type="checkbox"
+                className="ui-checkbox"
+                checked={defaultVolEnabled}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setDefaultVolEnabled(val);
+                  try { localStorage.setItem("l-mpv-default-volume-enabled", val ? "true" : "false"); } catch {}
+                  if (val) {
+                    invoke("set_video_property", { key: "volume", value: String(defaultVol) }).catch(() => {});
+                  }
+                  window.dispatchEvent(new Event("l-mpv-settings-changed"));
+                }}
+              />
+              <div className="option-body">
+                <div className="row-center row-gap-3">
+                  <Volume2 size={14} className="t-accent" />
+                  <span className="t-label">
+                    {isRu ? "Громкость по умолчанию при открытии" : "Default startup volume"}
+                  </span>
+                </div>
+                <span className="t-label-xs">
+                  {isRu
+                    ? "Всегда открывать новые файлы с заданной громкостью (например, 70%)."
+                    : "Open every new file at a fixed volume level (like volume=70 in mpv.conf)."}
+                </span>
+              </div>
+            </label>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingLeft: 28, opacity: defaultVolEnabled ? 1 : 0.55 }}>
+              <span className="t-label-xs" style={{ minWidth: 96 }}>
+                {isRu ? "Уровень:" : "Startup level:"} <b>{defaultVol}%</b>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={maxVol}
+                step={1}
+                disabled={!defaultVolEnabled}
+                value={Math.min(defaultVol, maxVol)}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setDefaultVol(v);
+                  try { localStorage.setItem("l-mpv-default-volume", String(v)); } catch {}
+                  invoke("set_video_property", { key: "volume", value: String(v) }).catch(() => {});
+                }}
+                style={{ flex: 1, accentColor: "var(--accent, #3b82f6)", cursor: defaultVolEnabled ? "pointer" : "not-allowed" }}
+              />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingLeft: 28 }}>
+              <span className="t-label-xs" style={{ minWidth: 96 }}>
+                {isRu ? "Макс. буст:" : "Max volume:"} <b>{maxVol}%</b>
+              </span>
+              <input
+                type="range"
+                min={100}
+                max={150}
+                step={5}
+                value={maxVol}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setMaxVol(v);
+                  try { localStorage.setItem("l-mpv-volume-max", String(v)); } catch {}
+                  invoke("set_video_property", { key: "volume-max", value: String(v) }).catch(() => {});
+                }}
+                style={{ flex: 1, accentColor: "var(--accent, #3b82f6)", cursor: "pointer" }}
+              />
+            </div>
           </div>
 
         </div>

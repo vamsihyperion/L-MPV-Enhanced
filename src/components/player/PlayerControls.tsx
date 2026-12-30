@@ -15,9 +15,11 @@ import {
   FileText,
   MoreHorizontal,
   PictureInPicture2,
+  Disc3,
   Minus,
   Plus,
 } from "lucide-react";
+import { DiscRemoteOverlay } from "./DiscRemoteOverlay";
 import { Timeline } from "./Timeline";
 import {
   AudioVisualizer,
@@ -1085,8 +1087,26 @@ export function PlayerControls({
     </>
   );
 
+  const [discRemoteOpen, setDiscRemoteOpen] = useState(false);
+
   const renderFullscreenButton = () => (
-    <>
+    <span
+      className="controls-end-pair"
+      style={{ display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 }}
+    >
+      <button
+        type="button"
+        className={`control-btn ${discRemoteOpen ? "control-btn--active" : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          setDiscRemoteOpen((v) => !v);
+        }}
+        id="btn-disc-menu"
+        title="Disc Menu & Quick Remote"
+        aria-label="Disc Menu & Quick Remote"
+      >
+        <Disc3 size={17} strokeWidth={2.05} />
+      </button>
       <button
         type="button"
         className="control-btn"
@@ -1107,7 +1127,7 @@ export function PlayerControls({
           <FullscreenMorphIcon isFullscreen={isFullscreen} size={20} />
         </button>
       ) : null}
-    </>
+    </span>
   );
 
   const handleSetSpeed = useCallback(async (newSpeed: number) => {
@@ -1436,7 +1456,8 @@ export function PlayerControls({
             card.items.length === 1 &&
             !hasTime &&
             card.items[0].id !== "speed" &&
-            card.items[0].id !== "skipOpening";
+            card.items[0].id !== "skipOpening" &&
+            card.items[0].id !== "fullscreen";
 
           const allLowPriority =
             !hasTime &&
@@ -1536,7 +1557,9 @@ export function PlayerControls({
   };
 
   return (
-    <div
+    <>
+      <DiscRemoteOverlay open={discRemoteOpen} onClose={() => setDiscRemoteOpen(false)} />
+      <div
       className={`player-controls-wrapper ${
         isFullscreen ? "player-controls-wrapper--fullscreen" : ""
       } ${
@@ -1558,5 +1581,6 @@ export function PlayerControls({
         {controlBarStyle === "docked" && <DockedControlsLayout {...layoutProps} />}
       </ControlsVisibilityContext>
     </div>
+    </>
   );
 }

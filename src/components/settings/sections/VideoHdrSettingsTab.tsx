@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { MonitorPlay, Cpu, Sparkles, RefreshCw, Wand2, FolderOpen, XCircle, SlidersHorizontal, RotateCcw } from "lucide-react";
+import { MonitorPlay, Cpu, Sparkles, RefreshCw, Wand2, FolderOpen, XCircle, SlidersHorizontal, RotateCcw, Disc3, Volume2, Repeat, FlipHorizontal2, FlipVertical2 } from "lucide-react";
 
 interface ShaderEntry {
   rel_path: string;
@@ -59,6 +59,18 @@ interface VideoMenuState {
   vo?: string;
   display_hdr_supported?: boolean;
   display_hdr_enabled?: boolean;
+  audio_exclusive?: string;
+  audio_spdif?: string;
+  audio_delay?: number;
+  sub_delay?: number;
+  panscan?: number;
+  ab_loop_a?: string;
+  ab_loop_b?: string;
+  audio_codec_name?: string;
+  audio_sample_rate?: number;
+  audio_out_format?: string;
+  audio_out_sample_rate?: number;
+  mpv_version?: string;
 }
 
 type EqKey = "brightness" | "contrast" | "gamma" | "saturation" | "hue" | "sharpen";
@@ -275,6 +287,70 @@ export const VideoHdrSettingsTab: React.FC = () => {
 
   const isEqModified = EQ_CONTROLS.some((c) => Math.abs(Number(videoState?.[c.key] ?? 0)) > 0.001);
 
+  const setAudioProp = async (key: string, value: string, label: string) => {
+    try {
+      await invoke("set_video_property", { key, value });
+      flash(label);
+      refresh();
+    } catch (e) {
+      flash(`Error: ${String(e)}`);
+    }
+  };
+
+  const handleOpenDisc = async (discType: "bluray" | "dvd" | "dvda") => {
+    try {
+      const selected = await openFileDialog({
+        multiple: false,
+        title:
+          discType === "bluray"
+            ? "Open Blu-ray Disc Image (.iso)"
+            : discType === "dvda"
+            ? "Open DVD-Audio Disc Image (.iso)"
+            : "Open DVD-Video Disc Image (.iso)",
+        filters: [{ name: "Disc Image (*.iso)", extensions: ["iso"] }],
+      });
+      if (typeof selected === "string" && selected.trim()) {
+        await invoke("open_disc_iso", { path: selected, discType });
+        flash(`Opening ${discType.toUpperCase()} menu...`);
+      }
+    } catch (e) {
+      flash(`Error: ${String(e)}`);
+    }
+  };
+
+  const sendDiscNav = async (action: string) => {
+    try {
+      await invoke("send_disc_nav", { action });
+    } catch (e) {
+      flash(`Disc menu: ${String(e)}`);
+    }
+  };
+
+  const handleCycleAbLoop = async () => {
+    try {
+      const [a, b] = await invoke<[string, string]>("cycle_ab_loop");
+      setVideoState((prev) => (prev ? { ...prev, ab_loop_a: a, ab_loop_b: b } : prev));
+      flash(a && a !== "no" ? (b && b !== "no" ? `Loop: ${a} → ${b}` : `Loop start: ${a}`) : "A–B Loop cleared");
+    } catch (e) {
+      flash(`Error: ${String(e)}`);
+    }
+  };
+
+  const handleFlip = async (axis: "hflip" | "vflip", label: string) => {
+    try {
+      await invoke("toggle_video_flip", { axis });
+      flash(`Toggled ${label}`);
+    } catch (e) {
+      flash(`Error: ${String(e)}`);
+    }
+  };
+
+  const stepDelay = async (key: "audio-delay" | "sub-delay", delta: number, label: string) => {
+    const cur = key === "audio-delay" ? Number(videoState?.audio_delay ?? 0) : Number(videoState?.sub_delay ?? 0);
+    const next = delta === 0 ? 0 : Math.round((cur + delta) * 100) / 100;
+    await setAudioProp(key, String(next), `${label}: ${next > 0 ? `+${next.toFixed(2)}` : next.toFixed(2)}s`);
+  };
+
   const detectedLabel = videoState?.display_hdr_enabled
     ? "HDR Display (ON in Windows)"
     : videoState?.display_hdr_supported
@@ -408,6 +484,176 @@ export const VideoHdrSettingsTab: React.FC = () => {
         <span style={{ ...descStyle, opacity: 0.72 }}>
           Stock mpv note: Exposure maps to <code>gamma</code> (midtone curve). Hotkeys: 1/2 Contrast · 3/4 Brightness · 5/6 Gamma · 7/8 Saturation.
         </span>
+      </div>
+
+      {/* Hi-Res Audio, DoP & Passthrough */}
+      <div style={cardStyle}>
+        <div style={{ ...rowStyle, justifyContent: "space-between" }}>
+          <div style={headerStyle}>
+            <Volume2 size={15} />
+            <span>Hi-Res Audio, DoP & Passthrough</span>
+          </div>
+          <span style={{ fontSize: "11px", color: "var(--accent, #60a5fa)", fontWeight: 600 }}>
+            In: {videoState?.audio_codec_name ? videoState.audio_codec_name.toUpperCase() : "Ready"}
+            {videoState?.audio_sample_rate ? ` · ${(videoState.audio_sample_rate / 1000).toFixed(1)} kHz` : ""}
+            {videoState?.audio_out_format || videoState?.audio_out_sample_rate
+              ? `  →  Out: ${(videoState.audio_out_format || "PCM").toUpperCase()}${
+                  videoState.audio_out_sample_rate
+                    ? ` · ${(videoState.audio_out_sample_rate / 1000).toFixed(1)} kHz`
+                    : ""
+                }`
+              : ""}
+          </span>
+        </div>
+
+        <div style={rowStyle}>
+          <div style={labelWrapStyle}>
+            <span style={titleStyle}>Exclusive Mode (Bit-Perfect DAC Output)</span>
+            <span style={descStyle}>
+              Sends audio straight to your DAC without Windows mixing. Required for true DSD-over-PCM (DoP).
+            </span>
+          </div>
+          <button
+            type="button"
+            style={toggleBtnStyle(videoState?.audio_exclusive === "yes")}
+            onClick={() =>
+              setAudioProp(
+                "audio-exclusive",
+                videoState?.audio_exclusive === "yes" ? "no" : "yes",
+                videoState?.audio_exclusive === "yes" ? "Exclusive Mode: OFF" : "Exclusive Mode: ON"
+              )
+            }
+          >
+            {videoState?.audio_exclusive === "yes" ? "ON" : "OFF"}
+          </button>
+        </div>
+
+        <div style={rowStyle}>
+          <div style={labelWrapStyle}>
+            <span style={titleStyle}>Digital Passthrough & DoP</span>
+            <span style={descStyle}>
+              Send untouched surround audio to an AVR/soundbar, or DSD over PCM (DoP) to a compatible DAC. Choosing DoP turns on Exclusive Mode and sets volume to 100%.
+            </span>
+          </div>
+          <select
+            style={selectStyle}
+            value={videoState?.audio_spdif || ""}
+            onChange={(e) =>
+              setAudioProp(
+                "audio-spdif",
+                e.target.value,
+                e.target.value ? `Output: ${e.target.value}` : "Normal audio output"
+              )
+            }
+          >
+            <option value="">Off (Normal Output)</option>
+            <option value="ac3,eac3">Dolby Digital</option>
+            <option value="ac3,eac3,dts">Dolby + DTS</option>
+            <option value="ac3,eac3,dts,dts-hd,truehd">All Surround (Atmos / TrueHD / DTS-HD)</option>
+            <option value="dsd">DSD over PCM (DoP)</option>
+            <option value="ac3,eac3,dts,dts-hd,truehd,dsd">All Surround + DSD (DoP)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* DVD / Blu-ray Interactive Menus */}
+      <div style={cardStyle}>
+        <div style={{ ...rowStyle, justifyContent: "space-between" }}>
+          <div style={headerStyle}>
+            <Disc3 size={15} />
+            <span>DVD & Blu-ray Interactive Menus</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => handleOpenDisc("bluray")}>
+              Open Blu-ray (.iso)
+            </button>
+            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => handleOpenDisc("dvd")}>
+              Open DVD-Video (.iso)
+            </button>
+            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => handleOpenDisc("dvda")}>
+              Open DVD-Audio (.iso)
+            </button>
+          </div>
+        </div>
+
+        <div style={{ ...rowStyle, justifyContent: "space-between", alignItems: "center" }}>
+          <div style={labelWrapStyle}>
+            <span style={titleStyle}>Disc Menu Remote</span>
+            <span style={descStyle}>
+              Navigate interactive DVD-Video, Blu-ray HDMV, and BD-J disc menus directly.
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            <button type="button" style={stepBtnStyle} title="Up" onClick={() => sendDiscNav("up")}>▲</button>
+            <button type="button" style={stepBtnStyle} title="Left" onClick={() => sendDiscNav("left")}>◄</button>
+            <button type="button" style={{ ...toggleBtnStyle(true), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("select")}>OK</button>
+            <button type="button" style={stepBtnStyle} title="Right" onClick={() => sendDiscNav("right")}>►</button>
+            <button type="button" style={stepBtnStyle} title="Down" onClick={() => sendDiscNav("down")}>▼</button>
+            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("menu")}>Root Menu</button>
+            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("title")}>Title Menu</button>
+            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("prev")}>Back</button>
+          </div>
+        </div>
+      </div>
+
+      {/* Playback Sync, A-B Loop & Flip */}
+      <div style={cardStyle}>
+        <div style={headerStyle}>
+          <Repeat size={15} />
+          <span>Sync, Loop & Flip</span>
+        </div>
+
+        <div style={rowStyle}>
+          <div style={labelWrapStyle}>
+            <span style={titleStyle}>A–B Loop</span>
+            <span style={descStyle}>
+              {videoState?.ab_loop_a && videoState.ab_loop_a !== "no"
+                ? `A: ${videoState.ab_loop_a}  →  B: ${videoState.ab_loop_b && videoState.ab_loop_b !== "no" ? videoState.ab_loop_b : "not set"}`
+                : "Click once to mark A, again to mark B, and a third time to clear."}
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <button type="button" style={toggleBtnStyle(Boolean(videoState?.ab_loop_a && videoState.ab_loop_a !== "no"))} onClick={handleCycleAbLoop}>
+              Set / Clear A–B Loop
+            </button>
+            <button type="button" style={{ ...toggleBtnStyle(false), display: "inline-flex", alignItems: "center", gap: "4px" }} onClick={() => handleFlip("hflip", "Horizontal Flip")}>
+              <FlipHorizontal2 size={13} /> Flip H
+            </button>
+            <button type="button" style={{ ...toggleBtnStyle(false), display: "inline-flex", alignItems: "center", gap: "4px" }} onClick={() => handleFlip("vflip", "Vertical Flip")}>
+              <FlipVertical2 size={13} /> Flip V
+            </button>
+          </div>
+        </div>
+
+        <div style={rowStyle}>
+          <div style={labelWrapStyle}>
+            <span style={titleStyle}>Audio Delay</span>
+            <span style={descStyle}>Nudge sound earlier or later if voices are out of sync.</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("audio-delay", -0.05, "Audio Delay")}>−</button>
+            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
+              {Number(videoState?.audio_delay ?? 0) > 0 ? `+${Number(videoState?.audio_delay ?? 0).toFixed(2)}s` : `${Number(videoState?.audio_delay ?? 0).toFixed(2)}s`}
+            </span>
+            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("audio-delay", 0.05, "Audio Delay")}>+</button>
+            <button type="button" style={{ ...stepBtnStyle, width: "26px" }} title="Reset Audio Delay" onClick={() => stepDelay("audio-delay", 0, "Audio Delay")}><RotateCcw size={11} /></button>
+          </div>
+        </div>
+
+        <div style={rowStyle}>
+          <div style={labelWrapStyle}>
+            <span style={titleStyle}>Subtitle Delay</span>
+            <span style={descStyle}>Nudge subtitles earlier or later to match dialogue timing.</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("sub-delay", -0.05, "Subtitle Delay")}>−</button>
+            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
+              {Number(videoState?.sub_delay ?? 0) > 0 ? `+${Number(videoState?.sub_delay ?? 0).toFixed(2)}s` : `${Number(videoState?.sub_delay ?? 0).toFixed(2)}s`}
+            </span>
+            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("sub-delay", 0.05, "Subtitle Delay")}>+</button>
+            <button type="button" style={{ ...stepBtnStyle, width: "26px" }} title="Reset Subtitle Delay" onClick={() => stepDelay("sub-delay", 0, "Subtitle Delay")}><RotateCcw size={11} /></button>
+          </div>
+        </div>
       </div>
 
       {/* Display & HDR */}

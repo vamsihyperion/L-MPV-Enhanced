@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.2.3-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.2.3"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.2.4-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.2.4"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -51,7 +51,7 @@
 Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with real-time upscaling, or online streams from M3U8, DASH, and YouTube links, everything is built in and ready out of the box.
 
 <p align="center">
-  <img src="./assets/interface-player.png?v=2" alt="L-MPV Enhanced Player Interface" width="100%">
+  <img src="./assets/enhanced/dts-hd-ma-showcase.jpg" alt="L-MPV Enhanced Player Interface" width="100%">
 </p>
 
 ### Highlights
@@ -130,6 +130,13 @@ Simple summary of the latest updates in **L-MPV Enhanced**:
       <b>DTS-HD Master Audio vs DTS Core</b><br>
       <sub>MediaInfo-powered detection distinguishing lossless MA from core DTS</sub><br><br>
       <img src="./assets/enhanced/dts-hd-ma-vs-dts-core.jpg" alt="DTS-HD Master Audio vs DTS Core Track List" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <b>DSD Hi-Res Playback (DoP &amp; Exclusive Mode)</b><br>
+      <sub>Direct DSD logo, waveform timeline, and compact controls with quick Disc &amp; PiP access</sub><br><br>
+      <img src="./assets/enhanced/dsd-dop-playback.jpg" alt="DSD Hi-Res Audio Playback" width="60%">
     </td>
   </tr>
   <tr>

@@ -589,6 +589,8 @@ impl MpvManager {
             // 7. Protect image-based subtitles (PGS/VobSub) from geometric stretching
             Self::set_option(&api, handle, "stretch-image-subs-to-screen", "no");
             Self::set_option(&api, handle, "stretch-dvd-subs", "no");
+            // Enable interactive DVD-Video, DVD-Audio, Blu-ray HDMV & BD-J disc menus (mpv v0.42+)
+            Self::set_option(&api, handle, "disc-menu", "yes");
 
             // ─── End-of-file behavior ────────────────────
             Self::set_option(&api, handle, "keep-open", "yes");

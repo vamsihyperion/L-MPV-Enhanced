@@ -1075,10 +1075,80 @@ function App() {
     }
   }, [clearOsd, closeSettings, getOsdText, handleOpenFile, openSettings, triggerFrameOsd, triggerOsd]);
 
+  const discMenuActiveRef = useRef(false);
+  const discMouseMoveTimerRef = useRef(0);
+  const lastVolAppliedPathRef = useRef<string | null>(null);
+
+  // Sync Always-play-from-start and Max Volume on launch
+  useEffect(() => {
+    try {
+      const alwaysStart = localStorage.getItem("l-mpv-always-play-from-start") === "true";
+      invoke("set_always_play_from_start", { enabled: alwaysStart }).catch(() => {});
+      const maxVol = Number(localStorage.getItem("l-mpv-volume-max"));
+      if (Number.isFinite(maxVol) && maxVol >= 100 && maxVol <= 150) {
+        invoke("set_video_property", { key: "volume-max", value: String(maxVol) }).catch(() => {});
+      }
+    } catch {}
+  }, []);
+
+  // Apply fixed Default Startup Volume whenever a new file opens
+  useEffect(() => {
+    const p = mediaInfo?.path || null;
+    if (!p || p === lastVolAppliedPathRef.current) return;
+    lastVolAppliedPathRef.current = p;
+    try {
+      if (localStorage.getItem("l-mpv-default-volume-enabled") === "true") {
+        const vol = Number(localStorage.getItem("l-mpv-default-volume"));
+        if (Number.isFinite(vol) && vol >= 0 && vol <= 150) {
+          invoke("set_video_property", { key: "volume", value: String(vol) }).catch(() => {});
+        }
+      }
+    } catch {}
+  }, [mediaInfo?.path]);
+
+  useEffect(() => {
+    if (!hasMedia) {
+      discMenuActiveRef.current = false;
+      return;
+    }
+    const id = window.setInterval(() => {
+      invoke<boolean>("get_disc_menu_state")
+        .then((active) => {
+          discMenuActiveRef.current = Boolean(active);
+        })
+        .catch(() => {});
+    }, 600);
+    return () => window.clearInterval(id);
+  }, [hasMedia]);
+
   const handleVideoClick = useCallback(
     (e: React.MouseEvent) => {
       if (e.button !== 0) return;
       closeContextMenu();
+      if (e.detail >= 2) {
+        if (clickTimerRef.current !== null) {
+          window.clearTimeout(clickTimerRef.current);
+          clickTimerRef.current = null;
+        }
+        const curHotkeys = latestRef.current.hotkeys;
+        let dblAction: string | null = null;
+        for (const actionId of VIDEO_MOUSE_ACTIONS) {
+          if ((curHotkeys[actionId] || []).includes("MouseLeftDoubleClick")) {
+            dblAction = actionId;
+          }
+        }
+        executeAction(dblAction || "fullscreen", { x: e.clientX, y: e.clientY });
+        return;
+      }
+      if (discMenuActiveRef.current) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const nx = (e.clientX - rect.left) / rect.width;
+          const ny = (e.clientY - rect.top) / rect.height;
+          invoke("send_disc_nav", { action: "mouse-click", x: nx, y: ny }).catch(() => {});
+        }
+        return;
+      }
       if (latestRef.current.isPlaylistOpen) {
         latestRef.current.setIsPlaylistOpen(false);
         return;
@@ -1301,6 +1371,18 @@ function App() {
         className={`video-area ${!hasMedia ? "video-area--empty" : ""}`}
         data-tauri-drag-region={undefined}
         onClick={handleVideoClick}
+        onMouseMove={(e) => {
+          if (!discMenuActiveRef.current) return;
+          const now = Date.now();
+          if (now - discMouseMoveTimerRef.current < 40) return;
+          discMouseMoveTimerRef.current = now;
+          const rect = e.currentTarget.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const nx = (e.clientX - rect.left) / rect.width;
+            const ny = (e.clientY - rect.top) / rect.height;
+            invoke("send_disc_nav", { action: "mouse-move", x: nx, y: ny }).catch(() => {});
+          }
+        }}
         onContextMenu={handleVideoContextMenu}
         onAuxClick={handleVideoAuxClick}
         onWheel={(e) => {

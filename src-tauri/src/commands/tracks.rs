@@ -309,7 +309,8 @@ pub fn set_venue_immersion(
 
 // ─── Blu-ray / DVD ISO & GLSL Shaders ────────────────────
 
-/// Opens a Blu-ray or DVD disc image (`.iso` / disc folder) using mpv's `bd://` or `dvd://` protocol.
+/// Opens a Blu-ray, DVD-Video, or DVD-Audio disc image (`.iso`), folder (`BDMV`/`VIDEO_TS`/`AUDIO_TS`),
+/// or physical optical drive using mpv v0.42's native menu navigation (`bd://menu`, `dvd://menu`, `dvda://`).
 #[tauri::command]
 pub fn open_disc_iso(
     state: State<'_, PlayerState>,
@@ -321,20 +322,124 @@ pub fn open_disc_iso(
         return Err("Empty disc path".to_string());
     }
     let mpv = &state.mpv;
+    let _ = mpv.set_property_string("disc-menu", "yes");
     match disc_type.trim().to_ascii_lowercase().as_str() {
         "bluray" | "bd" => {
+            // Interactive menus break with large readahead buffers; disable cache so discnav jumps immediately.
+            let _ = mpv.set_property_string("cache", "no");
+            let _ = mpv.set_property_string("demuxer-readahead-secs", "0");
             mpv.set_property_string("bluray-device", trimmed)?;
-            mpv.command("loadfile bd://longest")
+            if mpv.command("loadfile bd://menu").is_err() {
+                mpv.command("loadfile bd://longest")
+            } else {
+                Ok(())
+            }
         }
         "dvd" => {
-            let _ = mpv.set_property_string("cache", "yes");
-            let _ = mpv.set_property_string("demuxer-readahead-secs", "60");
-            let _ = mpv.set_property_string("cache-secs", "60");
+            // Interactive DVD menus stall/ignore `discnav select` when 60s of the looping menu is cached ahead.
+            let _ = mpv.set_property_string("cache", "no");
+            let _ = mpv.set_property_string("demuxer-readahead-secs", "0");
             mpv.set_property_string("dvd-device", trimmed)?;
-            mpv.command("loadfile dvd://longest")
+            if mpv.command("loadfile dvd://menu").is_err() {
+                mpv.command("loadfile dvd://longest")
+            } else {
+                Ok(())
+            }
+        }
+        "dvda" | "dvd-audio" => {
+            let _ = mpv.set_property_string("cache", "no");
+            let _ = mpv.set_property_string("demuxer-readahead-secs", "0");
+            mpv.set_property_string("dvda-device", trimmed)?;
+            mpv.command("loadfile dvda://")
         }
         other => Err(format!("Unsupported disc type: {}", other)),
     }
+}
+
+/// Sends an interactive DVD-Video / Blu-ray HDMV / BD-J menu navigation command via mpv's `discnav`.
+/// Supports optional normalized `(x, y)` coordinates (`0.0..=1.0` of the video surface) for `mouse-move` / `mouse-click`.
+#[tauri::command]
+pub fn send_disc_nav(
+    state: State<'_, PlayerState>,
+    action: String,
+    x: Option<f64>,
+    y: Option<f64>,
+) -> Result<String, String> {
+    let nav = match action.trim().to_ascii_lowercase().as_str() {
+        "up" => "up",
+        "down" => "down",
+        "left" => "left",
+        "right" => "right",
+        "select" | "enter" | "ok" => "select",
+        "menu" | "root" => "menu",
+        "title" | "title-menu" => "title-menu",
+        "popup" => "popup",
+        "audio-menu" => "audio-menu",
+        "sub-menu" => "sub-menu",
+        "angle-menu" => "angle-menu",
+        "up-menu" => "up-menu",
+        "prev" | "back" => "prev",
+        "red" => "red",
+        "green" => "green",
+        "yellow" => "yellow",
+        "blue" => "blue",
+        "mouse-move" => "mouse-move",
+        "mouse-click" => "mouse-click",
+        other => return Err(format!("Unsupported discnav action: {}", other)),
+    };
+    let _ = state.mpv.set_property_string("disc-menu", "yes");
+    let cmd = if matches!(nav, "mouse-move" | "mouse-click") {
+        let osd_w = state.mpv.get_property_double("osd-width").unwrap_or(1280.0).max(1.0);
+        let osd_h = state.mpv.get_property_double("osd-height").unwrap_or(720.0).max(1.0);
+        let px = x.unwrap_or(-1.0);
+        let py = y.unwrap_or(-1.0);
+        let sx = if px >= 0.0 && px <= 1.0 { px * osd_w } else { px };
+        let sy = if py >= 0.0 && py <= 1.0 { py * osd_h } else { py };
+        format!("discnav {nav} {sx:.1} {sy:.1}")
+    } else {
+        format!("discnav {nav}")
+    };
+    state.mpv.command(&cmd)?;
+    let active = state.mpv.get_property_string("disc-menu-active").unwrap_or_default();
+    Ok(format!("{nav} (menu={})", if active.is_empty() { "?" } else { &active }))
+}
+
+/// Returns whether an interactive DVD/Blu-ray disc menu is currently active, and auto-reserves
+/// bottom video margin so the player controls never cover DVD/BD menu buttons (VLC-style).
+#[tauri::command]
+pub fn get_disc_menu_state(state: State<'_, PlayerState>) -> bool {
+    let active = state.mpv.get_property_string("disc-menu-active").unwrap_or_default() == "yes";
+    let target_margin = if active { "0.14" } else { "0" };
+    let cur = state.mpv.get_property_string("video-margin-ratio-bottom").unwrap_or_default();
+    if cur != target_margin {
+        let _ = state.mpv.set_property_string("video-margin-ratio-bottom", target_margin);
+    }
+    active
+}
+
+/// Toggles horizontal (`hflip`) or vertical (`vflip`) video flip using mpv's video filter list.
+#[tauri::command]
+pub fn toggle_video_flip(
+    state: State<'_, PlayerState>,
+    axis: String,
+) -> Result<(), String> {
+    let filter = match axis.trim().to_ascii_lowercase().as_str() {
+        "h" | "hflip" | "horizontal" => "hflip",
+        "v" | "vflip" | "vertical" => "vflip",
+        other => return Err(format!("Unsupported flip axis: {}", other)),
+    };
+    state.mpv.command(&format!("vf toggle {filter}"))
+}
+
+/// Cycles mpv's built-in A–B loop state (`off` -> `set A` -> `set B` -> `clear`) and returns `[A, B]`.
+#[tauri::command]
+pub fn cycle_ab_loop(
+    state: State<'_, PlayerState>,
+) -> Result<(String, String), String> {
+    state.mpv.command("ab-loop")?;
+    let a = state.mpv.get_property_string("ab-loop-a").unwrap_or_default();
+    let b = state.mpv.get_property_string("ab-loop-b").unwrap_or_default();
+    Ok((a, b))
 }
 
 /// Live cache and demuxer telemetry for MediaInfo display.

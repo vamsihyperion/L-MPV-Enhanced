@@ -189,6 +189,7 @@ jobs:
               f"{raw_base}/mediainfo-dolby-atmos-truehd.jpg",
               f"{raw_base}/dolby-atmos-playback.jpg",
               f"{raw_base}/dts-hd-ma-vs-dts-core.jpg",
+              f"{raw_base}/dsd-dop-playback.jpg",
           ]
 
           # 1. Send crisp screenshot gallery album into the topic (falls back to single sendPhoto)
