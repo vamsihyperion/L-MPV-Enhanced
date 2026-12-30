@@ -1,9 +1,9 @@
 {
   "repository": "vamsihyperion/L-MPV-Enhanced",
-  "updated_at": "2026-12-29",
-  "total_all_releases": 112,
-  "total_all_assets": 112,
-  "total_packages": 62,
+  "updated_at": "2026-12-30",
+  "total_all_releases": 193,
+  "total_all_assets": 193,
+  "total_packages": 103,
   "total_inference": 0,
   "inference_published_at": "",
   "total_deps": 0,
@@ -43,6 +43,13 @@
       "total_packages": 62,
       "total_inference": 0,
       "total_deps": 0
+    },
+    {
+      "date": "2026-12-30",
+      "total_all_assets": 193,
+      "total_packages": 103,
+      "total_inference": 0,
+      "total_deps": 0
     }
   ],
   "releases": [
@@ -79,8 +86,26 @@
     {
       "tag": "v1.1.1",
       "published_at": "2026-12-29T10:37:49Z",
-      "downloads_all_assets": 1,
-      "downloads_packages": 1
+      "downloads_all_assets": 25,
+      "downloads_packages": 9
+    },
+    {
+      "tag": "v1.2.0",
+      "published_at": "2026-12-29T16:22:01Z",
+      "downloads_all_assets": 24,
+      "downloads_packages": 13
+    },
+    {
+      "tag": "v1.2.1",
+      "published_at": "2026-12-30T06:45:23Z",
+      "downloads_all_assets": 21,
+      "downloads_packages": 14
+    },
+    {
+      "tag": "v1.2.2",
+      "published_at": "2026-12-30T07:51:28Z",
+      "downloads_all_assets": 12,
+      "downloads_packages": 6
     }
   ]
 }
