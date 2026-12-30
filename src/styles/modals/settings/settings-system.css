@@ -999,6 +999,18 @@
   gap: 10px;
 }
 
+@container settings-shell (max-width: 640px) {
+  .system-analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container settings-shell (max-width: 400px) {
+  .system-analytics-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .system-analytics-kpi {
   display: flex;
   flex-direction: column;

@@ -267,6 +267,12 @@ html.no-animations .color-circle--palette { will-change: auto; }
   }
 }
 
+@container settings-shell (max-width: 540px) {
+  .glow-intensity-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* ─── Responsive UI preset grids ──────────────────────── */
 .radius-presets-grid {
   display: grid;
@@ -281,6 +287,18 @@ html.no-animations .color-circle--palette { will-change: auto; }
 }
 
 @media (max-width: 380px) {
+  .radius-presets-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@container settings-shell (max-width: 560px) {
+  .radius-presets-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@container settings-shell (max-width: 380px) {
   .radius-presets-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -304,6 +322,18 @@ html.no-animations .color-circle--palette { will-change: auto; }
   }
 }
 
+@container settings-shell (max-width: 560px) {
+  .scale-presets-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@container settings-shell (max-width: 380px) {
+  .scale-presets-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .font-presets-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -317,6 +347,18 @@ html.no-animations .color-circle--palette { will-change: auto; }
 }
 
 @media (max-width: 380px) {
+  .font-presets-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@container settings-shell (max-width: 560px) {
+  .font-presets-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@container settings-shell (max-width: 380px) {
   .font-presets-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -660,16 +702,20 @@ html.no-animations .color-circle--palette { will-change: auto; }
 
 /* ─── Video/Audio Settings Tiles (OptionTile) ─────────── */
 
-/* Outer tile grid: two columns on wide layout, one on narrow.
-   auto-fit instead of a container query — the section lives in two forms
-   (modal and sidebar), and the modal has no settings-shell container.
+/* Outer tile grid: balanced 2×2 on wide layout, single column on narrow/sidebar.
    Cards in a row stretch to equal height (stretch), otherwise bottom
    edges jaggedly misalign. */
 .option-tiles-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
   align-items: stretch;
+}
+
+@container settings-shell (max-width: 680px) {
+  .option-tiles-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .option-card {
@@ -788,10 +834,18 @@ html.no-animations .color-circle--palette { will-change: auto; }
 }
 
 .option-block .compact-segment-btn {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.3;
-  padding-block: 5px;
+  padding: 5px 8px;
+}
+
+@container settings-shell (max-width: 440px) {
+  .option-block .option-tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 }
 
 .compact-segment-btn--active,
@@ -2059,7 +2113,7 @@ html.no-animations .color-circle--palette { will-change: auto; }
   width: 16px !important;
 }
 
-@container settings-shell (max-width: 480px) {
+@container settings-shell (max-width: 640px) {
   .ui-ergonomics-grid {
     grid-template-columns: minmax(0, 1fr);
   }
