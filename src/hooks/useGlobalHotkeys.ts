@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import {
   getCustomHotkeys,
   isKeyboardEventMatch,
 } from "../utils/hotkeyUtils";
+import {
+  CUSTOM_BINDS_EVENT,
+  getCustomInputBinds,
+  type CustomInputBind,
+} from "../utils/customInputBinds";
 
 export type ExecuteAction = (
   actionId: string,
@@ -41,6 +47,14 @@ export function useKeydownDispatcher(
   executeAction: ExecuteAction,
   latestRef: { readonly current: KeydownLatest },
 ) {
+  const [customBinds, setCustomBinds] = useState<CustomInputBind[]>(getCustomInputBinds);
+
+  useEffect(() => {
+    const sync = () => setCustomBinds(getCustomInputBinds());
+    window.addEventListener(CUSTOM_BINDS_EVENT, sync);
+    return () => window.removeEventListener(CUSTOM_BINDS_EVENT, sync);
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
       const target = e.target instanceof HTMLElement ? e.target : null;
@@ -103,10 +117,20 @@ export function useKeydownDispatcher(
           return;
         }
       }
+
+      // Custom input.conf-style mpv command bindings
+      for (const bind of customBinds) {
+        if (!bind.enabled || !bind.key || !bind.command) continue;
+        if (isKeyboardEventMatch(e, bind.key)) {
+          e.preventDefault();
+          invoke("run_mpv_command", { command: bind.command }).catch(() => {});
+          return;
+        }
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [executeAction]);
+  }, [executeAction, customBinds]);
 }

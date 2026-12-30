@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.2.1-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.2.1"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v1.2.3-10b981?style=for-the-badge&labelColor=21262d" alt="Version v1.2.3"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -64,6 +64,22 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 - **Built-in streaming and disc support** — Play M3U8, DASH, and YouTube URLs with a Cookies helper and stream quality selector, or open Blu-ray and DVD ISO files directly.
 - **Venue Immersion 360°** — Optional spatial audio experience for headphones and stereo setups, right from the audio menu.
 - **Optional 4K AI upscaling** — Download the upscaling engine from Settings when you want real-time sharpening and upscaling for anime and video.
+
+---
+
+<a id="whats-new"></a>
+
+## What's New
+
+Simple summary of the latest updates in **L-MPV Enhanced**:
+
+- **Picture & Color Controls** — Adjust Brightness, Contrast, Exposure, Saturation, Hue, and Sharpness live from Settings with one-click looks (*Default*, *Cinema*, *Vivid*, *Night*) and quick keyboard controls (`1–8`, `Alt + Backspace` to reset).
+- **Custom Keyboard Shortcuts** — Create your own shortcut actions in Settings → Keybindings, and import or export your shortcut list anytime.
+- **Better Window Resizing** — Settings cards and buttons now stay neatly aligned and readable at every window size without awkward wrapping or cut-off labels.
+- **Sharper Sound Logos** — Clear, official logos for Dolby Atmos, TrueHD, DTS-HD Master Audio, and standard DTS that stay visible even in narrow windows.
+- **Fine Volume Control** — New `−` / `+` buttons for precise 1% steps (hold `Shift` for 5%), one-click reset to 100%, and a clear amber tint when boosting past 100%.
+- **Floating Mini Player & Synced Lyrics** — Keep videos on top while multitasking (`Alt + P`), and press `L` during music playback for clean single-line lyrics.
+- **Always-Up-to-Date What's New Tour** — The welcome walkthrough now matches the installed version and explains new features in plain English.
 
 ---
 

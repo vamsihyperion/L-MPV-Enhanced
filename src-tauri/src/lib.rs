@@ -285,6 +285,7 @@ pub fn run() {
             gpu_manager::set_video_sync_mode,
             gpu_manager::set_hdr_option,
             gpu_manager::set_video_property,
+            gpu_manager::run_mpv_command,
             gpu_manager::get_video_menu_state,
             gpu_manager::set_glsl_shader_chain,
             gpu_manager::set_ytdl_quality,

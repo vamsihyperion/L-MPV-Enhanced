@@ -5,6 +5,7 @@ import {
   Trash2,
   Play, FastForward, Volume2, Subtitles, Gauge, PanelsTopLeft, ListVideo, Scaling,
 } from "lucide-react";
+import { CustomInputBindsSection } from "./CustomInputBindsSection";
 import {
   HOTKEY_ACTIONS,
   getCustomHotkeys,
@@ -685,6 +686,8 @@ export function HotkeysSettingsTab({
           );
         })}
       </div>
+
+      <CustomInputBindsSection />
     </div>
   );
 }

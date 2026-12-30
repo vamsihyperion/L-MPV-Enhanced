@@ -756,6 +756,56 @@ function App() {
       case "resetZoom":
         resetVideoZoom();
         break;
+      case "contrastDown":
+      case "contrastUp":
+      case "brightnessDown":
+      case "brightnessUp":
+      case "gammaDown":
+      case "gammaUp":
+      case "saturationDown":
+      case "saturationUp":
+      case "hueDown":
+      case "hueUp":
+      case "sharpenDown":
+      case "sharpenUp": {
+        const eqMap: Record<string, { key: string; label: string; delta: number; min: number; max: number; dec?: boolean }> = {
+          contrastDown: { key: "contrast", label: "Contrast", delta: -2, min: -100, max: 100 },
+          contrastUp: { key: "contrast", label: "Contrast", delta: 2, min: -100, max: 100 },
+          brightnessDown: { key: "brightness", label: "Brightness", delta: -2, min: -100, max: 100 },
+          brightnessUp: { key: "brightness", label: "Brightness", delta: 2, min: -100, max: 100 },
+          gammaDown: { key: "gamma", label: "Exposure (Gamma)", delta: -2, min: -100, max: 100 },
+          gammaUp: { key: "gamma", label: "Exposure (Gamma)", delta: 2, min: -100, max: 100 },
+          saturationDown: { key: "saturation", label: "Saturation", delta: -2, min: -100, max: 100 },
+          saturationUp: { key: "saturation", label: "Saturation", delta: 2, min: -100, max: 100 },
+          hueDown: { key: "hue", label: "Hue", delta: -2, min: -100, max: 100 },
+          hueUp: { key: "hue", label: "Hue", delta: 2, min: -100, max: 100 },
+          sharpenDown: { key: "sharpen", label: "Sharpness", delta: -0.1, min: -2, max: 2, dec: true },
+          sharpenUp: { key: "sharpen", label: "Sharpness", delta: 0.1, min: -2, max: 2, dec: true },
+        };
+        const cfg = eqMap[actionId];
+        if (cfg) {
+          try {
+            const st = await invoke<Record<string, number>>("get_video_menu_state");
+            const cur = Number(st?.[cfg.key] ?? 0);
+            const nextRaw = Math.max(cfg.min, Math.min(cfg.max, cur + cfg.delta));
+            const next = cfg.dec ? Math.round(nextRaw * 10) / 10 : Math.round(nextRaw);
+            await invoke("set_video_property", { key: cfg.key, value: String(next) });
+            const fmt = cfg.dec ? next.toFixed(1) : String(next);
+            triggerOsd(`${cfg.label}: ${next > 0 ? `+${fmt}` : fmt}`, 1200, false, "sparkles");
+          } catch (e) {
+            console.error(e);
+          }
+        }
+        break;
+      }
+      case "resetColorEq": {
+        const keys = ["brightness", "contrast", "gamma", "saturation", "hue", "sharpen"];
+        await Promise.all(
+          keys.map((key) => invoke("set_video_property", { key, value: "0" }).catch(() => {}))
+        );
+        triggerOsd("Picture & Color EQ reset to 0", 1400, false, "sparkles");
+        break;
+      }
       case "playlist":
         curSetIsPlaylistOpen(!curIsPlaylistOpen);
         break;

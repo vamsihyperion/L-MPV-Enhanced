@@ -129,11 +129,53 @@ jobs:
                   print(f"Telegram {method}:", resp.status, body_txt[:240])
                   return json.loads(body_txt)
 
+          def clean_for_users(md: str) -> str:
+              """Remove code blocks, file paths, commit hashes, and technical jargon."""
+              out_lines = []
+              in_code = False
+              skip_section = False
+              for raw in md.splitlines():
+                  s = raw.strip()
+                  if s.startswith("```"):
+                      in_code = not in_code
+                      continue
+                  if in_code:
+                      continue
+                  # Skip developer-only sections
+                  if re.match(r"^#{1,4}\s*(commits?|technical|checksums?|sha256|assets?|build)\b", s, re.I):
+                      skip_section = True
+                      continue
+                  if re.match(r"^#{1,4}\s+", s):
+                      skip_section = False
+                  if skip_section:
+                      continue
+                  # Skip raw commit / hash / file-only lines
+                  if re.match(r"^[-*]?\s*`?[0-9a-f]{7,40}`?\s", s):
+                      continue
+                  if "full changelog:" in s.lower() or "checksums.json" in s.lower():
+                      continue
+                  # Strip inline backticks so code styling isn't exposed
+                  cleaned = re.sub(r"`([^`]+)`", r"\1", raw)
+                  # Strip commit links like ([abc1234](https://...))
+                  cleaned = re.sub(r"\(\[?[0-9a-f]{7,10}\]?\(https?://[^)]+\)\)", "", cleaned)
+                  # Soften common technical terms to plain English
+                  cleaned = re.sub(r"\bWebView2\b", "app window", cleaned, flags=re.I)
+                  cleaned = re.sub(r"\bTauri\b", "app", cleaned, flags=re.I)
+                  cleaned = re.sub(r"\bCSS\b", "layout", cleaned)
+                  cleaned = re.sub(r"\bRust\b", "engine", cleaned)
+                  cleaned = re.sub(r"\bsrc[-/]\S+", "", cleaned)
+                  cleaned = re.sub(r"\b[a-zA-Z0-9_-]+\.(tsx?|jsx?|rs|css|json|yml|toml)\b", "", cleaned)
+                  cleaned = re.sub(r"\s{2,}", " ", cleaned).rstrip()
+                  if cleaned or (out_lines and out_lines[-1] != ""):
+                      out_lines.append(cleaned)
+              return "\n".join(out_lines).strip()
+
           combined = (title + " " + body).lower()
           is_mandatory = "[mandatory]" in combined or "[critical]" in combined
           badge = "🚨 <b>MANDATORY UPDATE</b>" if is_mandatory else "✨ <b>NEW RELEASE</b>"
           safe_title = html.escape(title)
-          formatted_body = md_to_telegram_html(body)
+          plain_body = clean_for_users(body) or "Performance improvements, layout fixes, and smoother everyday playback."
+          formatted_body = md_to_telegram_html(plain_body)
 
           # Keep text comfortably under Telegram's 4096-char limit
           if len(formatted_body) > 3300:

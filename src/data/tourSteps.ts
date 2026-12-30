@@ -1,4 +1,4 @@
-export const TOUR_VERSION = "1.2.1";
+export const TOUR_VERSION = "1.2.3";
 export const TOUR_STORAGE_KEY = "l-mpv-last-seen-tour-version";
 export const TOUR_REPLAY_EVENT = "l-mpv-replay-tour";
 
@@ -26,99 +26,108 @@ export function normalizeTourVersion(version: string): string {
   return cleaned || TOUR_VERSION;
 }
 
-export const TOUR_STEPS: TourStep[] = [
-  {
-    id: "welcome",
-    badge: "What's New in v1.2.0",
-    title: "Welcome to L-MPV Enhanced",
-    summary:
-      "System-wide Picture-in-Picture miniplayer, single-line synced lyrics, unclipped audio codec badges, and a redesigned Settings scrollbar.",
-    highlights: [
-      "Take a quick 7-step walkthrough of what changed in v1.2.0.",
-      "Everything runs smoothly offline inside the player.",
-      "Replay this tour later from Settings → System.",
-    ],
-    icon: "sparkles",
-    tip: "Use Left / Right arrow keys to move between steps, or Esc to close.",
-  },
-  {
-    id: "pip-mode",
-    badge: "Picture-in-Picture",
-    title: "System-Wide PiP Miniplayer",
-    summary:
-      "Keep videos floating on top of every Windows app in a compact YouTube-style 16:9 corner player.",
-    highlights: [
-      "Click the PiP button in the bottom bar (next to Fullscreen) or titlebar, or press Alt+P.",
-      "Drag anywhere across monitors, double-click to expand, and use hover controls for Prev / Play-Pause / Next / Mute.",
-      "Cleanly restores your previous window size, position, maximized, and always-on-top state on exit.",
-    ],
-    icon: "layers",
-  },
-  {
-    id: "lyrics-overlay",
-    badge: "Lyrics",
-    title: "Single-Line Synced Lyrics Overlay",
-    summary:
-      "Clean stock-mpv style bold white outlined lyrics centered neatly above the control bar.",
-    highlights: [
-      "Automatically loads sidecar .lrc files (case-insensitive match) or embedded lyrics tags via Lofty.",
-      "Full Unicode support for Tamil, Telugu, Hindi, CJK, Cyrillic, and English.",
-      "Shows only the active timestamped line so album artwork stays completely unobstructed.",
-    ],
-    icon: "audio",
-    tip: "Press L anytime during playback to toggle lyrics on or off.",
-  },
-  {
-    id: "codec-badges",
-    badge: "Bottom Bar",
-    title: "Never-Clipped Responsive Audio Codec Badges",
-    summary:
-      "AAC, FLAC, Dolby, and DTS logos stay sharp and fully visible even when resizing to narrow windows.",
-    highlights: [
-      "Audio codec badges are protected from fixed square-button clipping in Modern and Docked bars.",
-      "Optional text labels collapse gracefully at narrow widths before badges ever shrink.",
-      "Works seamlessly alongside the direct-open, auto-closing audio track selector.",
-    ],
-    icon: "sliders",
-  },
-  {
-    id: "settings-scrollbar",
-    badge: "Settings UI",
-    title: "Custom Overlay Scrollbar & Wider Tabs",
-    summary:
-      "Replaced the broken native WebView2 scrollbar with a smooth draggable overlay scrollbar across every preset and mode.",
-    highlights: [
-      "Automatically tracks expanding and collapsing nested accordions (e.g. Visualization → Heatmap).",
-      "Wider modal (920px) and sidebar layouts keep all tab names on one line with crisp hover states.",
-      "Fixed descender clipping on tab labels like Upscaling, Keybindings, and System.",
-    ],
-    icon: "wand",
-  },
-  {
-    id: "video-hdr-presets",
-    badge: "HDR & Presets",
-    title: "Video / HDR Controls & Preset Fixes",
-    summary:
-      "More control over playback rendering, shader imports, and built-in presets in full English.",
-    highlights: [
-      "Dedicated Deinterlace Mode selector (no / auto / yes) and working native GLSL shader file picker.",
-      "MediaInfo now reports full multi-shader chain status.",
-      "All 12 control bar preference toggles enabled across built-in presets, plus English import/export dialogs.",
-    ],
-    icon: "monitor",
-  },
-  {
-    id: "community-updates",
-    badge: "Community & Updates",
-    title: "Community Links & Automated Releases",
-    summary:
-      "Stay connected with updates, builds, and feedback directly from the Settings footer.",
-    highlights: [
-      "Direct GitHub, Telegram (t.me/vaathimpv), and Reddit (r/LMPVEnhanced) buttons in the Settings footer.",
-      "Live Downloads & Star History charts added to the repository README.",
-      "Every new GitHub release automatically publishes to both Telegram and r/LMPVEnhanced.",
-    ],
-    icon: "terminal",
-    tip: "Reopen this walkthrough anytime via Settings → System → Replay What's New Tour.",
-  },
-];
+/**
+ * Generates the in-app What's New tour using the live app version
+ * so the badge and text never go out of sync with the actual build.
+ * Keep copy in plain, simple English — no technical or coding terms.
+ */
+export function buildTourSteps(version: string): TourStep[] {
+  const v = normalizeTourVersion(version);
+  return [
+    {
+      id: "welcome",
+      badge: `What's New in v${v}`,
+      title: "Welcome to L-MPV Enhanced",
+      summary:
+        "Clearer audio logos, simple picture and color controls, custom keyboard shortcuts, and smoother window resizing.",
+      highlights: [
+        `Take a quick 7-step tour of what's new in v${v}.`,
+        "Everything works smoothly offline right inside the player.",
+        "You can replay this tour anytime from Settings → System.",
+      ],
+      icon: "sparkles",
+      tip: "Use the Left / Right arrow keys to move between steps, or Esc to close.",
+    },
+    {
+      id: "audio-badges",
+      badge: "Sound Logos",
+      title: "Sharper & More Accurate Audio Logos",
+      summary:
+        "See the exact sound format playing — including Dolby Atmos, TrueHD, DTS-HD Master Audio, and standard DTS.",
+      highlights: [
+        "Different sound formats now show their own official, easy-to-read logos.",
+        "Audio logos stay visible and never get cut off, even in smaller windows.",
+        "Click the audio button to open the track menu directly, and it closes automatically after picking a track.",
+      ],
+      icon: "audio",
+    },
+    {
+      id: "picture-color",
+      badge: "Picture & Color",
+      title: "Easy Brightness, Contrast & Color Controls",
+      summary:
+        "Fine-tune how your videos look right from Settings → Video / HDR with live preview.",
+      highlights: [
+        "Adjust Brightness, Contrast, Exposure, Saturation, Hue, and Sharpness with smooth sliders and − / + buttons.",
+        "Try one-click looks: Default, Cinema, Vivid, and Night.",
+        "Hit Reset next to any slider or Reset All to return to normal immediately.",
+      ],
+      icon: "sliders",
+    },
+    {
+      id: "shortcuts",
+      badge: "Shortcuts",
+      title: "Picture Keys & Custom Shortcuts",
+      summary:
+        "Control picture levels quickly from your keyboard, or create your own shortcut actions.",
+      highlights: [
+        "Press 1 / 2 for Contrast, 3 / 4 for Brightness, 5 / 6 for Exposure, and 7 / 8 for Saturation.",
+        "Press Alt + Backspace anytime to reset all picture and color levels.",
+        "In Settings → Keybindings, you can add your own custom actions and import or export your shortcut list.",
+      ],
+      icon: "terminal",
+    },
+    {
+      id: "precision-volume",
+      badge: "Volume",
+      title: "Fine Volume Control",
+      summary:
+        "Dial in the exact loudness you want without overshooting.",
+      highlights: [
+        "Use the − and + buttons beside the volume slider for small 1% steps (hold Shift for 5% steps).",
+        "Click the volume percentage to jump straight back to 100%.",
+        "The bar turns warm amber above 100% so you always know when extra boost is active.",
+      ],
+      icon: "wand",
+    },
+    {
+      id: "layout-pip-lyrics",
+      badge: "Everyday Comfort",
+      title: "Better Resizing, Mini Player & Lyrics",
+      summary:
+        "The player now fits small and large windows cleanly, with handy extras for videos and music.",
+      highlights: [
+        "Settings cards arrange themselves cleanly when you resize the window — no squished text or cut-off buttons.",
+        "Use the floating mini player button (or Alt + P) to keep videos on top of other apps.",
+        "Press L during songs to show a clean, single line of synced lyrics above the controls.",
+      ],
+      icon: "layers",
+    },
+    {
+      id: "community-updates",
+      badge: "Community & Updates",
+      title: "Stay Updated & Share Feedback",
+      summary:
+        "Find downloads, release notes, and friendly help right from the Settings footer.",
+      highlights: [
+        "Join us on Telegram (t.me/vaathimpv) or Reddit (r/LMPVEnhanced) for news and tips.",
+        "Simple, plain-English update summaries are shared on every new release.",
+        "Reopen this guide anytime in Settings → System → Replay What's New Tour.",
+      ],
+      icon: "monitor",
+      tip: "Tip: Drag and drop any video, audio file, or link straight onto the player to start watching.",
+    },
+  ];
+}
+
+export const TOUR_STEPS: TourStep[] = buildTourSteps(TOUR_VERSION);

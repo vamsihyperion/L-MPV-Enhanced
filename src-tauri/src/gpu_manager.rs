@@ -53,6 +53,7 @@ pub struct VideoMenuState {
     pub saturation: f64,
     pub gamma: f64,
     pub hue: f64,
+    pub sharpen: f64,
     pub zoom: f64,
     pub edition: i64,
     pub edition_count: i64,
@@ -569,6 +570,7 @@ pub fn set_video_property(
         "saturation",
         "gamma",
         "hue",
+        "sharpen",
         "video-zoom",
         "edition",
     ];
@@ -576,6 +578,19 @@ pub fn set_video_property(
         return Err(format!("Unsupported video property: {key}"));
     }
     state.mpv.set_property_string(&key, &value)
+}
+
+/// Executes a raw mpv input.conf command string (e.g. `add contrast 2`, `cycle deband`).
+#[tauri::command]
+pub fn run_mpv_command(
+    state: State<'_, PlayerState>,
+    command: String,
+) -> Result<(), String> {
+    let trimmed = command.trim();
+    if trimmed.is_empty() {
+        return Err("Empty mpv command".to_string());
+    }
+    state.mpv.command(trimmed)
 }
 
 /// Reads current video, HDR, color, sync, and edition state for context menu checkmarks.
@@ -626,6 +641,7 @@ pub fn get_video_menu_state(state: State<'_, PlayerState>) -> VideoMenuState {
         saturation: d("saturation"),
         gamma: d("gamma"),
         hue: d("hue"),
+        sharpen: d("sharpen"),
         zoom: d("video-zoom"),
         edition: i("edition"),
         edition_count,

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { MonitorPlay, Cpu, Sparkles, RefreshCw, Wand2, FolderOpen, XCircle } from "lucide-react";
+import { MonitorPlay, Cpu, Sparkles, RefreshCw, Wand2, FolderOpen, XCircle, SlidersHorizontal, RotateCcw } from "lucide-react";
 
 interface ShaderEntry {
   rel_path: string;
@@ -50,10 +50,60 @@ interface VideoMenuState {
   deinterlace: string;
   interpolation: string;
   video_aspect_override: string;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  gamma?: number;
+  hue?: number;
+  sharpen?: number;
   vo?: string;
   display_hdr_supported?: boolean;
   display_hdr_enabled?: boolean;
 }
+
+type EqKey = "brightness" | "contrast" | "gamma" | "saturation" | "hue" | "sharpen";
+
+interface EqControlDef {
+  key: EqKey;
+  label: string;
+  desc: string;
+  min: number;
+  max: number;
+  step: number;
+  hotkey?: string;
+}
+
+const EQ_CONTROLS: EqControlDef[] = [
+  { key: "brightness", label: "Brightness", desc: "Shifts black floor and overall lightness.", min: -100, max: 100, step: 1, hotkey: "3 / 4" },
+  { key: "contrast", label: "Contrast", desc: "Expands or softens the gap between darks and highlights.", min: -100, max: 100, step: 1, hotkey: "1 / 2" },
+  { key: "gamma", label: "Exposure (Gamma)", desc: "mpv exposure curve — lifts/darkens midtones without clipping.", min: -100, max: 100, step: 1, hotkey: "5 / 6" },
+  { key: "saturation", label: "Saturation", desc: "Color intensity (-100 is black & white).", min: -100, max: 100, step: 1, hotkey: "7 / 8" },
+  { key: "hue", label: "Hue", desc: "Rotates overall color tint/phase.", min: -100, max: 100, step: 1 },
+  { key: "sharpen", label: "Sharpness", desc: "Stock mpv unsharp mask (-2 soft to +2 crisp).", min: -2, max: 2, step: 0.1 },
+];
+
+const EQ_PRESETS: Array<{ label: string; values: Record<EqKey, number> }> = [
+  { label: "Default", values: { brightness: 0, contrast: 0, gamma: 0, saturation: 0, hue: 0, sharpen: 0 } },
+  { label: "Cinema", values: { brightness: -2, contrast: 6, gamma: 4, saturation: -4, hue: 0, sharpen: 0.2 } },
+  { label: "Vivid", values: { brightness: 2, contrast: 10, gamma: 3, saturation: 18, hue: 0, sharpen: 0.4 } },
+  { label: "Night", values: { brightness: 6, contrast: -6, gamma: 14, saturation: -6, hue: 0, sharpen: 0 } },
+];
+
+const stepBtnStyle: React.CSSProperties = {
+  background: "rgba(255,255,255,0.08)",
+  color: "var(--text, #fff)",
+  border: "1px solid rgba(255,255,255,0.14)",
+  borderRadius: "6px",
+  width: "24px",
+  height: "24px",
+  padding: 0,
+  fontSize: "14px",
+  lineHeight: 1,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
 
 const cardStyle: React.CSSProperties = {
   background: "rgba(255, 255, 255, 0.035)",
@@ -201,6 +251,30 @@ export const VideoHdrSettingsTab: React.FC = () => {
     }
   };
 
+  const applyEqValue = async (key: EqKey, raw: number) => {
+    const def = EQ_CONTROLS.find((c) => c.key === key)!;
+    const clamped = Math.max(def.min, Math.min(def.max, raw));
+    const val = def.step < 1 ? Math.round(clamped * 10) / 10 : Math.round(clamped);
+    setVideoState((prev) => (prev ? { ...prev, [key]: val } : prev));
+    try {
+      await invoke("set_video_property", { key, value: String(val) });
+    } catch (e) {
+      flash(`Error: ${String(e)}`);
+    }
+  };
+
+  const applyEqPreset = async (label: string, values: Record<EqKey, number>) => {
+    setVideoState((prev) => (prev ? { ...prev, ...values } : prev));
+    await Promise.all(
+      (Object.entries(values) as Array<[EqKey, number]>).map(([key, val]) =>
+        invoke("set_video_property", { key, value: String(val) }).catch(() => {})
+      )
+    );
+    flash(`Picture preset: ${label}`);
+  };
+
+  const isEqModified = EQ_CONTROLS.some((c) => Math.abs(Number(videoState?.[c.key] ?? 0)) > 0.001);
+
   const detectedLabel = videoState?.display_hdr_enabled
     ? "HDR Display (ON in Windows)"
     : videoState?.display_hdr_supported
@@ -209,6 +283,133 @@ export const VideoHdrSettingsTab: React.FC = () => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px", paddingBottom: "12px" }}>
+      {/* Picture & Color Adjustments (Stock mpv EQ) */}
+      <div style={cardStyle}>
+        <div style={{ ...rowStyle, justifyContent: "space-between" }}>
+          <div style={headerStyle}>
+            <SlidersHorizontal size={15} />
+            <span>Picture & Color Adjustments</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            {EQ_PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }}
+                onClick={() => applyEqPreset(preset.label, preset.values)}
+              >
+                {preset.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              style={{
+                ...toggleBtnStyle(isEqModified),
+                padding: "4px 10px",
+                fontSize: "11px",
+                opacity: isEqModified ? 1 : 0.55,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+              }}
+              disabled={!isEqModified}
+              onClick={() => applyEqPreset("Default", EQ_PRESETS[0].values)}
+            >
+              <RotateCcw size={12} />
+              Reset All
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          {EQ_CONTROLS.map((ctrl) => {
+            const val = Number(videoState?.[ctrl.key] ?? 0);
+            const displayVal = ctrl.step < 1 ? val.toFixed(1) : String(Math.round(val));
+            const nonZero = Math.abs(val) > 0.001;
+            return (
+              <div
+                key={ctrl.key}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(160px, 1.15fr) minmax(140px, 1.4fr) auto",
+                  alignItems: "center",
+                  gap: "10px",
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", gap: "1px", minWidth: 0 }}>
+                  <span style={titleStyle}>
+                    {ctrl.label}
+                    {ctrl.hotkey && (
+                      <span style={{ marginLeft: "6px", fontSize: "10px", opacity: 0.55, fontWeight: 500 }}>
+                        [{ctrl.hotkey}]
+                      </span>
+                    )}
+                  </span>
+                  <span style={descStyle}>{ctrl.desc}</span>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: 0 }}>
+                  <button
+                    type="button"
+                    style={stepBtnStyle}
+                    aria-label={`Decrease ${ctrl.label}`}
+                    onClick={() => applyEqValue(ctrl.key, val - ctrl.step)}
+                  >
+                    −
+                  </button>
+                  <input
+                    type="range"
+                    min={ctrl.min}
+                    max={ctrl.max}
+                    step={ctrl.step}
+                    value={val}
+                    aria-label={ctrl.label}
+                    onChange={(e) => applyEqValue(ctrl.key, Number(e.target.value))}
+                    style={{ flex: 1, minWidth: "80px", accentColor: "var(--accent, #3b82f6)", cursor: "pointer" }}
+                  />
+                  <button
+                    type="button"
+                    style={stepBtnStyle}
+                    aria-label={`Increase ${ctrl.label}`}
+                    onClick={() => applyEqValue(ctrl.key, val + ctrl.step)}
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "4px", minWidth: "68px", justifyContent: "flex-end" }}>
+                  <span
+                    style={{
+                      fontSize: "11.5px",
+                      fontWeight: 600,
+                      fontVariantNumeric: "tabular-nums",
+                      color: nonZero ? "var(--accent, #60a5fa)" : "var(--text-muted, rgba(255,255,255,0.65))",
+                      minWidth: "36px",
+                      textAlign: "right",
+                    }}
+                  >
+                    {val > 0 ? `+${displayVal}` : displayVal}
+                  </span>
+                  <button
+                    type="button"
+                    style={{ ...stepBtnStyle, width: "22px", height: "22px", opacity: nonZero ? 1 : 0.3 }}
+                    disabled={!nonZero}
+                    title={`Reset ${ctrl.label} to 0`}
+                    aria-label={`Reset ${ctrl.label}`}
+                    onClick={() => applyEqValue(ctrl.key, 0)}
+                  >
+                    <RotateCcw size={11} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <span style={{ ...descStyle, opacity: 0.72 }}>
+          Stock mpv note: Exposure maps to <code>gamma</code> (midtone curve). Hotkeys: 1/2 Contrast · 3/4 Brightness · 5/6 Gamma · 7/8 Saturation.
+        </span>
+      </div>
+
       {/* Display & HDR */}
       <div style={cardStyle}>
         <div style={{ ...rowStyle, justifyContent: "space-between" }}>

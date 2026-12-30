@@ -13,8 +13,8 @@ import {
   X,
 } from "lucide-react";
 import {
+  buildTourSteps,
   normalizeTourVersion,
-  TOUR_STEPS,
   type TourStepIcon,
 } from "../../data/tourSteps";
 
@@ -52,9 +52,10 @@ export const IntroTourModal: React.FC<IntroTourModalProps> = ({
   const [stepIndex, setStepIndex] = useState(0);
 
   const normalizedVersion = useMemo(() => normalizeTourVersion(version), [version]);
+  const tourSteps = useMemo(() => buildTourSteps(normalizedVersion), [normalizedVersion]);
 
-  const totalSteps = TOUR_STEPS.length;
-  const currentStep = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
+  const totalSteps = tourSteps.length;
+  const currentStep = tourSteps[stepIndex] ?? tourSteps[0];
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === totalSteps - 1;
 
@@ -305,7 +306,7 @@ export const IntroTourModal: React.FC<IntroTourModalProps> = ({
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }} role="group" aria-label="Tour progress">
-              {TOUR_STEPS.map((step, idx) => {
+              {tourSteps.map((step, idx) => {
                 const active = idx === stepIndex;
                 return (
                   <button

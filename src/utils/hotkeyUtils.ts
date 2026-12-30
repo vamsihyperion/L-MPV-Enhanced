@@ -59,6 +59,20 @@ export const DEFAULT_HOTKEYS: Record<string, string[]> = {
   upscaleNet7: ["Shift+Digit7"],
   upscaleNet8: ["Shift+Digit8"],
   upscaleNet9: ["Shift+Digit9"],
+  // Picture & Color EQ (stock mpv defaults)
+  contrastDown: ["Digit1"],
+  contrastUp: ["Digit2"],
+  brightnessDown: ["Digit3"],
+  brightnessUp: ["Digit4"],
+  gammaDown: ["Digit5"],
+  gammaUp: ["Digit6"],
+  saturationDown: ["Digit7"],
+  saturationUp: ["Digit8"],
+  hueDown: [],
+  hueUp: [],
+  sharpenDown: [],
+  sharpenUp: [],
+  resetColorEq: ["Alt+Backspace"],
 };
 
 export const HOTKEY_ACTIONS: HotkeyAction[] = [
@@ -130,6 +144,21 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: "upscaleNet7", label: "Апскейлинг: Нейросеть #7", defaultKeys: DEFAULT_HOTKEYS["upscaleNet7"], category: "upscaling" },
   { id: "upscaleNet8", label: "Апскейлинг: Нейросеть #8", defaultKeys: DEFAULT_HOTKEYS["upscaleNet8"], category: "upscaling" },
   { id: "upscaleNet9", label: "Апскейлинг: Нейросеть #9", defaultKeys: DEFAULT_HOTKEYS["upscaleNet9"], category: "upscaling" },
+
+  // Picture & Color EQ (stock mpv)
+  { id: "contrastDown", label: "Contrast -2", defaultKeys: DEFAULT_HOTKEYS["contrastDown"], category: "color" },
+  { id: "contrastUp", label: "Contrast +2", defaultKeys: DEFAULT_HOTKEYS["contrastUp"], category: "color" },
+  { id: "brightnessDown", label: "Brightness -2", defaultKeys: DEFAULT_HOTKEYS["brightnessDown"], category: "color" },
+  { id: "brightnessUp", label: "Brightness +2", defaultKeys: DEFAULT_HOTKEYS["brightnessUp"], category: "color" },
+  { id: "gammaDown", label: "Exposure (Gamma) -2", defaultKeys: DEFAULT_HOTKEYS["gammaDown"], category: "color" },
+  { id: "gammaUp", label: "Exposure (Gamma) +2", defaultKeys: DEFAULT_HOTKEYS["gammaUp"], category: "color" },
+  { id: "saturationDown", label: "Saturation -2", defaultKeys: DEFAULT_HOTKEYS["saturationDown"], category: "color" },
+  { id: "saturationUp", label: "Saturation +2", defaultKeys: DEFAULT_HOTKEYS["saturationUp"], category: "color" },
+  { id: "hueDown", label: "Hue -2", defaultKeys: DEFAULT_HOTKEYS["hueDown"], category: "color" },
+  { id: "hueUp", label: "Hue +2", defaultKeys: DEFAULT_HOTKEYS["hueUp"], category: "color" },
+  { id: "sharpenDown", label: "Sharpness -0.1", defaultKeys: DEFAULT_HOTKEYS["sharpenDown"], category: "color" },
+  { id: "sharpenUp", label: "Sharpness +0.1", defaultKeys: DEFAULT_HOTKEYS["sharpenUp"], category: "color" },
+  { id: "resetColorEq", label: "Reset Picture & Color EQ", defaultKeys: DEFAULT_HOTKEYS["resetColorEq"], category: "color" },
 ];
 
 export const VIDEO_MOUSE_ACTIONS = new Set([
