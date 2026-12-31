@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.4-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.4"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.5-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.5"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -72,13 +72,11 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 
 ## What's New
 
-Simple summary of the latest updates in **L-MPV Enhanced v2.0.4**:
+Simple summary of the latest updates in **L-MPV Enhanced v2.0.5**:
 
-- **English by Default on Fresh Installs** — First-time launches now always start in English (you can still switch to Russian in Settings anytime).
-- **True-to-Original Colors by Default** — Matches standard mpv colors out of the box on Windows with simple *Auto / On / Off* controls and one-click **Apply Auto-Match**.
-- **Built-In Upscaling Shaders** — 15 curated upscaling and sharpening shaders included automatically in both the installer and portable download, ready right from right-click → **Video FX**.
-- **Smoother YouTube Streaming & Audio Switching** — Working online video links with sound, **Output Device** at the top of the Audio menu, and paged track lists.
-- **Interactive DVD & Blu-ray Menus + Hi-Res Audio** — Working clickable disc menus, Exclusive / DoP output for compatible DACs, custom shortcuts, and picture adjustments all built in.
+- **Accurate Per-Release What's New Tour** — The in-app tour now shows real plain-English update notes matched to each release version, with a **Release** dropdown to browse earlier updates from `v2.0.5` down to `v1.2.3`.
+- **English by Default on Fresh Installs** — First-time launches always start in English (you can still switch to Russian in Settings anytime).
+- **Windows-Focused Cleanup** — Streamlined downloads and release notes back to Windows installer and portable packages, with all 15 built-in shaders, true-to-original colors, disc menus, and Hi-Res audio ready out of the box.
 
 ---
 

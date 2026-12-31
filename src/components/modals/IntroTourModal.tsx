@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import {
   buildTourSteps,
+  getAvailableChangelogVersions,
   normalizeTourVersion,
+  resolveChangelogVersion,
   type TourStepIcon,
 } from "../../data/tourSteps";
 
@@ -52,17 +54,23 @@ export const IntroTourModal: React.FC<IntroTourModalProps> = ({
   const [stepIndex, setStepIndex] = useState(0);
 
   const normalizedVersion = useMemo(() => normalizeTourVersion(version), [version]);
-  const tourSteps = useMemo(() => buildTourSteps(normalizedVersion), [normalizedVersion]);
+  const availableVersions = useMemo(() => getAvailableChangelogVersions(), []);
+  const [selectedVersion, setSelectedVersion] = useState<string>(() =>
+    resolveChangelogVersion(normalizedVersion)
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setSelectedVersion(resolveChangelogVersion(normalizedVersion));
+    setStepIndex(0);
+  }, [open, normalizedVersion]);
+
+  const tourSteps = useMemo(() => buildTourSteps(selectedVersion), [selectedVersion]);
 
   const totalSteps = tourSteps.length;
   const currentStep = tourSteps[stepIndex] ?? tourSteps[0];
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === totalSteps - 1;
-
-  useEffect(() => {
-    if (!open) return;
-    setStepIndex(0);
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -157,9 +165,48 @@ export const IntroTourModal: React.FC<IntroTourModalProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <label
+              htmlFor="lmpv-tour-version-select"
+              style={{ fontSize: 12, color: "rgba(226, 232, 240, 0.68)" }}
+            >
+              Release
+            </label>
+            <select
+              id="lmpv-tour-version-select"
+              value={selectedVersion}
+              onChange={(e) => {
+                setSelectedVersion(e.target.value);
+                setStepIndex(0);
+              }}
+              aria-label="Select release changelog version"
+              style={{
+                height: 30,
+                padding: "0 10px",
+                borderRadius: 8,
+                border: "1px solid rgba(255, 255, 255, 0.14)",
+                background: "rgba(255, 255, 255, 0.06)",
+                color: "#f8fafc",
+                fontSize: 12,
+                fontWeight: 550,
+                cursor: "pointer",
+                outline: "none",
+              }}
+            >
+              {availableVersions.map((ver) => (
+                <option
+                  key={ver}
+                  value={ver}
+                  style={{ background: "#14161e", color: "#f8fafc" }}
+                >
+                  v{ver}
+                  {ver === normalizedVersion ? " (Current)" : ""}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={onClose}
             aria-label="Close tour"
             title="Close (Esc)"
             style={{
@@ -177,6 +224,7 @@ export const IntroTourModal: React.FC<IntroTourModalProps> = ({
           >
             <X size={16} aria-hidden="true" />
           </button>
+          </div>
         </div>
 
         {/* Body */}
