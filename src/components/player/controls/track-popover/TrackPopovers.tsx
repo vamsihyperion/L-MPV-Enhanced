@@ -150,7 +150,14 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
   const [audioDevices, setAudioDevices] = useState<
     Array<{ name: string; description: string; active: boolean }>
   >([]);
+  const [visibleTrackLimit, setVisibleTrackLimit] = useState(10);
   const miAudioFormats = useMediaInfoAudioFormats(mediaInfo?.path);
+
+  useEffect(() => {
+    if (displayedPopover === "audio" || displayedPopover === "sub") {
+      setVisibleTrackLimit(10);
+    }
+  }, [displayedPopover, mediaInfo?.path]);
 
   useEffect(() => {
     if (displayedPopover !== "audio") return;
@@ -260,84 +267,6 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
           onScroll={hoverRail.handleScroll}
         >
           <HoverRailTrack rail={hoverRail} />
-          {isAudio && kindTracks.length === 0 && (
-            <div className="track-popover__empty">
-              {dict.controls.noAudioTracks}
-            </div>
-          )}
-          {kindTracks.map((t, trackIdx) => {
-            const rowKey = `${t.type}-${t.id}`;
-            const isMatched = trackDownloadState?.trackKey === rowKey;
-            const isDownloading =
-              (isMatched && trackDownloadState?.status === "running") ||
-              downloadingTrackKey === rowKey;
-            const isCompleted =
-              isMatched && trackDownloadState?.status === "completed";
-            const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
-            const useFileHint = isAudio && kindTracks.length <= 1;
-            const miMeta = isAudio ? miAudioFormats[trackIdx] : undefined;
-            const trackHint = isAudio
-              ? [
-                  miMeta?.commercialName,
-                  miMeta?.format,
-                  miMeta?.formatInfo,
-                  t.selected ? mediaInfo?.audio_codec_desc : "",
-                  t.title,
-                  useFileHint ? mediaInfo?.media_title : "",
-                  useFileHint ? fileName : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-              : t.title;
-
-            return (
-              <TrackRow
-                key={t.id}
-                label={getLabel(t)}
-                fullTitle={getFullTitle(t)}
-                isActive={t.selected}
-                isExternal={Boolean(t.external)}
-                externalTooltip={dict.controls.externalTrackTooltip}
-                badge={
-                  isAudio ? (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        marginLeft: "4px",
-                        opacity: 0.85,
-                        flexShrink: 0,
-                      }}
-                    >
-                      <AudioCodecBadge
-                        codec={t.codec}
-                        hint={trackHint}
-                        channels={t.channels}
-                        height={11}
-                        fallbackText={false}
-                      />
-                      <AudioChannelBadge channels={t.channels} hint={trackHint} height={11} withText={false} />
-                    </span>
-                  ) : undefined
-                }
-                itemRef={t.selected ? activeTrackItemRef : undefined}
-                onSelect={() => select(t.id)}
-                downloadLabel={
-                  isAudio
-                    ? dict.controls.downloadAudio
-                    : dict.controls.downloadSubtitle
-                }
-                cancelLabel={dict.controls.cancelDownload}
-                completedLabel={dict.controls.downloadCompleted}
-                isDownloading={isDownloading}
-                isCompleted={isCompleted}
-                downloadProgress={isMatched ? trackDownloadState?.progress ?? 0 : 0}
-                onDownload={() => onDownloadTrack(t)}
-                onCancelDownload={() => onCancelDownloadTrack?.(rowKey)}
-              />
-            );
-          })}
           {isAudio && audioDevices.length > 0 && (
             <>
               <div
@@ -346,10 +275,8 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
-                  opacity: 0.55,
-                  padding: "8px 10px 4px",
-                  marginTop: "4px",
-                  borderTop: "1px solid rgba(255,255,255,0.08)",
+                  opacity: 0.6,
+                  padding: "6px 10px 4px",
                 }}
               >
                 Output Device
@@ -363,8 +290,134 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
                   onSelect={() => handleSelectAudioDevice(dev.name)}
                 />
               ))}
+              <div
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  opacity: 0.6,
+                  padding: "8px 10px 4px",
+                  marginTop: "4px",
+                  borderTop: "1px solid rgba(255,255,255,0.08)",
+                }}
+              >
+                Tracks ({kindTracks.length})
+              </div>
             </>
           )}
+          {isAudio && kindTracks.length === 0 && (
+            <div className="track-popover__empty">
+              {dict.controls.noAudioTracks}
+            </div>
+          )}
+          {(() => {
+            const visibleSlice = kindTracks.length > visibleTrackLimit
+              ? [
+                  ...kindTracks.filter((tr) => tr.selected),
+                  ...kindTracks.filter((tr) => !tr.selected).slice(0, Math.max(0, visibleTrackLimit - (kindTracks.some((tr) => tr.selected) ? 1 : 0))),
+                ]
+              : kindTracks;
+            const remaining = Math.max(0, kindTracks.length - visibleSlice.length);
+            return (
+              <>
+                {visibleSlice.map((t, trackIdx) => {
+                  const rowKey = `${t.type}-${t.id}`;
+                  const isMatched = trackDownloadState?.trackKey === rowKey;
+                  const isDownloading =
+                    (isMatched && trackDownloadState?.status === "running") ||
+                    downloadingTrackKey === rowKey;
+                  const isCompleted =
+                    isMatched && trackDownloadState?.status === "completed";
+                  const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
+                  const useFileHint = isAudio && kindTracks.length <= 1;
+                  const miMeta = isAudio ? miAudioFormats[trackIdx] : undefined;
+                  const trackHint = isAudio
+                    ? [
+                        miMeta?.commercialName,
+                        miMeta?.format,
+                        miMeta?.formatInfo,
+                        t.selected ? mediaInfo?.audio_codec_desc : "",
+                        t.title,
+                        useFileHint ? mediaInfo?.media_title : "",
+                        useFileHint ? fileName : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")
+                    : t.title;
+
+                  return (
+                    <TrackRow
+                      key={t.id}
+                      label={getLabel(t)}
+                      fullTitle={getFullTitle(t)}
+                      isActive={t.selected}
+                      isExternal={Boolean(t.external)}
+                      externalTooltip={dict.controls.externalTrackTooltip}
+                      badge={
+                        isAudio ? (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              marginLeft: "4px",
+                              opacity: 0.85,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <AudioCodecBadge
+                              codec={t.codec}
+                              hint={trackHint}
+                              channels={t.channels}
+                              height={11}
+                              fallbackText={false}
+                            />
+                            <AudioChannelBadge channels={t.channels} hint={trackHint} height={11} withText={false} />
+                          </span>
+                        ) : undefined
+                      }
+                      itemRef={t.selected ? activeTrackItemRef : undefined}
+                      onSelect={() => select(t.id)}
+                      downloadLabel={
+                        isAudio
+                          ? dict.controls.downloadAudio
+                          : dict.controls.downloadSubtitle
+                      }
+                      cancelLabel={dict.controls.cancelDownload}
+                      completedLabel={dict.controls.downloadCompleted}
+                      isDownloading={isDownloading}
+                      isCompleted={isCompleted}
+                      downloadProgress={isMatched ? trackDownloadState?.progress ?? 0 : 0}
+                      onDownload={() => onDownloadTrack(t)}
+                      onCancelDownload={() => onCancelDownloadTrack?.(rowKey)}
+                    />
+                  );
+                })}
+                {remaining > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleTrackLimit((n) => n + 15)}
+                    style={{
+                      width: "calc(100% - 12px)",
+                      margin: "6px 6px 2px",
+                      padding: "6px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid rgba(255,255,255,0.12)",
+                      background: "rgba(255,255,255,0.06)",
+                      color: "var(--accent-text, #93c5fd)",
+                      fontSize: "11.5px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    Show more ({remaining} remaining)
+                  </button>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
     </MotionSurface>

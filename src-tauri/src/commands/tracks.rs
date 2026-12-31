@@ -544,7 +544,7 @@ fn extract_clearkey_hex(pipe_params: &str) -> Option<String> {
 /// Opens a network stream URL (HLS `.m3u8`, DASH `.mpd`, HTTP, HTTPS, RTMP, RTSP) or local `.m3u8` / `.m3u` index.
 /// Attempts ClearKey `cenc_decryption_key` via `demuxer-lavf-o` when present, falls back to direct URL,
 /// probes HTTP Content-Disposition for embedded filename, and emits `"mpv-playback-error"` if all attempts fail.
-fn build_ytdl_raw_options() -> String {
+pub(super) fn build_ytdl_raw_options() -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Ok(app_dir) = get_app_dir() {
         let cookies_path = app_dir.join("config").join("cookies.txt");
@@ -560,6 +560,10 @@ fn build_ytdl_raw_options() -> String {
     if std::path::Path::new(r"C:\Program Files\nodejs\node.exe").is_file() {
         parts.push("js-runtimes=node".to_string());
     }
+    // Allow yt-dlp to fetch its official JS challenge solver component (yt-dlp-ejs).
+    parts.push("remote-components=ejs:github".to_string());
+    // Avoid YouTube HTTP 403 on libcurl/VISIONOS DASH audio streams.
+    parts.push("extractor-args=youtube:player_client=default".to_string());
     parts.join(",")
 }
 
@@ -792,7 +796,8 @@ pub fn clear_ytdl_cookies(state: State<'_, PlayerState>) -> Result<(), String> {
     if cookies_path.exists() {
         let _ = std::fs::remove_file(&cookies_path);
     }
-    let _ = state.mpv.set_property_string("ytdl-raw-options", "");
+    let opts = build_ytdl_raw_options();
+    let _ = state.mpv.set_property_string("ytdl-raw-options", &opts);
     Ok(())
 }
 

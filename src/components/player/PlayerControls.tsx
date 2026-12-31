@@ -1102,8 +1102,8 @@ export function PlayerControls({
           setDiscRemoteOpen((v) => !v);
         }}
         id="btn-disc-menu"
-        title="Disc Menu & Quick Remote"
-        aria-label="Disc Menu & Quick Remote"
+        title="Disc Menu, Titles & Quick Remote (BD / DVD)"
+        aria-label="Disc Menu, Titles & Quick Remote"
       >
         <Disc3 size={17} strokeWidth={2.05} />
       </button>
@@ -1122,6 +1122,7 @@ export function PlayerControls({
           className="control-btn"
           onClick={toggleFullscreen}
           id="btn-fullscreen"
+          title={isFullscreen ? `${dict.controls.exitFullscreen} (F / F11)` : `${dict.controls.fullscreen} (F / F11)`}
           aria-label={isFullscreen ? dict.controls.exitFullscreen : dict.controls.fullscreen}
         >
           <FullscreenMorphIcon isFullscreen={isFullscreen} size={20} />

@@ -149,6 +149,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path "Portable-L-MPV/models/onnx" | Out-Null
           New-Item -ItemType Directory -Force -Path "Portable-L-MPV/inference" | Out-Null
           New-Item -ItemType Directory -Force -Path "Portable-L-MPV/config/presets" | Out-Null
+          New-Item -ItemType Directory -Force -Path "Portable-L-MPV/config/shaders" | Out-Null
+          Copy-Item "src-tauri/resources/shaders/*" -Destination "Portable-L-MPV/config/shaders/" -Recurse -Force
           New-Item -ItemType Directory -Force -Path "Portable-L-MPV/screenshots" | Out-Null
           New-Item -ItemType Directory -Force -Path "Portable-L-MPV/fonts" | Out-Null
           New-Item -ItemType Directory -Force -Path "Portable-L-MPV/licenses" | Out-Null

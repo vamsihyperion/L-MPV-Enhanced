@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { MonitorPlay, Cpu, Sparkles, RefreshCw, Wand2, FolderOpen, XCircle, SlidersHorizontal, RotateCcw, Disc3, Volume2, Repeat, FlipHorizontal2, FlipVertical2 } from "lucide-react";
+import { MonitorPlay, Cpu, Sparkles, RefreshCw, Wand2, FolderOpen, XCircle, SlidersHorizontal, RotateCcw, Volume2, Repeat, FlipHorizontal2, FlipVertical2 } from "lucide-react";
 
 interface ShaderEntry {
   rel_path: string;
@@ -230,12 +230,11 @@ export const VideoHdrSettingsTab: React.FC = () => {
   };
 
   const applyAutoMatchDisplay = async () => {
-    const hdrOn = Boolean(videoState?.display_hdr_enabled);
-    await invoke("set_hdr_option", { key: "target-colorspace-hint", value: hdrOn ? "yes" : "no" }).catch(() => {});
-    await invoke("set_hdr_option", { key: "tone-mapping", value: hdrOn ? "auto" : "bt.2390" }).catch(() => {});
-    await invoke("set_hdr_option", { key: "hdr-compute-peak", value: "yes" }).catch(() => {});
-    await invoke("set_hdr_option", { key: "gamut-mapping-mode", value: "perceptual" }).catch(() => {});
-    flash(hdrOn ? "Matched HDR display (native HDR)" : "Matched SDR display (balanced tone mapping)");
+    await invoke("set_hdr_option", { key: "target-colorspace-hint", value: "auto" }).catch(() => {});
+    await invoke("set_hdr_option", { key: "tone-mapping", value: "auto" }).catch(() => {});
+    await invoke("set_hdr_option", { key: "hdr-compute-peak", value: "auto" }).catch(() => {});
+    await invoke("set_hdr_option", { key: "gamut-mapping-mode", value: "auto" }).catch(() => {});
+    flash("Matched stock mpv automatic color settings");
     refresh();
   };
 
@@ -294,35 +293,6 @@ export const VideoHdrSettingsTab: React.FC = () => {
       refresh();
     } catch (e) {
       flash(`Error: ${String(e)}`);
-    }
-  };
-
-  const handleOpenDisc = async (discType: "bluray" | "dvd" | "dvda") => {
-    try {
-      const selected = await openFileDialog({
-        multiple: false,
-        title:
-          discType === "bluray"
-            ? "Open Blu-ray Disc Image (.iso)"
-            : discType === "dvda"
-            ? "Open DVD-Audio Disc Image (.iso)"
-            : "Open DVD-Video Disc Image (.iso)",
-        filters: [{ name: "Disc Image (*.iso)", extensions: ["iso"] }],
-      });
-      if (typeof selected === "string" && selected.trim()) {
-        await invoke("open_disc_iso", { path: selected, discType });
-        flash(`Opening ${discType.toUpperCase()} menu...`);
-      }
-    } catch (e) {
-      flash(`Error: ${String(e)}`);
-    }
-  };
-
-  const sendDiscNav = async (action: string) => {
-    try {
-      await invoke("send_disc_nav", { action });
-    } catch (e) {
-      flash(`Disc menu: ${String(e)}`);
     }
   };
 
@@ -556,46 +526,6 @@ export const VideoHdrSettingsTab: React.FC = () => {
         </div>
       </div>
 
-      {/* DVD / Blu-ray Interactive Menus */}
-      <div style={cardStyle}>
-        <div style={{ ...rowStyle, justifyContent: "space-between" }}>
-          <div style={headerStyle}>
-            <Disc3 size={15} />
-            <span>DVD & Blu-ray Interactive Menus</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => handleOpenDisc("bluray")}>
-              Open Blu-ray (.iso)
-            </button>
-            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => handleOpenDisc("dvd")}>
-              Open DVD-Video (.iso)
-            </button>
-            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => handleOpenDisc("dvda")}>
-              Open DVD-Audio (.iso)
-            </button>
-          </div>
-        </div>
-
-        <div style={{ ...rowStyle, justifyContent: "space-between", alignItems: "center" }}>
-          <div style={labelWrapStyle}>
-            <span style={titleStyle}>Disc Menu Remote</span>
-            <span style={descStyle}>
-              Navigate interactive DVD-Video, Blu-ray HDMV, and BD-J disc menus directly.
-            </span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-            <button type="button" style={stepBtnStyle} title="Up" onClick={() => sendDiscNav("up")}>▲</button>
-            <button type="button" style={stepBtnStyle} title="Left" onClick={() => sendDiscNav("left")}>◄</button>
-            <button type="button" style={{ ...toggleBtnStyle(true), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("select")}>OK</button>
-            <button type="button" style={stepBtnStyle} title="Right" onClick={() => sendDiscNav("right")}>►</button>
-            <button type="button" style={stepBtnStyle} title="Down" onClick={() => sendDiscNav("down")}>▼</button>
-            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("menu")}>Root Menu</button>
-            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("title")}>Title Menu</button>
-            <button type="button" style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }} onClick={() => sendDiscNav("prev")}>Back</button>
-          </div>
-        </div>
-      </div>
-
       {/* Playback Sync, A-B Loop & Flip */}
       <div style={cardStyle}>
         <div style={headerStyle}>
@@ -613,13 +543,13 @@ export const VideoHdrSettingsTab: React.FC = () => {
             </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <button type="button" style={toggleBtnStyle(Boolean(videoState?.ab_loop_a && videoState.ab_loop_a !== "no"))} onClick={handleCycleAbLoop}>
+            <button type="button" style={toggleBtnStyle(Boolean(videoState?.ab_loop_a && videoState.ab_loop_a !== "no"))} title="Click once to mark A, again to mark B, third time to clear loop" onClick={handleCycleAbLoop}>
               Set / Clear A–B Loop
             </button>
-            <button type="button" style={{ ...toggleBtnStyle(false), display: "inline-flex", alignItems: "center", gap: "4px" }} onClick={() => handleFlip("hflip", "Horizontal Flip")}>
+            <button type="button" style={{ ...toggleBtnStyle(false), display: "inline-flex", alignItems: "center", gap: "4px" }} title="Flip video left-to-right (mirror)" onClick={() => handleFlip("hflip", "Horizontal Flip")}>
               <FlipHorizontal2 size={13} /> Flip H
             </button>
-            <button type="button" style={{ ...toggleBtnStyle(false), display: "inline-flex", alignItems: "center", gap: "4px" }} onClick={() => handleFlip("vflip", "Vertical Flip")}>
+            <button type="button" style={{ ...toggleBtnStyle(false), display: "inline-flex", alignItems: "center", gap: "4px" }} title="Flip video upside down" onClick={() => handleFlip("vflip", "Vertical Flip")}>
               <FlipVertical2 size={13} /> Flip V
             </button>
           </div>
@@ -631,12 +561,12 @@ export const VideoHdrSettingsTab: React.FC = () => {
             <span style={descStyle}>Nudge sound earlier or later if voices are out of sync.</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("audio-delay", -0.05, "Audio Delay")}>−</button>
-            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
+            <button type="button" style={stepBtnStyle} title="Play audio 0.05s earlier" onClick={() => stepDelay("audio-delay", -0.05, "Audio Delay")}>−</button>
+            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }} title="Current audio delay">
               {Number(videoState?.audio_delay ?? 0) > 0 ? `+${Number(videoState?.audio_delay ?? 0).toFixed(2)}s` : `${Number(videoState?.audio_delay ?? 0).toFixed(2)}s`}
             </span>
-            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("audio-delay", 0.05, "Audio Delay")}>+</button>
-            <button type="button" style={{ ...stepBtnStyle, width: "26px" }} title="Reset Audio Delay" onClick={() => stepDelay("audio-delay", 0, "Audio Delay")}><RotateCcw size={11} /></button>
+            <button type="button" style={stepBtnStyle} title="Play audio 0.05s later" onClick={() => stepDelay("audio-delay", 0.05, "Audio Delay")}>+</button>
+            <button type="button" style={{ ...stepBtnStyle, width: "26px" }} title="Reset audio delay to 0.00s" onClick={() => stepDelay("audio-delay", 0, "Audio Delay")}><RotateCcw size={11} /></button>
           </div>
         </div>
 
@@ -646,12 +576,12 @@ export const VideoHdrSettingsTab: React.FC = () => {
             <span style={descStyle}>Nudge subtitles earlier or later to match dialogue timing.</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("sub-delay", -0.05, "Subtitle Delay")}>−</button>
-            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
+            <button type="button" style={stepBtnStyle} title="Show subtitles 0.05s earlier" onClick={() => stepDelay("sub-delay", -0.05, "Subtitle Delay")}>−</button>
+            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }} title="Current subtitle delay">
               {Number(videoState?.sub_delay ?? 0) > 0 ? `+${Number(videoState?.sub_delay ?? 0).toFixed(2)}s` : `${Number(videoState?.sub_delay ?? 0).toFixed(2)}s`}
             </span>
-            <button type="button" style={stepBtnStyle} onClick={() => stepDelay("sub-delay", 0.05, "Subtitle Delay")}>+</button>
-            <button type="button" style={{ ...stepBtnStyle, width: "26px" }} title="Reset Subtitle Delay" onClick={() => stepDelay("sub-delay", 0, "Subtitle Delay")}><RotateCcw size={11} /></button>
+            <button type="button" style={stepBtnStyle} title="Show subtitles 0.05s later" onClick={() => stepDelay("sub-delay", 0.05, "Subtitle Delay")}>+</button>
+            <button type="button" style={{ ...stepBtnStyle, width: "26px" }} title="Reset subtitle delay to 0.00s" onClick={() => stepDelay("sub-delay", 0, "Subtitle Delay")}><RotateCcw size={11} /></button>
           </div>
         </div>
       </div>
@@ -672,10 +602,15 @@ export const VideoHdrSettingsTab: React.FC = () => {
           <div style={labelWrapStyle}>
             <span style={titleStyle}>Auto-Match Display (Recommended)</span>
             <span style={descStyle}>
-              Picks native HDR when your screen is in HDR mode, or rich SDR conversion on standard screens.
+              Resets color, HDR, highlight, and gamut handling to Auto to match stock mpv defaults.
             </span>
           </div>
-          <button type="button" style={toggleBtnStyle(true)} onClick={applyAutoMatchDisplay}>
+          <button
+            type="button"
+            style={toggleBtnStyle(true)}
+            title="Set all HDR and color options to Auto (matches stock mpv defaults)"
+            onClick={applyAutoMatchDisplay}
+          >
             Apply Auto-Match
           </button>
         </div>
@@ -690,6 +625,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
           <button
             type="button"
             style={toggleBtnStyle(videoState?.vo === "gpu")}
+            title="Switch to the HDR10 base layer if a Dolby Vision video looks wrong"
             onClick={() => handleDvSafe(videoState?.vo !== "gpu")}
           >
             {videoState?.vo === "gpu" ? "ON" : "OFF"}
@@ -700,57 +636,52 @@ export const VideoHdrSettingsTab: React.FC = () => {
           <div style={labelWrapStyle}>
             <span style={titleStyle}>Adaptive Brightness (Per Scene)</span>
             <span style={descStyle}>
-              Adjusts brightness per scene so dark scenes keep detail and bright highlights stay clear.
+              Adjusts brightness per scene so dark scenes keep detail and bright highlights stay clear. Auto matches stock mpv defaults.
             </span>
           </div>
-          <button
-            type="button"
-            style={toggleBtnStyle(videoState?.hdr_compute_peak === "yes")}
-            onClick={() =>
-              applyHdrOption(
-                "hdr-compute-peak",
-                videoState?.hdr_compute_peak === "yes" ? "no" : "yes",
-                "Adaptive Brightness"
-              )
-            }
+          <select
+            style={selectStyle}
+            title="Auto matches stock mpv defaults"
+            value={videoState?.hdr_compute_peak || "auto"}
+            onChange={(e) => applyHdrOption("hdr-compute-peak", e.target.value, `Adaptive Brightness: ${e.target.value}`)}
           >
-            {videoState?.hdr_compute_peak === "yes" ? "ON" : "OFF"}
-          </button>
+            <option value="auto">Auto (Stock mpv Default)</option>
+            <option value="yes">ON</option>
+            <option value="no">OFF</option>
+          </select>
         </div>
 
         <div style={rowStyle}>
           <div style={labelWrapStyle}>
             <span style={titleStyle}>Send HDR Directly to Monitor</span>
             <span style={descStyle}>
-              Enable only if Windows HDR is turned ON for your monitor. Keep OFF for SDR displays.
+              Auto lets the player match your Windows display settings like stock mpv. Use ON only when Windows HDR is on, or OFF for SDR displays.
             </span>
           </div>
-          <button
-            type="button"
-            style={toggleBtnStyle(videoState?.target_colorspace_hint === "yes")}
-            onClick={() =>
-              applyHdrOption(
-                "target-colorspace-hint",
-                videoState?.target_colorspace_hint === "yes" ? "no" : "yes",
-                "Send HDR Directly"
-              )
-            }
+          <select
+            style={selectStyle}
+            title="Auto matches stock mpv defaults"
+            value={videoState?.target_colorspace_hint || "auto"}
+            onChange={(e) => applyHdrOption("target-colorspace-hint", e.target.value, `Send HDR Directly: ${e.target.value}`)}
           >
-            {videoState?.target_colorspace_hint === "yes" ? "ON" : "OFF"}
-          </button>
+            <option value="auto">Auto (Stock mpv Default)</option>
+            <option value="yes">ON</option>
+            <option value="no">OFF</option>
+          </select>
         </div>
 
         <div style={rowStyle}>
           <div style={labelWrapStyle}>
             <span style={titleStyle}>Highlight Conversion (Tone Mapping)</span>
-            <span style={descStyle}>Controls how bright skies, sunlight, and explosions fit your screen.</span>
+            <span style={descStyle}>Controls how bright skies, sunlight, and explosions fit your screen. Auto matches stock mpv defaults.</span>
           </div>
           <select
             style={selectStyle}
+            title="Auto matches stock mpv defaults"
             value={videoState?.tone_mapping || "auto"}
             onChange={(e) => applyHdrOption("tone-mapping", e.target.value, e.target.value)}
           >
-            <option value="auto">Smart Auto</option>
+            <option value="auto">Auto (Stock mpv Default)</option>
             <option value="bt.2390">Balanced (Best for SDR)</option>
             <option value="spline">Smooth Highlights</option>
             <option value="hable">Cinematic (Soft Contrast)</option>
@@ -762,14 +693,15 @@ export const VideoHdrSettingsTab: React.FC = () => {
         <div style={rowStyle}>
           <div style={labelWrapStyle}>
             <span style={titleStyle}>Screen Brightness Curve</span>
-            <span style={descStyle}>Matches your monitor or TV gamma/EOTF profile.</span>
+            <span style={descStyle}>Matches your monitor or TV gamma/EOTF profile. Auto matches stock mpv defaults.</span>
           </div>
           <select
             style={selectStyle}
+            title="Auto matches stock mpv defaults"
             value={videoState?.target_trc || "auto"}
             onChange={(e) => applyHdrOption("target-trc", e.target.value, e.target.value)}
           >
-            <option value="auto">Auto (Recommended)</option>
+            <option value="auto">Auto (Stock mpv Default)</option>
             <option value="srgb">Standard PC Monitor</option>
             <option value="bt.1886">Dark-Room TV</option>
             <option value="pq">HDR10 Output</option>
@@ -780,14 +712,15 @@ export const VideoHdrSettingsTab: React.FC = () => {
         <div style={rowStyle}>
           <div style={labelWrapStyle}>
             <span style={titleStyle}>Screen Brightness Limit</span>
-            <span style={descStyle}>Matches your display peak luminance in nits.</span>
+            <span style={descStyle}>Matches your display peak brightness in nits. Auto matches stock mpv defaults.</span>
           </div>
           <select
             style={selectStyle}
+            title="Auto matches stock mpv defaults"
             value={videoState?.target_peak || "auto"}
             onChange={(e) => applyHdrOption("target-peak", e.target.value, e.target.value)}
           >
-            <option value="auto">Auto</option>
+            <option value="auto">Auto (Stock mpv Default)</option>
             <option value="100">Standard SDR (100 nits)</option>
             <option value="203">Bright SDR / Office (203 nits)</option>
             <option value="400">Entry HDR (400 nits)</option>
@@ -798,14 +731,16 @@ export const VideoHdrSettingsTab: React.FC = () => {
         <div style={rowStyle}>
           <div style={labelWrapStyle}>
             <span style={titleStyle}>Color Preservation Style</span>
-            <span style={descStyle}>How wide-gamut colors map to your screen.</span>
+            <span style={descStyle}>How wide-gamut colors map to your screen. Auto matches stock mpv defaults.</span>
           </div>
           <select
             style={selectStyle}
-            value={videoState?.gamut_mapping_mode || "perceptual"}
+            title="Auto matches stock mpv defaults"
+            value={videoState?.gamut_mapping_mode || "auto"}
             onChange={(e) => applyHdrOption("gamut-mapping-mode", e.target.value, e.target.value)}
           >
-            <option value="perceptual">Natural Colors (Recommended)</option>
+            <option value="auto">Auto (Stock mpv Default)</option>
+            <option value="perceptual">Natural Colors</option>
             <option value="relative">True-to-Source</option>
             <option value="saturation">Punchy / Vivid</option>
             <option value="desaturate">Soft / Avoid Clipping</option>

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.0-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.0"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.1-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.1"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -30,6 +30,7 @@
   <sub>
     <a href="#about">About</a> &nbsp;·&nbsp;
     <a href="#comparison">Stock vs Enhanced</a> &nbsp;·&nbsp;
+    <a href="#color-options">Color &amp; HDR</a> &nbsp;·&nbsp;
     <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
     <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
     <a href="#shortcuts">Shortcuts</a> &nbsp;·&nbsp;
@@ -71,15 +72,14 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 
 ## What's New
 
-Simple summary of the latest updates in **L-MPV Enhanced**:
+Simple summary of the latest updates in **L-MPV Enhanced v2.0.1**:
 
-- **Picture & Color Controls** — Adjust Brightness, Contrast, Exposure, Saturation, Hue, and Sharpness live from Settings with one-click looks (*Default*, *Cinema*, *Vivid*, *Night*) and quick keyboard controls (`1–8`, `Alt + Backspace` to reset).
-- **Custom Keyboard Shortcuts** — Create your own shortcut actions in Settings → Keybindings, and import or export your shortcut list anytime.
-- **Better Window Resizing** — Settings cards and buttons now stay neatly aligned and readable at every window size without awkward wrapping or cut-off labels.
-- **Sharper Sound Logos** — Clear, official logos for Dolby Atmos, TrueHD, DTS-HD Master Audio, and standard DTS that stay visible even in narrow windows.
-- **Fine Volume Control** — New `−` / `+` buttons for precise 1% steps (hold `Shift` for 5%), one-click reset to 100%, and a clear amber tint when boosting past 100%.
-- **Floating Mini Player & Synced Lyrics** — Keep videos on top while multitasking (`Alt + P`), and press `L` during music playback for clean single-line lyrics.
-- **Always-Up-to-Date What's New Tour** — The welcome walkthrough now matches the installed version and explains new features in plain English.
+- **True-to-Original Colors by Default** — Colors now match standard mpv out of the box on Windows, with simple *Auto / On / Off* choices and a one-click **Apply Auto-Match** button in Settings → Video / HDR.
+- **Built-In Upscaling Shaders** — Curated upscaling and sharpening shaders are now included automatically in both the installer and portable download, ready right from right-click → **Video FX**.
+- **Smoother YouTube Streaming** — Fixed online video links closing early or playing without sound, including links opened from the terminal or the player menu.
+- **Easier Audio Device Switching** — Moved **Output Device** to the top of the Audio menu and added **Show more** paging for videos with many audio tracks.
+- **Cleaner Settings & Helpful Tooltips** — Removed duplicate disc menu controls from Settings and added plain-English hover tooltips across Settings, the bottom bar, and the floating Disc remote.
+- **Interactive DVD & Blu-ray Menus + Hi-Res Audio** — Working clickable disc menus, Exclusive / DoP output for compatible DACs, custom shortcuts, and picture adjustments all built in.
 
 ---
 
@@ -100,6 +100,38 @@ Simple summary of the latest updates in **L-MPV Enhanced**:
 | **Dolby Vision Safe Mode** | Uses default renderer | **DV Safe Mode (HDR10 Base Layer)** toggle for accurate colors on Profile 4/7 videos |
 
 > **Tip — Dolby Vision Profile 4 playback:** If a legacy **Dolby Vision Profile 4** (or dual-layer Profile 7) file looks dark or washed out, right-click → **Video → HDR → DV Safe Mode (HDR10 Base Layer)**. It switches cleanly to the HDR10 base layer so colors match VLC and Windows Media Player. Turn it back off for regular Dolby Vision Profile 5/8 movies.
+
+---
+
+<a id="color-options"></a>
+
+## Color Accuracy & Video / HDR Options
+
+**L-MPV Enhanced** now matches **stock mpv** colors right out of the box — no tweaking required. On Windows, it starts with **Direct3D 11 (D3D11)** graphics output first (just like stock mpv) and leaves **Tone Mapping**, **Colorspace Hint**, **Gamut Mapping**, and **HDR Peak Detection** set to **Auto**. That means your screen gets natural, faithful colors automatically whether you are watching standard SDR video or 4K HDR movies.
+
+### Resetting to Stock-mpv Colors (Auto-Match Display)
+
+If you ever experiment with the sliders or dropdowns and want to get back to clean, automatic colors:
+
+1. Open **Settings** (`F2`) and go to the **Video / HDR** tab.
+2. Under **HDR & Dolby Vision Color**, click **Apply Auto-Match** next to **Auto-Match Display (Recommended)**.
+
+This resets **Tone Mapping**, **Colorspace Hint**, **Gamut Mapping**, and **HDR Peak Detection** back to **Auto** so they match stock mpv defaults.
+
+### Video, HDR & Color Options Explained
+
+| Option | What It Does | When to Change It |
+| :--- | :--- | :--- |
+| **Highlight Conversion (Tone Mapping)** | Controls how bright skies, sunlight, and explosions fit your screen (**Auto**, **BT.2390 / Balanced**, **Spline / Smooth Highlights**, **Hable / Cinematic**, **Reinhard / Brighter Midtones**, **Clip / Raw**). | Leave on **Auto** for stock mpv look. Switch to **Balanced (Best for SDR)** if an HDR movie looks too dim on a regular monitor, or **Smooth Highlights** / **Cinematic** to taste. |
+| **Send HDR Directly to Monitor (Colorspace Hint)** | Tells Windows whether to pass HDR signals straight to your display (**Auto**, **On**, **Off**). | Leave on **Auto**. Only force **On** when Windows HDR is enabled and you want native HDR output, or **Off** to keep everything in SDR. |
+| **Color Preservation Style (Gamut Mapping)** | Controls how wide-gamut movie colors adapt to your screen (**Auto**, **Natural / Perceptual**, **True-to-Source / Relative**, **Punchy / Vivid**, **Soft / Desaturate**, **Unchanged / Clip**). | Leave on **Auto** for faithful colors. Try **Natural** if reds/greens look oversaturated, or **Punchy / Vivid** if you prefer bolder color. |
+| **Adaptive Brightness (HDR Peak Detection)** | Measures each scene's brightness so dark shots keep detail and bright highlights stay clear (**Auto**, **On**, **Off**). | Leave on **Auto**. Turn **On** if scenes shift drastically from very dark to very bright, or **Off** if you notice gentle brightness pumping. |
+| **HDR Contrast Recovery** | Adjustable slider that brings back crisp detail in shadows and bright highlights when converting HDR to SDR. | Leave at its default unless dark scenes look flat or bright areas look washed out on an SDR screen. |
+| **Dolby Vision Fix (Use HDR10 Layer)** | Also called **DV Safe Mode** in the right-click menu. Falls back to the HDR10 base layer for older **Profile 4** or dual-layer **Profile 7** Dolby Vision files. | Keep **OFF** for normal videos and Dolby Vision Profile 5/8. Turn **ON** only if a Dolby Vision video looks dark, washed out, purple, or green. |
+| **Deband** | Smooths blocky color steps (banding) in skies, fog, and dark scenes. | Turn **ON** when watching compressed videos or anime with visible stripes in smooth gradients. |
+| **Picture & Color Adjustments** | Live sliders for **Brightness**, **Contrast**, **Exposure (Gamma)**, **Saturation**, **Hue**, and **Sharpness**, plus one-click looks (*Default*, *Cinema*, *Vivid*, *Night*). | Adjust anytime with the sliders or keyboard shortcuts: `1`/`2` Contrast, `3`/`4` Brightness, `5`/`6` Exposure (Gamma), `7`/`8` Saturation, and `Alt + Backspace` to reset. |
+
+> **Tip:** All Video, HDR, and Picture changes take effect live while your video plays — only switching your **GPU Selection** requires a quick player restart.
 
 ---
 
@@ -145,10 +177,15 @@ Simple summary of the latest updates in **L-MPV Enhanced**:
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center" valign="top">
+    <td width="50%" align="center" valign="top">
+      <b>Quick Audio Output, DoP &amp; Video FX Menu</b><br>
+      <sub>Switch DAC output devices, Exclusive / DoP modes, and Venue Immersion straight from right-click</sub><br><br>
+      <img src="./assets/enhanced/audio-output-dop-menu.jpg" alt="Quick Audio Output Device and Hi-Res DoP Menu" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
       <b>Dolby Atmos 7.1 Clean Playback</b><br>
       <sub>Uncluttered playback bar with PiP toggle, corner badges, and crisp vector logos</sub><br><br>
-      <img src="./assets/enhanced/dolby-atmos-playback.jpg" alt="Dolby Atmos 7.1 Playback" width="85%">
+      <img src="./assets/enhanced/dolby-atmos-playback.jpg" alt="Dolby Atmos 7.1 Playback" width="100%">
     </td>
   </tr>
 </table>

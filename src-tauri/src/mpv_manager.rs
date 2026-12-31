@@ -450,7 +450,7 @@ impl MpvManager {
 
             if let Some(gpu) = crate::gpu_manager::resolve_startup_adapter(&saved_settings) {
                 Self::set_option(&api, handle, "vo", "gpu-next");
-                Self::set_option(&api, handle, "gpu-api", "vulkan,d3d11,auto");
+                Self::set_option(&api, handle, "gpu-api", "d3d11,vulkan,auto");
                 Self::set_option(&api, handle, "d3d11-adapter", &gpu.name);
                 Self::set_option(&api, handle, "vulkan-device", &gpu.name);
                 let default_hw = crate::gpu_manager::recommended_hwdec_for_adapter(&gpu);
@@ -467,26 +467,22 @@ impl MpvManager {
             // Disable console terminal to avoid spurious I/O
             Self::set_option(&api, handle, "terminal", "no");
 
-            // ─── HDR support (auto-matched to Windows HDR/SDR panel) ────
+            // ─── HDR / color pipeline (matches stock mpv built-in auto defaults) ────
             let (hdr_supported, hdr_enabled) = crate::gpu_manager::detect_windows_hdr_panel();
-            if hdr_enabled {
-                println!("[L-MPV] Display detected: HDR panel ON -> enabling HDR passthrough");
-                Self::set_option(&api, handle, "target-colorspace-hint", "yes");
-                Self::set_option(&api, handle, "tone-mapping", "auto");
-            } else {
-                println!(
-                    "[L-MPV] Display detected: {} -> using SDR tone-mapping (BT.2390)",
-                    if hdr_supported {
-                        "HDR-capable panel (Windows HDR OFF)"
-                    } else {
-                        "SDR panel"
-                    }
-                );
-                Self::set_option(&api, handle, "target-colorspace-hint", "no");
-                Self::set_option(&api, handle, "tone-mapping", "bt.2390");
-            }
-            Self::set_option(&api, handle, "hdr-compute-peak", "yes");
-            Self::set_option(&api, handle, "gamut-mapping-mode", "perceptual");
+            println!(
+                "[L-MPV] Display detected: {} -> using stock mpv auto color pipeline",
+                if hdr_enabled {
+                    "HDR panel ON"
+                } else if hdr_supported {
+                    "HDR-capable panel (Windows HDR OFF)"
+                } else {
+                    "SDR panel"
+                }
+            );
+            Self::set_option(&api, handle, "target-colorspace-hint", "auto");
+            Self::set_option(&api, handle, "tone-mapping", "auto");
+            Self::set_option(&api, handle, "hdr-compute-peak", "auto");
+            Self::set_option(&api, handle, "gamut-mapping-mode", "auto");
 
             // ─── Background and buffer optimization (tuned for 1080p/2160p Blu-ray remux & ISO) ───────
             Self::set_option(&api, handle, "background-color", "#000000");
@@ -591,6 +587,14 @@ impl MpvManager {
             Self::set_option(&api, handle, "stretch-dvd-subs", "no");
             // Enable interactive DVD-Video, DVD-Audio, Blu-ray HDMV & BD-J disc menus (mpv v0.42+)
             Self::set_option(&api, handle, "disc-menu", "yes");
+            // Avoid YouTube HTTP 403 on libcurl/VISIONOS DASH audio streams and enable yt-dlp JS solver.
+            let mut startup_ytdl_opts = Vec::new();
+            if std::path::Path::new(r"C:\Program Files\nodejs\node.exe").is_file() {
+                startup_ytdl_opts.push("js-runtimes=node");
+            }
+            startup_ytdl_opts.push("remote-components=ejs:github");
+            startup_ytdl_opts.push("extractor-args=youtube:player_client=default");
+            Self::set_option(&api, handle, "ytdl-raw-options", &startup_ytdl_opts.join(","));
 
             // ─── End-of-file behavior ────────────────────
             Self::set_option(&api, handle, "keep-open", "yes");
@@ -1243,10 +1247,10 @@ mod tests {
                 ("hue", "0"),
                 ("deband", "no"),
                 ("interpolation", "no"),
-                ("target-colorspace-hint", "yes"),
+                ("target-colorspace-hint", "auto"),
                 ("tone-mapping", "auto"),
-                ("hdr-compute-peak", "yes"),
-                ("gamut-mapping-mode", "perceptual"),
+                ("hdr-compute-peak", "auto"),
+                ("gamut-mapping-mode", "auto"),
             ];
             for (k, v) in options {
                 let ck = CString::new(k).unwrap();

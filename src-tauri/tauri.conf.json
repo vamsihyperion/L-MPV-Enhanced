@@ -83,7 +83,22 @@
       "../licenses/MediaInfo-LICENSE.txt": "licenses/MediaInfo-LICENSE.txt",
       "../licenses/Motion-LICENSE.txt": "licenses/Motion-LICENSE.txt",
       "../licenses/dnd-kit-LICENSE.txt": "licenses/dnd-kit-LICENSE.txt",
-      "../licenses/libmpv-LICENSE.txt": "licenses/libmpv-LICENSE.txt"
+      "../licenses/libmpv-LICENSE.txt": "licenses/libmpv-LICENSE.txt",
+      "resources/shaders/FSRCNNX_x2_8_0_4_1.glsl": "config/shaders/FSRCNNX_x2_8_0_4_1.glsl",
+      "resources/shaders/ArtCNN/ArtCNN_C4F32.glsl": "config/shaders/ArtCNN/ArtCNN_C4F32.glsl",
+      "resources/shaders/AMD_FSR_EASU_rgb_RT.glsl": "config/shaders/AMD_FSR_EASU_rgb_RT.glsl",
+      "resources/shaders/KrigBilateral.glsl": "config/shaders/KrigBilateral.glsl",
+      "resources/shaders/SSimSuperRes_RT.glsl": "config/shaders/SSimSuperRes_RT.glsl",
+      "resources/shaders/adaptive_sharpen_RT.glsl": "config/shaders/adaptive_sharpen_RT.glsl",
+      "resources/shaders/hdeband.glsl": "config/shaders/hdeband.glsl",
+      "resources/shaders/Anime4K_Clamp_Highlights.glsl": "config/shaders/Anime4K_Clamp_Highlights.glsl",
+      "resources/shaders/Anime4K_Restore_CNN_M.glsl": "config/shaders/Anime4K_Restore_CNN_M.glsl",
+      "resources/shaders/Anime4K_Restore_CNN_Soft_M.glsl": "config/shaders/Anime4K_Restore_CNN_Soft_M.glsl",
+      "resources/shaders/Anime4K_Upscale_CNN_x2_M.glsl": "config/shaders/Anime4K_Upscale_CNN_x2_M.glsl",
+      "resources/shaders/Anime4K_Upscale_CNN_x2_S.glsl": "config/shaders/Anime4K_Upscale_CNN_x2_S.glsl",
+      "resources/shaders/Anime4K_Upscale_Denoise_CNN_x2_M.glsl": "config/shaders/Anime4K_Upscale_Denoise_CNN_x2_M.glsl",
+      "resources/shaders/Anime4K_AutoDownscalePre_x2.glsl": "config/shaders/Anime4K_AutoDownscalePre_x2.glsl",
+      "resources/shaders/Anime4K_AutoDownscalePre_x4.glsl": "config/shaders/Anime4K_AutoDownscalePre_x4.glsl"
     },
     "icon": [
       "icons/32x32.png",

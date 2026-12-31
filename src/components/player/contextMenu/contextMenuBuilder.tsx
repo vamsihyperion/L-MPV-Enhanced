@@ -1389,9 +1389,12 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
           // All GLSL shaders and Anime4K multi-shader presets live in Settings -> Video / HDR.
           const QUICK_PRESETS = [
             { rel: "FSRCNNX_x2_8_0_4_1.glsl", label: "FSRCNNX 8-0-4-1 (Fast HD)", info: "Fast neural luma upscaler for live-action HD content." },
-            { rel: "ArtCNN/ArtCNN_C4F32.glsl", label: "ArtCNN C4F32 (Balanced)", info: "Balanced modern CNN upscaler for anime." },
-            { rel: "adaptive_sharpen_RT.glsl", label: "Adaptive Sharpen", info: "Subtle edge-aware sharpening." },
-            { rel: "hdeband.glsl", label: "HDeband", info: "Shader-based banding reduction." },
+            { rel: "ArtCNN/ArtCNN_C4F32.glsl", label: "ArtCNN C4F32 (Balanced)", info: "Balanced modern CNN upscaler for anime and sharp animation." },
+            { rel: "AMD_FSR_EASU_rgb_RT.glsl", label: "AMD FSR EASU (Sharp Upscale)", info: "Crisp edge-adaptive spatial upscaler with low GPU cost." },
+            { rel: "KrigBilateral.glsl", label: "KrigBilateral (Chroma Upscale)", info: "High-accuracy chroma upscaling for cleaner colored edges." },
+            { rel: "SSimSuperRes_RT.glsl", label: "SSimSuperRes (Detail Boost)", info: "Subtle perceptual detail restoration after upscaling." },
+            { rel: "adaptive_sharpen_RT.glsl", label: "Adaptive Sharpen", info: "Subtle edge-aware sharpening without harsh halos." },
+            { rel: "hdeband.glsl", label: "HDeband", info: "Smooths color banding in skies and dark gradient scenes." },
           ];
           const quickItems = QUICK_PRESETS.map((qp) => {
             const match = shaders.find((s) => s.rel_path === qp.rel);

@@ -12,6 +12,7 @@ pub mod audio_filter;
 mod cli_dispatch;
 mod close_handling;
 pub mod commands;
+mod default_shaders;
 mod fonts_bundle;
 pub mod gpu_manager;
 mod liquid_glass;
@@ -378,6 +379,7 @@ pub fn run() {
         })
         .setup(move |app| {
             startup_profiler::mark("app_setup_enter");
+            default_shaders::ensure_default_shaders();
             window_setup::apply_window_setup(app.handle(), initial_icon_variant);
             cli_dispatch::dispatch_cli_after_setup(app.handle(), &resume_exe_dir, initial_glass_theme)?;
             startup_runtime::schedule_maintenance(app.handle());

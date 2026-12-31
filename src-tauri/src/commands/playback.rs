@@ -142,6 +142,14 @@ fn open_file_internal_with_resume(
     let open_work = super::background_io::OpenWork::begin(generation, true);
 
     // 1. Clear tail of the previous playlist and queue the selected file in mpv.
+    let lower_init = path.trim().to_ascii_lowercase();
+    if lower_init.starts_with("http://") || lower_init.starts_with("https://") {
+        let ytdl_opts = super::tracks::build_ytdl_raw_options();
+        if !ytdl_opts.is_empty() {
+            let _ = state.mpv.set_property_string("ytdl-raw-options", &ytdl_opts);
+        }
+        let _ = state.mpv.set_property_string("ytdl-format", "bestvideo*+bestaudio/best");
+    }
     let _ = state.mpv.command("playlist-clear");
     state.mpv.command(&format!(
         "loadfile \"{}\" replace",
