@@ -7,7 +7,7 @@
 <h1 align="center">L-MPV Enhanced</h1>
 
 <p align="center">
-  <b>A modern, portable media player for Windows &amp; Linux with rich format badges, interactive disc menus, Hi-Res audio, built-in shaders, and online streaming.</b><br>
+  <b>A modern, portable media player for Windows with rich format badges, interactive disc menus, Hi-Res audio, built-in shaders, and online streaming.</b><br>
   Built on <b>Tauri</b>, <b>React</b>, <b>libmpv</b>, and <b>libplacebo</b>.
 </p>
 
@@ -21,8 +21,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Linux%20x64-374151?style=flat-square&logo=windows&logoColor=white&labelColor=21262d" alt="Windows 10/11 and Linux x64">
-  <img src="https://img.shields.io/badge/Packages-Portable%20%7C%20AppImage%20%7C%20DEB%20%7C%20RPM-0f766e?style=flat-square&labelColor=21262d" alt="Portable, AppImage, DEB, and RPM">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-374151?style=flat-square&logo=windows&logoColor=white&labelColor=21262d" alt="Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/Portable-No%20Installer%20Needed-0f766e?style=flat-square&labelColor=21262d" alt="Portable">
   <img src="https://img.shields.io/badge/Languages-English%20%7C%20Russian-374151?style=flat-square&labelColor=21262d" alt="English and Russian">
 </p>
 
@@ -74,9 +74,11 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 
 Simple summary of the latest updates in **L-MPV Enhanced v2.0.4**:
 
-- **Embedded Video Inside the App on Linux** — Fixed Linux playback opening in a separate plain mpv window; video now plays right inside the L-MPV Enhanced interface.
-- **English by Default on Fresh Installs** — First-time launches on both Windows and Linux now always start in English (you can still switch to Russian in Settings anytime).
-- **Fixed Linux Startup, Video Crash & System Info** — Window appears immediately on launch, avoids graphics initialization crashes on XWayland/Mesa, removes the false `libmpv mismatch` warning, detects the installed Linux `libmpv` library properly, and replaces leftover Russian GPU fallback text with English.
+- **English by Default on Fresh Installs** — First-time launches now always start in English (you can still switch to Russian in Settings anytime).
+- **True-to-Original Colors by Default** — Matches standard mpv colors out of the box on Windows with simple *Auto / On / Off* controls and one-click **Apply Auto-Match**.
+- **Built-In Upscaling Shaders** — 15 curated upscaling and sharpening shaders included automatically in both the installer and portable download, ready right from right-click → **Video FX**.
+- **Smoother YouTube Streaming & Audio Switching** — Working online video links with sound, **Output Device** at the top of the Audio menu, and paged track lists.
+- **Interactive DVD & Blu-ray Menus + Hi-Res Audio** — Working clickable disc menus, Exclusive / DoP output for compatible DACs, custom shortcuts, and picture adjustments all built in.
 
 ---
 

@@ -222,12 +222,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  publish-linux:
-    uses: ./.github/workflows/release-linux.yml
-    with:
-      tag: ${{ inputs.version_tag != '' && inputs.version_tag || github.ref_name }}
-    secrets: inherit
-
   notify-telegram:
     needs: publish-tauri
     uses: ./.github/workflows/telegram-notify.yml
