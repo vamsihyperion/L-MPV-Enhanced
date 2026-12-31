@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.2-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.2"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.3-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.3"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -72,13 +72,10 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 
 ## What's New
 
-Simple summary of the latest updates in **L-MPV Enhanced v2.0.2**:
+Simple summary of the latest updates in **L-MPV Enhanced v2.0.3**:
 
-- **Now Available on Linux** — Download ready-to-run **AppImage** (all-in-one portable with media libraries included), **.deb** (Ubuntu / Debian / Mint), and **.rpm** (Fedora / openSUSE) packages alongside the Windows installer and portable build.
-- **Built-In Shaders Fixed for Linux Installs** — `.deb` and `.rpm` installs now automatically save and load the 15 built-in upscaling shaders in your personal folder (`~/.local/share/l-mpv/config/shaders`) instead of a read-only system folder.
-- **True-to-Original Colors by Default** — Matches standard mpv colors out of the box with simple *Auto / On / Off* controls and one-click **Apply Auto-Match**.
-- **Smoother YouTube Streaming & Audio Switching** — Working online video links with sound, **Output Device** at the top of the Audio menu, and paged track lists.
-- **Interactive DVD & Blu-ray Menus + Hi-Res Audio** — Working clickable disc menus, Exclusive / DoP output for compatible DACs, custom shortcuts, and picture adjustments all built in.
+- **Fixed Linux Startup Crash on Regional Languages** — Fixed a startup issue where the Linux AppImage, `.deb`, and `.rpm` builds closed immediately on systems using non-English regional number formats (for example Indian, German, French, or Russian locales).
+- **Available on Windows & Linux** — Download Windows installer/portable or Linux **AppImage**, **.deb**, and **.rpm** builds with all 15 upscaling shaders built in.
 
 ---
 

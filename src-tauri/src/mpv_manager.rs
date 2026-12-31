@@ -415,6 +415,13 @@ impl MpvManager {
             })?;
 
             let options_started = std::time::Instant::now();
+            #[cfg(target_os = "linux")]
+            {
+                // GTK/WebKitGTK initializes locale from the environment; libmpv strictly
+                // requires LC_NUMERIC="C" or mpv_create() returns NULL.
+                let c_locale = CString::new("C").unwrap();
+                libc::setlocale(libc::LC_NUMERIC, c_locale.as_ptr());
+            }
             let handle = (api.create)();
             if handle.is_null() {
                 return Err("Failed to create mpv context".to_string());

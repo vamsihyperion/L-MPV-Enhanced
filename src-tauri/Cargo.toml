@@ -1,6 +1,6 @@
 [package]
 name = "l-mpv"
-version = "2.0.2"
+version = "2.0.3"
 description = "L-MPV Enhanced — Modern & Portable Spatial Media Player"
 authors = ["Leo DiSanche"]
 license = "GPL-3.0-or-later"
@@ -43,6 +43,7 @@ fast_image_resize = { version = "6", default-features = false, features = ["std"
 lofty = { version = "0.25", default-features = false, features = ["id3v2_compression_support"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
 souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
 
 [target.'cfg(windows)'.dependencies]

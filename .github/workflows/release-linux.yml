@@ -125,10 +125,10 @@ jobs:
             echo "ffmpeg already present in AppImage."
           fi
 
-          # Inject XWayland default so Wayland sessions use X11/XWayland for libmpv wid embedding
+          # Inject XWayland and LC_NUMERIC=C defaults so Wayland uses X11/XWayland and libmpv initializes on all locales
           if [ -f "$ROOT/AppRun" ] && ! grep -q 'GDK_BACKEND' "$ROOT/AppRun"; then
-            echo "Injecting GDK_BACKEND=x11 fallback into AppRun..."
-            awk 'NR==1{print; print "export GDK_BACKEND=\"${GDK_BACKEND:-x11}\""; next} {print}' "$ROOT/AppRun" > "$ROOT/AppRun.tmp"
+            echo "Injecting GDK_BACKEND=x11 and LC_NUMERIC=C fallbacks into AppRun..."
+            awk 'NR==1{print; print "export GDK_BACKEND=\"${GDK_BACKEND:-x11}\""; print "export LC_NUMERIC=C"; next} {print}' "$ROOT/AppRun" > "$ROOT/AppRun.tmp"
             mv "$ROOT/AppRun.tmp" "$ROOT/AppRun"
             chmod +x "$ROOT/AppRun"
           fi
