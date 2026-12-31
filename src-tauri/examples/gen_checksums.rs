@@ -27,14 +27,14 @@ const MANIFEST_NAME: &str = "checksums.json";
 
 fn hash_file(path: &Path) -> Result<String, String> {
     let mut file = std::fs::File::open(path)
-        .map_err(|e| format!("Не удалось открыть {}: {}", path.display(), e))?;
+        .map_err(|e| format!("Failed to open {}: {}", path.display(), e))?;
     let mut hasher = blake3::Hasher::new();
     let mut buffer = vec![0u8; 256 * 1024];
 
     loop {
         let read = file
             .read(&mut buffer)
-            .map_err(|e| format!("Ошибка чтения {}: {}", path.display(), e))?;
+            .map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
         if read == 0 {
             break;
         }
@@ -58,7 +58,7 @@ fn collect_files(dir: Option<&Path>, explicit: &[String]) -> Result<Vec<PathBuf>
         for raw in explicit {
             let path = PathBuf::from(raw);
             if !path.is_file() {
-                return Err(format!("Файл не найден: {}", raw));
+                return Err(format!("File not found: {}", raw));
             }
             paths.push(path);
         }
@@ -66,14 +66,14 @@ fn collect_files(dir: Option<&Path>, explicit: &[String]) -> Result<Vec<PathBuf>
     }
 
     let dir = dir.ok_or_else(|| {
-        "Укажите каталог или список файлов. Пример: gen_checksums <каталог>".to_string()
+        "Specify a directory or file list. Example: gen_checksums <directory>".to_string()
     })?;
 
     let entries = std::fs::read_dir(dir)
-        .map_err(|e| format!("Не удалось прочитать каталог {}: {}", dir.display(), e))?;
+        .map_err(|e| format!("Failed to read directory {}: {}", dir.display(), e))?;
 
     for entry in entries {
-        let entry = entry.map_err(|e| format!("Ошибка чтения записи каталога: {}", e))?;
+        let entry = entry.map_err(|e| format!("Failed to read directory entry: {}", e))?;
         let path = entry.path();
         if !path.is_file() {
             continue;
@@ -95,7 +95,7 @@ fn collect_files(dir: Option<&Path>, explicit: &[String]) -> Result<Vec<PathBuf>
     }
 
     if paths.is_empty() {
-        return Err(format!("В каталоге {} не найдено файлов", dir.display()));
+        return Err(format!("No files found in directory {}", dir.display()));
     }
 
     paths.sort();
@@ -117,7 +117,7 @@ fn main() {
                     i += 2;
                     continue;
                 } else {
-                    eprintln!("Ошибка: флаг {} требует указания пути к файлу", raw_args[i]);
+                    eprintln!("Error: flag {} requires a file path", raw_args[i]);
                     std::process::exit(1);
                 }
             }
@@ -136,7 +136,7 @@ fn main() {
 
     if positional_args.is_empty() {
         eprintln!(
-            "Использование: gen_checksums [-o <выходной_файл>] <каталог> | gen_checksums <файл> [файл ...]"
+            "Usage: gen_checksums [-o <output_file>] <directory> | gen_checksums <file> [file ...]"
         );
         std::process::exit(1);
     }
@@ -150,7 +150,7 @@ fn main() {
     let paths = match collect_files(dir.as_deref(), &files) {
         Ok(paths) => paths,
         Err(error) => {
-            eprintln!("Ошибка: {}", error);
+            eprintln!("Error: {}", error);
             std::process::exit(1);
         }
     };
@@ -164,11 +164,11 @@ fn main() {
             .to_string();
         match hash_file(path) {
             Ok(hash) => {
-                eprintln!("Хэширую {}...", name);
+                eprintln!("Hashing {}...", name);
                 files.insert(manifest_key(&name), hash);
             }
             Err(error) => {
-                eprintln!("Ошибка: {}", error);
+                eprintln!("Error: {}", error);
                 std::process::exit(1);
             }
         }
@@ -184,15 +184,15 @@ fn main() {
 
     if let Some(out_path) = output_file {
         if let Err(e) = std::fs::write(&out_path, format!("{}\n", pretty)) {
-            eprintln!("Ошибка записи в файл {}: {}", out_path.display(), e);
+            eprintln!("Error writing to file {}: {}", out_path.display(), e);
             std::process::exit(1);
         }
-        eprintln!("Манифест успешно записан в {}", out_path.display());
+        eprintln!("Manifest successfully written to {}", out_path.display());
     } else {
         println!("{}", pretty);
     }
 
     eprintln!();
-    eprintln!("Готово: {} файл(ов).", paths.len());
-    eprintln!("Прикрепите вывод выше к релизу как {} и НЕ меняйте его после публикации.", MANIFEST_NAME);
+    eprintln!("Done: {} file(s).", paths.len());
+    eprintln!("Attach the output above to the release as {} and do NOT modify it after publishing.", MANIFEST_NAME);
 }
