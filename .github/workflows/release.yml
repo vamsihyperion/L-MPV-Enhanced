@@ -54,7 +54,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Download and extract external libraries (deps-v2: libmpv 2026-12-10, ffmpeg, mediainfo)
+      - name: "Download and extract external libraries (deps-v2 - libmpv 2026-12-10, ffmpeg, mediainfo)"
         shell: pwsh
         run: |
           Write-Host "Downloading dependencies from vamsihyperion/L-MPV-Enhanced deps-v2 release..."
