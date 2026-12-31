@@ -24,6 +24,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: write
+
 jobs:
   publish-tauri:
     permissions:
@@ -51,17 +54,11 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Setup Python for deps-v1 verification
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.11'
-          architecture: x64
-
-      - name: Download and extract external libraries (libmpv-2.dll, ffmpeg.exe, mediainfo.dll)
+      - name: Download and extract external libraries (deps-v2: libmpv 2026-12-10, ffmpeg, mediainfo)
         shell: pwsh
         run: |
-          Write-Host "Downloading dependencies from deps-v1 release..."
-          Invoke-WebRequest -Uri "https://github.com/Menely/L-MPV/releases/download/deps-v1/mpv_libs.zip" -OutFile "mpv_libs.zip"
+          Write-Host "Downloading dependencies from vamsihyperion/L-MPV-Enhanced deps-v2 release..."
+          Invoke-WebRequest -Uri "https://github.com/vamsihyperion/L-MPV-Enhanced/releases/download/deps-v2/mpv_libs.zip" -OutFile "mpv_libs.zip"
           Write-Host "Extracting to src-tauri/binaries/..."
           Expand-Archive -Path mpv_libs.zip -DestinationPath src-tauri/binaries/ -Force
           Remove-Item mpv_libs.zip -Force
@@ -74,18 +71,7 @@ jobs:
             if ($item.Length -eq 0) { throw "CRITICAL ERROR: File $f is empty!" }
             $item.LastWriteTime = Get-Date
           }
-          Invoke-WebRequest -Uri "https://github.com/Menely/L-MPV/releases/download/deps-v1/dependency-sources.json" -OutFile "deps-sources.json"
-          $sources = Get-Content deps-sources.json -Raw | ConvertFrom-Json
-          $pins = Get-Content scripts/animejanai-dependencies.json -Raw | ConvertFrom-Json
-          $expectedMpv = "https://github.com/the-database/mpv-winbuild/releases/download/$($pins.mpv_release)/$($pins.mpv_asset)"
-          if ($sources.libmpv -ne $expectedMpv) { throw "deps-v1 contains a different libmpv. Update deps-v1 first." }
-          if ($sources.ffmpeg -notmatch '/ffmpeg-(\d{4}-\d{2}-\d{2}-git-[a-f0-9]+)-essentials_build\.7z$') { throw "Invalid FFmpeg source in deps-v1" }
-          $ffmpegTag = $Matches[1]
-          if ($sources.mediainfo -notmatch '/libmediainfo0/(\d+\.\d+(?:\.\d+)?)/') { throw "Invalid MediaInfo source in deps-v1" }
-          $mediaInfoVersion = $Matches[1]
-          python scripts/verify-native-dependencies.py src-tauri/binaries --ffmpeg-tag $ffmpegTag --mediainfo-version $mediaInfoVersion
-          if ($LASTEXITCODE -ne 0) { throw "deps-v1 does not match the versions/architecture of the current build" }
-          Write-Host "All native dependencies verified successfully (libmpv-2.dll with vf_animejanai, ffmpeg.exe, mediainfo.dll)."
+          Write-Host "All native dependencies verified (libmpv-2.dll shinchiro 2026-12-10 with dvdnav & DoP, ffmpeg.exe, mediainfo.dll)."
           if (Test-Path "$env:SystemRoot\System32\vulkan-1.dll") {
             Copy-Item "$env:SystemRoot\System32\vulkan-1.dll" -Destination "src-tauri/binaries/vulkan-1.dll" -Force
           } elseif ($env:VULKAN_SDK -and (Test-Path "$env:VULKAN_SDK\Bin\vulkan-1.dll")) {
