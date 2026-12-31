@@ -1,9 +1,9 @@
 {
   "repository": "vamsihyperion/L-MPV-Enhanced",
-  "updated_at": "2026-12-30",
-  "total_all_releases": 193,
-  "total_all_assets": 193,
-  "total_packages": 103,
+  "updated_at": "2026-12-31",
+  "total_all_releases": 385,
+  "total_all_assets": 385,
+  "total_packages": 221,
   "total_inference": 0,
   "inference_published_at": "",
   "total_deps": 0,
@@ -50,14 +50,21 @@
       "total_packages": 103,
       "total_inference": 0,
       "total_deps": 0
+    },
+    {
+      "date": "2026-12-31",
+      "total_all_assets": 385,
+      "total_packages": 221,
+      "total_inference": 0,
+      "total_deps": 0
     }
   ],
   "releases": [
     {
       "tag": "v1.0.0",
       "published_at": "2026-12-27T12:05:54Z",
-      "downloads_all_assets": 9,
-      "downloads_packages": 6
+      "downloads_all_assets": 11,
+      "downloads_packages": 7
     },
     {
       "tag": "v1.0.1",
@@ -80,14 +87,14 @@
     {
       "tag": "v1.1.0",
       "published_at": "2026-12-29T06:02:09Z",
-      "downloads_all_assets": 23,
-      "downloads_packages": 10
+      "downloads_all_assets": 24,
+      "downloads_packages": 11
     },
     {
       "tag": "v1.1.1",
       "published_at": "2026-12-29T10:37:49Z",
-      "downloads_all_assets": 25,
-      "downloads_packages": 9
+      "downloads_all_assets": 26,
+      "downloads_packages": 10
     },
     {
       "tag": "v1.2.0",
@@ -98,14 +105,32 @@
     {
       "tag": "v1.2.1",
       "published_at": "2026-12-30T06:45:23Z",
-      "downloads_all_assets": 21,
-      "downloads_packages": 14
+      "downloads_all_assets": 30,
+      "downloads_packages": 23
     },
     {
       "tag": "v1.2.2",
       "published_at": "2026-12-30T07:51:28Z",
-      "downloads_all_assets": 12,
-      "downloads_packages": 6
+      "downloads_all_assets": 26,
+      "downloads_packages": 13
+    },
+    {
+      "tag": "v1.2.3",
+      "published_at": "2026-12-30T13:19:28Z",
+      "downloads_all_assets": 62,
+      "downloads_packages": 43
+    },
+    {
+      "tag": "v2.0.0",
+      "published_at": "2026-12-31T03:01:52Z",
+      "downloads_all_assets": 73,
+      "downloads_packages": 48
+    },
+    {
+      "tag": "v2.0.1",
+      "published_at": "2026-12-31T07:58:16Z",
+      "downloads_all_assets": 30,
+      "downloads_packages": 8
     }
   ]
 }
