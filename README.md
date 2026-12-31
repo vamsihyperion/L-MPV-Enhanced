@@ -7,12 +7,12 @@
 <h1 align="center">L-MPV Enhanced</h1>
 
 <p align="center">
-  <b>A modern, portable media player for Windows with smart GPU control, rich format badges, online streaming, and immersive audio.</b><br>
+  <b>A modern, portable media player for Windows &amp; Linux with rich format badges, interactive disc menus, Hi-Res audio, built-in shaders, and online streaming.</b><br>
   Built on <b>Tauri</b>, <b>React</b>, <b>libmpv</b>, and <b>libplacebo</b>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.1-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.1"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.2-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.2"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -21,8 +21,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-374151?style=flat-square&logo=windows&logoColor=white&labelColor=21262d" alt="Windows 10/11 x64">
-  <img src="https://img.shields.io/badge/Portable-No%20Installer%20Needed-0f766e?style=flat-square&labelColor=21262d" alt="Portable">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Linux%20x64-374151?style=flat-square&logo=windows&logoColor=white&labelColor=21262d" alt="Windows 10/11 and Linux x64">
+  <img src="https://img.shields.io/badge/Packages-Portable%20%7C%20AppImage%20%7C%20DEB%20%7C%20RPM-0f766e?style=flat-square&labelColor=21262d" alt="Portable, AppImage, DEB, and RPM">
   <img src="https://img.shields.io/badge/Languages-English%20%7C%20Russian-374151?style=flat-square&labelColor=21262d" alt="English and Russian">
 </p>
 
@@ -72,13 +72,12 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 
 ## What's New
 
-Simple summary of the latest updates in **L-MPV Enhanced v2.0.1**:
+Simple summary of the latest updates in **L-MPV Enhanced v2.0.2**:
 
-- **True-to-Original Colors by Default** — Colors now match standard mpv out of the box on Windows, with simple *Auto / On / Off* choices and a one-click **Apply Auto-Match** button in Settings → Video / HDR.
-- **Built-In Upscaling Shaders** — Curated upscaling and sharpening shaders are now included automatically in both the installer and portable download, ready right from right-click → **Video FX**.
-- **Smoother YouTube Streaming** — Fixed online video links closing early or playing without sound, including links opened from the terminal or the player menu.
-- **Easier Audio Device Switching** — Moved **Output Device** to the top of the Audio menu and added **Show more** paging for videos with many audio tracks.
-- **Cleaner Settings & Helpful Tooltips** — Removed duplicate disc menu controls from Settings and added plain-English hover tooltips across Settings, the bottom bar, and the floating Disc remote.
+- **Now Available on Linux** — Download ready-to-run **AppImage** (all-in-one portable with media libraries included), **.deb** (Ubuntu / Debian / Mint), and **.rpm** (Fedora / openSUSE) packages alongside the Windows installer and portable build.
+- **Built-In Shaders Fixed for Linux Installs** — `.deb` and `.rpm` installs now automatically save and load the 15 built-in upscaling shaders in your personal folder (`~/.local/share/l-mpv/config/shaders`) instead of a read-only system folder.
+- **True-to-Original Colors by Default** — Matches standard mpv colors out of the box with simple *Auto / On / Off* controls and one-click **Apply Auto-Match**.
+- **Smoother YouTube Streaming & Audio Switching** — Working online video links with sound, **Output Device** at the top of the Audio menu, and paged track lists.
 - **Interactive DVD & Blu-ray Menus + Hi-Res Audio** — Working clickable disc menus, Exclusive / DoP output for compatible DACs, custom shortcuts, and picture adjustments all built in.
 
 ---
