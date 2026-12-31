@@ -97,18 +97,24 @@ jobs:
             [ -f "$so" ] && copy_deps "$so"
           done
 
-          # Clean AppRun wrapper (works on Wayland + X11, non-C locales, VMware/Mesa/NVIDIA)
-          cat > "$ROOT/AppRun" <<'EOF'
-          #!/bin/sh
-          HERE="$(dirname "$(readlink -f "$0")")"
-          export APPDIR="$HERE"
-          export LD_LIBRARY_PATH="$HERE/usr/lib:$HERE/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
-          export PATH="$HERE/usr/bin:${PATH:-}"
-          export LC_NUMERIC=C
-          export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
-          exec "$HERE/usr/bin/l-mpv" "$@"
-          EOF
-          chmod +x "$ROOT/AppRun"
+          # Preserve Tauri's generated AppRun (sets WEBKIT_EXEC_PATH / GIO_MODULE_DIR / cd into usr).
+          # Only inject LC_NUMERIC=C, WEBKIT_DISABLE_DMABUF_RENDERER=1, and our bundled usr/lib & usr/bin.
+          if [ -f "$ROOT/AppRun" ]; then
+            awk '
+              NR==1 {
+                print
+                print "export LC_NUMERIC=C"
+                print "export WEBKIT_DISABLE_DMABUF_RENDERER=\"${WEBKIT_DISABLE_DMABUF_RENDERER:-1}\""
+                print "LMPV_HERE=\"$(dirname \"$(readlink -f \"$0\")\")\""
+                print "export LD_LIBRARY_PATH=\"$LMPV_HERE/usr/lib:${LD_LIBRARY_PATH:-}\""
+                print "export PATH=\"$LMPV_HERE/usr/bin:${PATH:-}\""
+                next
+              }
+              { print }
+            ' "$ROOT/AppRun" > "$ROOT/AppRun.new"
+            mv "$ROOT/AppRun.new" "$ROOT/AppRun"
+            chmod +x "$ROOT/AppRun"
+          fi
 
           # Repack with appimagetool
           curl -sSL -o "$WORK/appimagetool" \
