@@ -324,6 +324,18 @@ Page custom LmpvAssocPageCreate LmpvAssocPageLeave
   System::Call 'Shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 
   skip_file_associations:
+  ; Persist the language selected in the NSIS installer so first launch strictly obeys it.
+  IfFileExists "$INSTDIR\config\settings.json" skip_installer_lang 0
+    CreateDirectory "$INSTDIR\config"
+    ${If} $LANGUAGE == 1049
+      StrCpy $R7 '{"ui":{"language":"ru"}}'
+    ${Else}
+      StrCpy $R7 '{"ui":{"language":"en"}}'
+    ${EndIf}
+    FileOpen $R6 "$INSTDIR\config\settings.json" w
+    FileWrite $R6 $R7
+    FileClose $R6
+  skip_installer_lang:
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL

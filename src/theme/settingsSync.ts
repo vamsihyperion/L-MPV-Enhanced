@@ -551,7 +551,7 @@ function applyUiSettingsSnapshot(ui: UiSettings): boolean {
     saveCustomHotkeys(ui.custom_hotkeys, ui.hotkeys_schema_version ?? 0);
     restored = true;
   }
-  if (ui.language === "ru" || ui.language === "en") {
+  if ((ui.language === "ru" || ui.language === "en") && !localStorage.getItem("l-mpv-language")) {
     saveLocale(ui.language as Locale);
     restored = true;
   }

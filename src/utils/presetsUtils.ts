@@ -91,7 +91,7 @@ import {
 } from "./controlBarUtilityLayout";
 import type { AmbientPresetSettings } from "./ambientSettingsUtils";
 import { normalizeAmbientSettings } from "./ambientSettingsUtils";
-import { getEffectiveLocale, saveLocale, type Locale } from "../i18n/index";
+import { getEffectiveLocale, type Locale } from "../i18n/index";
 import {
   getSavedSeekStepSeconds,
   getSavedSkipOpeningSeconds,
@@ -1143,10 +1143,7 @@ export async function applySettingsPreset(preset: SettingsPreset): Promise<void>
     saveUiSettingsStyle(data.settingsStyle);
   }
 
-  // 3.7 UI language
-  if (data.language === "ru" || data.language === "en") {
-    saveLocale(data.language);
-  }
+  // 3.7 UI language — never let presets overwrite the user's chosen interface language.
 
   // 4. Smooth animations — via unified setter (localStorage + class + data attribute)
   if (typeof data.animationsEnabled === "boolean") {

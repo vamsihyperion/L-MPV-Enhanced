@@ -153,15 +153,24 @@ fn open_file_internal_with_resume(
     state.ambient_controller.invalidate();
     drop(transition);
 
+    // Detect UNC / SMB network paths so we skip aggressive sibling-folder scanning that can hang or crash on SMB shares.
+    let lower_path = path.trim().to_ascii_lowercase();
+    let is_network_share = path.trim().starts_with(r"\\")
+        || path.trim().starts_with("//")
+        || lower_path.starts_with("smb://")
+        || lower_path.starts_with("http://")
+        || lower_path.starts_with("https://");
+
     // Read settings after queuing playback, so a slow portable disk does not
     // delay loadfile. The short-lived guard already excludes competing analysis.
     let settings = AppSettings::load_portable();
-    let auto_load_tracks = settings.auto_load_tracks;
+    let auto_load_tracks = !is_network_share && settings.auto_load_tracks;
     let auto_select_external_audio = settings.auto_select_external_audio;
     if !auto_load_tracks || !auto_select_external_audio { open_work.audio_selected(); }
 
     // 2. Offload heavy work to background: external tracks and playlist.
     // A new generation cancels the stale task from the previous open.
+    if !is_network_share {
     let bg_mpv = state.mpv.clone();
     let bg_app = app.cloned();
     let bg_prev_path = prev_path.clone();
@@ -203,6 +212,7 @@ fn open_file_internal_with_resume(
                 true,
             );
         });
+    }
 
     // 3. Re-evaluate Ambient Light for the new video (auto-disable without
     // bars). Internal deduplication inside apply skips no-ops cheaply even
