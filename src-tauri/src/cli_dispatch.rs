@@ -275,9 +275,13 @@ pub fn dispatch_cli_after_setup(
         }
     } else {
         crate::startup_profiler::set_launch_mode("empty");
-        // Launch without a file: do NOT show the window here — a transparent window
-        // before WebView renders causes a flash. The frontend will show the window
-        // after the first frame (see startup_pending in App.tsx).
+        // Launch without a file: on Windows WebView2 renders while hidden so the frontend
+        // shows after the first frame. On Linux WebKitGTK, a hidden transparent window can
+        // stall before ticking requestAnimationFrame, so show immediately.
+        #[cfg(target_os = "linux")]
+        if let Some(window) = app.get_webview_window("main") {
+            window.show().ok();
+        }
     }
     crate::startup_profiler::mark("dispatch_done");
     Ok(())

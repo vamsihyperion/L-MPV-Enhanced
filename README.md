@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.3-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.3"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.4-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.4"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -72,10 +72,11 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 
 ## What's New
 
-Simple summary of the latest updates in **L-MPV Enhanced v2.0.3**:
+Simple summary of the latest updates in **L-MPV Enhanced v2.0.4**:
 
-- **Fixed Linux Startup Crash on Regional Languages** — Fixed a startup issue where the Linux AppImage, `.deb`, and `.rpm` builds closed immediately on systems using non-English regional number formats (for example Indian, German, French, or Russian locales).
-- **Available on Windows & Linux** — Download Windows installer/portable or Linux **AppImage**, **.deb**, and **.rpm** builds with all 15 upscaling shaders built in.
+- **Embedded Video Inside the App on Linux** — Fixed Linux playback opening in a separate plain mpv window; video now plays right inside the L-MPV Enhanced interface.
+- **English by Default on Fresh Installs** — First-time launches on both Windows and Linux now always start in English (you can still switch to Russian in Settings anytime).
+- **Fixed Linux Startup, Video Crash & System Info** — Window appears immediately on launch, avoids graphics initialization crashes on XWayland/Mesa, removes the false `libmpv mismatch` warning, detects the installed Linux `libmpv` library properly, and replaces leftover Russian GPU fallback text with English.
 
 ---
 

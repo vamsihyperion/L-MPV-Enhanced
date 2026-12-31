@@ -509,8 +509,11 @@ impl MpvManager {
             #[cfg(not(windows))]
             {
                 let _ = &saved_settings;
-                Self::set_option(&api, handle, "vo", "gpu-next");
-                Self::set_option(&api, handle, "gpu-api", "auto");
+                // Pin OpenGL + x11egl on Linux X11/XWayland to prevent mpv's vo_x11_init
+                // assertion crash when probing Vulkan/Zink falls back after a failed DRI2 init.
+                Self::set_option(&api, handle, "vo", "gpu");
+                Self::set_option(&api, handle, "gpu-api", "opengl");
+                Self::set_option(&api, handle, "gpu-context", "x11egl");
                 Self::set_option(&api, handle, "hwdec", "auto-safe");
             }
 

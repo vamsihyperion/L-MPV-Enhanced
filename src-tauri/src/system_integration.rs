@@ -134,7 +134,7 @@ pub fn get_windows_accent_color() -> Result<String, String> {
 /// Registers file associations in Windows (Portable and installed versions).
 #[tauri::command]
 pub fn register_file_associations(locale: Option<String>) -> Result<Vec<String>, String> {
-    let is_ru = locale.as_deref().unwrap_or("ru").starts_with("ru");
+    let is_ru = locale.as_deref().unwrap_or("en").starts_with("ru");
     let mut logs = Vec::new();
     #[cfg(target_os = "windows")]
     {
@@ -320,7 +320,7 @@ pub fn register_file_associations(locale: Option<String>) -> Result<Vec<String>,
 /// Removes file associations in Windows (registry cleanup).
 #[tauri::command]
 pub fn unregister_file_associations(locale: Option<String>) -> Result<Vec<String>, String> {
-    let is_ru = locale.as_deref().unwrap_or("ru").starts_with("ru");
+    let is_ru = locale.as_deref().unwrap_or("en").starts_with("ru");
     let mut logs = Vec::new();
     #[cfg(target_os = "windows")]
     {
@@ -415,7 +415,7 @@ pub fn is_explorer_context_menu_registered() -> Result<bool, String> {
 /// Registers the "Open in L-MPV MediaInfo" item in the Windows Explorer context menu.
 #[tauri::command]
 pub fn register_explorer_context_menu(locale: Option<String>) -> Result<Vec<String>, String> {
-    let is_ru = locale.as_deref().unwrap_or("ru").starts_with("ru");
+    let is_ru = locale.as_deref().unwrap_or("en").starts_with("ru");
     let mut logs = Vec::new();
     #[cfg(target_os = "windows")]
     {
@@ -512,7 +512,7 @@ pub fn register_explorer_context_menu(locale: Option<String>) -> Result<Vec<Stri
 /// Removes the "Open in L-MPV MediaInfo" item from the Windows Explorer context menu.
 #[tauri::command]
 pub fn unregister_explorer_context_menu(locale: Option<String>) -> Result<Vec<String>, String> {
-    let is_ru = locale.as_deref().unwrap_or("ru").starts_with("ru");
+    let is_ru = locale.as_deref().unwrap_or("en").starts_with("ru");
     let mut logs = Vec::new();
     #[cfg(target_os = "windows")]
     {
@@ -692,16 +692,45 @@ pub struct SystemDiagnosticsInfo {
 
 /// Searches standard locations for the libmpv library path.
 fn find_libmpv_dll(root: &Path) -> Option<PathBuf> {
-    let candidates = [
-        root.join("libmpv-2.dll"),
-        root.join("mpv-2.dll"),
-        root.join("resources").join("libmpv-2.dll"),
-        root.join("src-tauri").join("binaries").join("libmpv-2.dll"),
-        root.join("src-tauri").join("libmpv-2.dll"),
-        root.join("Portable-L-MPV").join("libmpv-2.dll"),
-        PathBuf::from("libmpv-2.dll"),
-    ];
-    candidates.into_iter().find(|p| p.is_file())
+    #[cfg(windows)]
+    {
+        let candidates = [
+            root.join("libmpv-2.dll"),
+            root.join("mpv-2.dll"),
+            root.join("resources").join("libmpv-2.dll"),
+            root.join("src-tauri").join("binaries").join("libmpv-2.dll"),
+            root.join("src-tauri").join("libmpv-2.dll"),
+            root.join("Portable-L-MPV").join("libmpv-2.dll"),
+            PathBuf::from("libmpv-2.dll"),
+        ];
+        candidates.into_iter().find(|p| p.is_file())
+    }
+    #[cfg(not(windows))]
+    {
+        let mut candidates = vec![
+            root.join("libmpv.so.2"),
+            root.join("lib").join("libmpv.so.2"),
+            root.join("resources").join("libmpv.so.2"),
+        ];
+        if let Some(appdir) = std::env::var_os("APPDIR") {
+            let app_lib = PathBuf::from(appdir).join("usr").join("lib");
+            candidates.push(app_lib.join("libmpv.so.2"));
+            candidates.push(app_lib.join("libmpv.so.1"));
+            candidates.push(app_lib.join("libmpv.so"));
+        }
+        for dir in [
+            "/usr/lib/x86_64-linux-gnu",
+            "/usr/lib64",
+            "/usr/lib",
+            "/usr/local/lib",
+        ] {
+            let d = Path::new(dir);
+            candidates.push(d.join("libmpv.so.2"));
+            candidates.push(d.join("libmpv.so.1"));
+            candidates.push(d.join("libmpv.so"));
+        }
+        candidates.into_iter().find(|p| p.is_file())
+    }
 }
 
 static HAS_ANIMEJANAI_FILTER: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

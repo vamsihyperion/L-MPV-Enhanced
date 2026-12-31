@@ -22,7 +22,16 @@ fn native_hash(root: &Path) -> Result<String, String> {
 }
 
 pub fn native_matches_package(root: &Path) -> bool {
-    native_hash(root).is_ok_and(|hash| hash == env!("LMPV_PACKAGED_MPV_HASH"))
+    #[cfg(windows)]
+    {
+        native_hash(root).is_ok_and(|hash| hash == env!("LMPV_PACKAGED_MPV_HASH"))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = root;
+        // Linux uses system or AppImage-bundled libmpv.so.2 rather than the Windows DLL hash.
+        true
+    }
 }
 
 fn backend_key(backend: &str) -> Result<&'static str, String> {

@@ -321,10 +321,9 @@ impl AppSettings {
                 if let Ok(settings) = serde_json::from_str::<AppSettings>(&content) {
                     let mut normalized = settings;
                     normalized.ambient = normalized.ambient.normalized();
-                    // Existing L-MPV users upgrading from older versions where
-                    // the language was exclusively Russian: preserve "ru".
+                    // Default to English when no language is saved in settings.json.
                     if normalized.ui.language.is_none() {
-                        normalized.ui.language = Some("ru".to_string());
+                        normalized.ui.language = Some("en".to_string());
                     }
                     // In older versions, the settings window was always a classic modal:
                     if normalized.ui.settings_style.is_none() {
@@ -341,7 +340,7 @@ impl AppSettings {
                         }
                     }
                     if fallback.ui.language.is_none() {
-                        fallback.ui.language = Some("ru".to_string());
+                        fallback.ui.language = Some("en".to_string());
                     }
                     if fallback.ui.settings_style.is_none() {
                         fallback.ui.settings_style = Some("modal".to_string());

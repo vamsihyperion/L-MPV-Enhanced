@@ -4,9 +4,9 @@
 //! Moved out of `lib.rs` without behavior changes.
 
 use crate::app_icon;
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 use crate::commands::PlayerState;
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 use crate::logging;
 #[cfg(target_os = "windows")]
 use crate::window_aspect_ratio;
@@ -92,6 +92,39 @@ pub fn apply_window_setup(app: &tauri::AppHandle, initial_icon_variant: &'static
                 }
             }
         });
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let state = app.state::<PlayerState>();
+        match window.window_handle() {
+            Ok(wh) => {
+                let xid_opt: Option<u64> = match wh.as_raw() {
+                    RawWindowHandle::Xlib(h) => Some(h.window as u64),
+                    RawWindowHandle::Xcb(h) => Some(h.window.get() as u64),
+                    _ => None,
+                };
+                if let Some(xid) = xid_opt {
+                    if let Err(e) = state.mpv.set_property_string("wid", &xid.to_string()) {
+                        let msg = format!("Failed to bind X11 window ID ({xid}) to mpv: {e}");
+                        eprintln!("[L-MPV] {msg}");
+                        logging::log_error("mpv-init", &msg);
+                    } else {
+                        println!("[L-MPV] Successfully bound X11 window ID to mpv: {xid}");
+                    }
+                } else {
+                    logging::log_warn(
+                        "mpv-init",
+                        "Non-X11 window handle on Linux (use GDK_BACKEND=x11 / XWayland for embedded video)",
+                    );
+                }
+            }
+            Err(e) => {
+                let msg = format!("Failed to acquire window handle on Linux: {e}");
+                eprintln!("[L-MPV] {msg}");
+                logging::log_error("mpv-init", &msg);
+            }
+        }
     }
     crate::startup_profiler::mark("window_setup_done");
 }

@@ -337,7 +337,7 @@ fn detect_system_gpu_uncached() -> GpuHardwareInfo {
     }
 
         GpuHardwareInfo {
-        name: "Универсальный GPU".to_string(),
+        name: "Universal GPU".to_string(),
         vendor: "Unknown".to_string(),
         vendor_id: 0,
         device_id: 0,
