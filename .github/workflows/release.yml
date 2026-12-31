@@ -72,7 +72,9 @@ jobs:
             $item.LastWriteTime = Get-Date
           }
           Write-Host "All native dependencies verified (libmpv-2.dll shinchiro 2026-12-10 with dvdnav & DoP, ffmpeg.exe, mediainfo.dll)."
-          if (Test-Path "$env:SystemRoot\System32\vulkan-1.dll") {
+          if (Test-Path "src-tauri/binaries/vulkan-1.dll") {
+            Write-Host "Using bundled vulkan-1.dll from deps-v2 archive."
+          } elseif (Test-Path "$env:SystemRoot\System32\vulkan-1.dll") {
             Copy-Item "$env:SystemRoot\System32\vulkan-1.dll" -Destination "src-tauri/binaries/vulkan-1.dll" -Force
           } elseif ($env:VULKAN_SDK -and (Test-Path "$env:VULKAN_SDK\Bin\vulkan-1.dll")) {
             Copy-Item "$env:VULKAN_SDK\Bin\vulkan-1.dll" -Destination "src-tauri/binaries/vulkan-1.dll" -Force
