@@ -817,8 +817,7 @@ pub struct ShaderFileInfo {
 /// Lists all `.glsl` / `.hook` shaders inside `<portable_dir>/config/shaders/`.
 #[tauri::command]
 pub fn list_available_shaders() -> Result<Vec<ShaderFileInfo>, String> {
-    let app_dir = get_app_dir()?;
-    let shaders_root = app_dir.join("config").join("shaders");
+    let shaders_root = crate::default_shaders::shaders_dir()?;
     if !shaders_root.is_dir() {
         return Ok(Vec::new());
     }
@@ -881,8 +880,7 @@ pub fn list_available_shaders() -> Result<Vec<ShaderFileInfo>, String> {
 /// and returns the updated shader list.
 #[tauri::command]
 pub fn import_shader_files(paths: Vec<String>) -> Result<Vec<ShaderFileInfo>, String> {
-    let app_dir = get_app_dir()?;
-    let custom_dir = app_dir.join("config").join("shaders").join("Custom");
+    let custom_dir = crate::default_shaders::shaders_dir()?.join("Custom");
     std::fs::create_dir_all(&custom_dir)
         .map_err(|e| format!("Failed to create Custom shaders folder: {e}"))?;
     for raw in paths {

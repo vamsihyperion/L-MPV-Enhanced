@@ -4,7 +4,7 @@
 //! always have the curated default shader pack in `<app_dir>/config/shaders/`
 //! without overwriting any user-modified or custom imported shaders.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const DEFAULT_SHADERS: &[(&str, &[u8])] = &[
     (
@@ -69,13 +69,61 @@ const DEFAULT_SHADERS: &[(&str, &[u8])] = &[
     ),
 ];
 
-/// Copies any missing curated shaders into `<app_dir>/config/shaders/`.
+/// Resolves the writable `config/shaders` directory.
+///
+/// Uses `<app_dir>/config/shaders` when writable (Windows portable/installer,
+/// local dev builds). On read-only install dirs (e.g. `/usr/bin` on Linux
+/// `.deb`/`.rpm`), falls back to `$XDG_DATA_HOME/l-mpv/config/shaders` or
+/// `$HOME/.local/share/l-mpv/config/shaders` (matching `logging.rs`).
+pub fn shaders_dir() -> Result<PathBuf, String> {
+    let app_dir = crate::commands::get_app_dir()?;
+    let primary = app_dir.join("config").join("shaders");
+    if is_dir_writable(&primary) {
+        return Ok(primary);
+    }
+
+    #[cfg(not(windows))]
+    {
+        let fallback_base = std::env::var_os("XDG_DATA_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .filter(|v| !v.is_empty())
+                    .map(|h| PathBuf::from(h).join(".local").join("share"))
+            });
+        if let Some(base) = fallback_base {
+            let fallback = base.join("l-mpv").join("config").join("shaders");
+            if std::fs::create_dir_all(&fallback).is_ok() {
+                return Ok(fallback);
+            }
+        }
+    }
+
+    Ok(primary)
+}
+
+fn is_dir_writable(dir: &Path) -> bool {
+    if std::fs::create_dir_all(dir).is_err() {
+        return false;
+    }
+    let probe = dir.join(".lmpv_write_probe");
+    match std::fs::write(&probe, b"") {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Copies any missing curated shaders into the resolved `config/shaders/` directory.
 /// Existing files are left untouched.
 pub fn ensure_default_shaders() {
-    let Ok(app_dir) = crate::commands::get_app_dir() else {
+    let Ok(dir) = shaders_dir() else {
         return;
     };
-    ensure_default_shaders_in(&app_dir.join("config").join("shaders"));
+    ensure_default_shaders_in(&dir);
 }
 
 fn ensure_default_shaders_in(shaders_root: &Path) {

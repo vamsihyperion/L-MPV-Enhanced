@@ -782,11 +782,7 @@ pub fn set_glsl_shader_chain(
     state: State<'_, PlayerState>,
     rel_paths: Vec<String>,
 ) -> Result<usize, String> {
-    let exe_dir = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
-        .ok_or_else(|| "Failed to locate app directory".to_string())?;
-    let shaders_root = exe_dir.join("config").join("shaders");
+    let shaders_root = crate::default_shaders::shaders_dir()?;
 
     let existing = state
         .mpv
