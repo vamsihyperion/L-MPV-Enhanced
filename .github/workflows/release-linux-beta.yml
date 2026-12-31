@@ -228,9 +228,6 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
       - name: Download verified Linux artifacts
         uses: actions/download-artifact@v4
         with:
@@ -240,12 +237,22 @@ jobs:
       - name: Generate checksums-linux.json
         run: |
           set -euo pipefail
-          cd src-tauri
-          cargo run --release -q --example gen_checksums -- \
-            -o ../linux-beta-assets/checksums-linux.json \
-            ../linux-beta-assets/*.AppImage \
-            ../linux-beta-assets/*.deb \
-            ../linux-beta-assets/*.rpm
+          python3 -m pip install -q blake3
+          python3 - <<'PY'
+          import blake3, glob, json, os
+          files = {}
+          for path in sorted(glob.glob("linux-beta-assets/*")):
+              if os.path.isfile(path) and not path.endswith(".json"):
+                  h = blake3.blake3()
+                  with open(path, "rb") as f:
+                      for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                          h.update(chunk)
+                  files[os.path.basename(path).lower()] = h.hexdigest()
+          with open("linux-beta-assets/checksums-linux.json", "w", encoding="utf-8") as out:
+              json.dump({"algorithm": "blake3", "files": files}, out, indent=2)
+              out.write("\n")
+          print(open("linux-beta-assets/checksums-linux.json").read())
+          PY
 
       - name: Publish to linux-beta prerelease (Windows releases untouched)
         env:
