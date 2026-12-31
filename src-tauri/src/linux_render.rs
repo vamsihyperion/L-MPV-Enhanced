@@ -71,6 +71,10 @@ unsafe extern "C" fn on_mpv_render_update(cb_ctx: *mut c_void) {
 }
 
 fn find_and_make_webview_transparent(widget: &gtk::Widget) -> bool {
+    widget.set_hexpand(true);
+    widget.set_vexpand(true);
+    widget.set_halign(gtk::Align::Fill);
+    widget.set_valign(gtk::Align::Fill);
     if let Ok(wv) = widget.clone().downcast::<WebView>() {
         wv.set_background_color(&RGBA::new(0.0, 0.0, 0.0, 0.0));
         return true;
@@ -111,19 +115,32 @@ pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
     gtk_win.remove(&existing_child);
     existing_child.set_hexpand(true);
     existing_child.set_vexpand(true);
+    existing_child.set_halign(gtk::Align::Fill);
+    existing_child.set_valign(gtk::Align::Fill);
 
     let gl_area = gtk::GLArea::new();
     gl_area.set_has_alpha(false);
     gl_area.set_auto_render(false);
     gl_area.set_hexpand(true);
     gl_area.set_vexpand(true);
+    gl_area.set_halign(gtk::Align::Fill);
+    gl_area.set_valign(gtk::Align::Fill);
 
     let overlay = gtk::Overlay::new();
     overlay.set_hexpand(true);
     overlay.set_vexpand(true);
+    overlay.set_halign(gtk::Align::Fill);
+    overlay.set_valign(gtk::Align::Fill);
     overlay.add(&gl_area);
     overlay.add_overlay(&existing_child);
     overlay.set_overlay_pass_through(&existing_child, false);
+
+    // Guarantee the WebKitGTK overlay ALWAYS spans the entire window allocation
+    // instead of shrinking to its minimum natural size in the top-left corner.
+    overlay.connect_get_child_position(move |ov, _child| {
+        let alloc = ov.allocation();
+        Some(gtk::Allocation::new(0, 0, alloc.width().max(1), alloc.height().max(1)))
+    });
 
     gtk_win.add(&overlay);
     overlay.show_all();
