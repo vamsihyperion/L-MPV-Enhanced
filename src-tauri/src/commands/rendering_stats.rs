@@ -767,7 +767,7 @@ fn collect_rendering_and_system_stats(
         win_hardware::sample_vram(preferred_adapter.as_deref());
     #[cfg(not(windows))]
     let (gpu_name, vram_used_bytes, vram_total_bytes, active_luid) =
-        ("Video Adapter".to_string(), 0, 0, None);
+        ("Video Adapter".to_string(), 0, 0, None::<()>);
 
     #[cfg(windows)]
     let (gpu_app_percent, gpu_total_percent, gpu_load_available) =
