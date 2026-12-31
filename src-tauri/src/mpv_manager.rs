@@ -321,8 +321,26 @@ impl MpvManager {
     /// Loads the API from the first available mpv library, preserving exact OS
     /// load errors instead of reporting a misleading "not found" message.
     unsafe fn load_mpv_api(portable_dir: &Path) -> Result<MpvApi, String> {
+        #[cfg(windows)]
         let dll_names = ["libmpv-2.dll", "mpv-2.dll", "libmpv-1.dll", "mpv-1.dll"];
-        let search_dirs = [portable_dir.to_path_buf(), portable_dir.join("resources")];
+        #[cfg(not(windows))]
+        let dll_names = ["libmpv.so.2", "libmpv.so", "libmpv.so.1"];
+
+        #[cfg(windows)]
+        let search_dirs = vec![portable_dir.to_path_buf(), portable_dir.join("resources")];
+        #[cfg(not(windows))]
+        let search_dirs = {
+            let mut dirs = vec![
+                portable_dir.to_path_buf(),
+                portable_dir.join("resources"),
+                portable_dir.join("lib"),
+            ];
+            if let Some(appdir) = std::env::var_os("APPDIR") {
+                dirs.push(std::path::PathBuf::from(appdir).join("usr").join("lib"));
+            }
+            dirs
+        };
+
         let mut errors: Vec<String> = Vec::new();
         let mut saw_existing_file = false;
 
@@ -360,17 +378,32 @@ impl MpvManager {
                 }
             };
             #[cfg(not(windows))]
-            let runtime_hint = "";
+            let runtime_hint = " Check that all required shared libraries for libmpv are installed.";
 
-            Err(format!(
+            #[cfg(windows)]
+            let msg = format!(
                 "Found libmpv DLL on disk, but failed to load it.{runtime_hint} Details: {}",
                 errors.join(" | ")
-            ))
+            );
+            #[cfg(not(windows))]
+            let msg = format!(
+                "Found libmpv shared library on disk, but failed to load it.{runtime_hint} Details: {}",
+                errors.join(" | ")
+            );
+            Err(msg)
         } else {
-            Err(format!(
+            #[cfg(windows)]
+            let msg = format!(
                 "Library libmpv-2.dll / mpv-2.dll not found next to the executable ({}). Please reinstall L-MPV Enhanced or place libmpv-2.dll in the same folder as l-mpv.exe.",
                 portable_dir.display()
-            ))
+            );
+            #[cfg(not(windows))]
+            let msg = format!(
+                "Library libmpv.so.2 / libmpv.so not found in system library paths or next to the executable ({}). Install libmpv2 (Debian/Ubuntu) or mpv-libs (Fedora), or bundle libmpv.so.2 under lib/. Details: {}",
+                portable_dir.display(),
+                errors.join(" | ")
+            );
+            Err(msg)
         }
     }
 
@@ -448,20 +481,30 @@ impl MpvManager {
             Self::set_option(&api, handle, "screenshot-tag-colorspace", "no");
 
 
-            if let Some(gpu) = crate::gpu_manager::resolve_startup_adapter(&saved_settings) {
+            #[cfg(windows)]
+            {
+                if let Some(gpu) = crate::gpu_manager::resolve_startup_adapter(&saved_settings) {
+                    Self::set_option(&api, handle, "vo", "gpu-next");
+                    Self::set_option(&api, handle, "gpu-api", "d3d11,vulkan,auto");
+                    Self::set_option(&api, handle, "d3d11-adapter", &gpu.name);
+                    Self::set_option(&api, handle, "vulkan-device", &gpu.name);
+                    let default_hw = crate::gpu_manager::recommended_hwdec_for_adapter(&gpu);
+                    Self::set_option(&api, handle, "hwdec", default_hw);
+                } else {
+                    // No hardware GPU detected (e.g. VM / Basic Display Adapter / stripped drivers):
+                    // avoid Vulkan probing and fall back to D3D11/WARP-compatible software decode.
+                    println!("[L-MPV] No hardware GPU detected -> using safe D3D11/software fallback");
+                    Self::set_option(&api, handle, "vo", "gpu");
+                    Self::set_option(&api, handle, "gpu-api", "d3d11,auto");
+                    Self::set_option(&api, handle, "hwdec", "no");
+                }
+            }
+            #[cfg(not(windows))]
+            {
+                let _ = &saved_settings;
                 Self::set_option(&api, handle, "vo", "gpu-next");
-                Self::set_option(&api, handle, "gpu-api", "d3d11,vulkan,auto");
-                Self::set_option(&api, handle, "d3d11-adapter", &gpu.name);
-                Self::set_option(&api, handle, "vulkan-device", &gpu.name);
-                let default_hw = crate::gpu_manager::recommended_hwdec_for_adapter(&gpu);
-                Self::set_option(&api, handle, "hwdec", default_hw);
-            } else {
-                // No hardware GPU detected (e.g. VM / Basic Display Adapter / stripped drivers):
-                // avoid Vulkan probing and fall back to D3D11/WARP-compatible software decode.
-                println!("[L-MPV] No hardware GPU detected -> using safe D3D11/software fallback");
-                Self::set_option(&api, handle, "vo", "gpu");
-                Self::set_option(&api, handle, "gpu-api", "d3d11,auto");
-                Self::set_option(&api, handle, "hwdec", "no");
+                Self::set_option(&api, handle, "gpu-api", "auto");
+                Self::set_option(&api, handle, "hwdec", "auto-safe");
             }
 
             // Disable console terminal to avoid spurious I/O
@@ -504,8 +547,11 @@ impl MpvManager {
             Self::set_option(&api, handle, "hr-seek-framedrop", "yes");
             Self::set_option(&api, handle, "cache-pause", "yes");
 
-            // ─── High-quality responsive audio (WASAPI) ─
+            // ─── High-quality responsive audio ───
+            #[cfg(windows)]
             Self::set_option(&api, handle, "ao", "wasapi"); // High-quality Windows WASAPI driver
+            #[cfg(not(windows))]
+            Self::set_option(&api, handle, "ao", "pipewire,pulse,alsa,auto");
             Self::set_option(&api, handle, "audio-buffer", "0.2"); // Responsive buffer size for smooth seeking
             Self::set_option(&api, handle, "audio-channels", "auto-safe"); // Auto-detect hardware channels
             Self::set_option(&api, handle, "audio-pitch-correction", "yes"); // Preserve pitch when changing speed
@@ -523,13 +569,16 @@ impl MpvManager {
 
             // ─── Process priority and Windows Multimedia Class Scheduler (MMCSS) ───
             // Protects against micro-stutters and frame drops from OS background tasks (Defender, indexing, etc.)
-            let priority = saved_settings
-                .process_priority
-                .as_deref()
-                .filter(|p| matches!(*p, "normal" | "abovenormal" | "high"))
-                .unwrap_or("abovenormal");
-            Self::set_option(&api, handle, "priority", priority);
-            Self::set_option(&api, handle, "vo-mmcss-profile", "Playback");
+            #[cfg(windows)]
+            {
+                let priority = saved_settings
+                    .process_priority
+                    .as_deref()
+                    .filter(|p| matches!(*p, "normal" | "abovenormal" | "high"))
+                    .unwrap_or("abovenormal");
+                Self::set_option(&api, handle, "priority", priority);
+                Self::set_option(&api, handle, "vo-mmcss-profile", "Playback");
+            }
 
             // ─── Guaranteed A/V sync on startup ───
             // Explicitly pin defaults so user mpv.conf cannot override

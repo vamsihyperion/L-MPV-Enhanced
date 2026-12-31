@@ -5,41 +5,52 @@
 //! frequency bands (deep sub-bass, punch, vocal, upper mids, air)
 //! on a logarithmic decibel scale (dBFS), and streams the spectrum to the UI.
 
+#[cfg(windows)]
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(windows)]
 use std::sync::{Arc, Mutex};
+#[cfg(windows)]
 use std::thread;
+#[cfg(windows)]
 use std::time::Duration;
 
+#[cfg(windows)]
 use windows::Win32::Media::Audio::{
     eConsole, eMultimedia, eRender, IAudioCaptureClient, IAudioClient,
     IMMDeviceEnumerator, MMDeviceEnumerator,
     AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
 };
+#[cfg(windows)]
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
     CLSCTX_ALL, COINIT_MULTITHREADED,
 };
 
 /// FFT block size (1024 samples = ~46.8 Hz bin resolution at 48 kHz).
+#[cfg(windows)]
 const FFT_SIZE: usize = 1024;
 /// Number of logarithmic spectrum bands (third-octave studio equalizer).
 const BANDS_COUNT: usize = 32;
 /// Maximum supported sleep-loop delay step (80 ms).
+#[cfg(windows)]
 const IDLE_SLEEP_DURATION: Duration = Duration::from_millis(80);
 
 /// KSDATAFORMAT_SUBTYPE_PCM GUID (00000001-0000-0010-8000-00aa00389b71) in LE bytes.
+#[cfg(windows)]
 const KSDATAFORMAT_SUBTYPE_PCM_BYTES: [u8; 16] = [
     0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
     0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71,
 ];
 
 /// KSDATAFORMAT_SUBTYPE_IEEE_FLOAT GUID (00000003-0000-0010-8000-00aa00389b71) in LE bytes.
+#[cfg(windows)]
 const KSDATAFORMAT_SUBTYPE_IEEE_FLOAT_BYTES: [u8; 16] = [
     0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
     0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71,
 ];
 
 /// Audio sample format of the WASAPI Loopback stream.
+#[cfg(windows)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SampleFormat {
     Float32,
@@ -51,8 +62,10 @@ enum SampleFormat {
 }
 
 /// RAII wrapper for automatic COM memory release via `CoTaskMemFree`.
+#[cfg(windows)]
 struct CoTaskMemGuard(*const core::ffi::c_void);
 
+#[cfg(windows)]
 impl Drop for CoTaskMemGuard {
     fn drop(&mut self) {
         if !self.0.is_null() {
@@ -64,6 +77,7 @@ impl Drop for CoTaskMemGuard {
 }
 
 /// Detects sample format from `WAVEFORMATEX` fields and `SubFormat` (for `WAVE_FORMAT_EXTENSIBLE`).
+#[cfg(windows)]
 fn detect_sample_format(
     format_tag: u16,
     bits_per_sample: u16,
@@ -97,6 +111,7 @@ fn detect_sample_format(
 }
 
 /// Builds logarithmic frequency band boundaries (25 Hz..19 kHz) from sample rate.
+#[cfg(windows)]
 fn build_band_indices(sample_rate: u32) -> [usize; BANDS_COUNT + 1] {
     let effective_rate = sample_rate.max(8_000) as f32;
     let nyquist = (effective_rate * 0.5 - 100.0).max(1_000.0);
@@ -124,6 +139,7 @@ fn build_band_indices(sample_rate: u32) -> [usize; BANDS_COUNT + 1] {
 }
 
 /// Guards against `NaN`/`Inf` and clamps sample value to `[-1.0 .. 1.0]`.
+#[cfg(windows)]
 #[inline]
 fn sanitize_sample(sample: f32) -> f32 {
     if sample.is_finite() {
@@ -134,6 +150,7 @@ fn sanitize_sample(sample: f32) -> f32 {
 }
 
 /// Universal downmix of a multi-channel frame into a normalized mono sample `[-1.0 .. 1.0]`.
+#[cfg(windows)]
 #[inline]
 fn downmix_mono_sample(channels: usize, get_ch: impl Fn(usize) -> f32) -> f32 {
     if channels == 0 {
@@ -162,6 +179,7 @@ fn downmix_mono_sample(channels: usize, get_ch: impl Fn(usize) -> f32) -> f32 {
 }
 
 /// Deduplicates repeated WASAPI diagnostic errors so `logs/error.log` doesn't overflow.
+#[cfg(windows)]
 fn report_wasapi_error_once(last_error: &mut Option<String>, message: String) {
     if last_error.as_deref() != Some(message.as_str()) {
         crate::logging::log_error("audio-visualizer", &message);
@@ -170,6 +188,7 @@ fn report_wasapi_error_once(last_error: &mut Option<String>, message: String) {
 }
 
 /// Downmixes a single 32-bit PCM (`i32`) multi-channel frame into a normalized mono sample `[-1.0 .. 1.0]`.
+#[cfg(windows)]
 fn decode_pcm32_frame_mono(frame: &[i32], channels: usize) -> f32 {
     const SCALE: f32 = 2_147_483_648.0;
     let effective_channels = channels.min(frame.len());
@@ -177,6 +196,7 @@ fn decode_pcm32_frame_mono(frame: &[i32], channels: usize) -> f32 {
 }
 
 /// Encapsulated 1024-point FFT processor and 32-band logarithmic analyzer.
+#[cfg(windows)]
 struct SpectrumProcessor {
     samples_buffer: [f32; FFT_SIZE],
     buffer_pos: usize,
@@ -189,6 +209,7 @@ struct SpectrumProcessor {
     twiddles: Vec<(f32, f32)>,
 }
 
+#[cfg(windows)]
 impl SpectrumProcessor {
     /// Creates the processor with precomputed bit-reversal, Hann window, and FFT twiddle-factor tables.
     fn new() -> Self {
@@ -372,6 +393,7 @@ impl SpectrumProcessor {
 }
 
 /// Thread-safe audio capture and spectrum computation controller.
+#[cfg(windows)]
 pub struct AudioCaptureManager {
     /// Background thread run flag (false — terminate thread).
     is_running: Arc<AtomicBool>,
@@ -383,6 +405,7 @@ pub struct AudioCaptureManager {
     thread_handle: Option<thread::JoinHandle<()>>,
 }
 
+#[cfg(windows)]
 impl AudioCaptureManager {
     /// Creates and starts the capture manager on a background thread.
     pub fn new() -> Self {
@@ -429,6 +452,7 @@ impl AudioCaptureManager {
     }
 }
 
+#[cfg(windows)]
 impl Drop for AudioCaptureManager {
     fn drop(&mut self) {
         self.is_running.store(false, Ordering::SeqCst);
@@ -440,7 +464,25 @@ impl Drop for AudioCaptureManager {
     }
 }
 
+/// No-op audio capture stub for non-Windows platforms.
+#[cfg(not(windows))]
+pub struct AudioCaptureManager;
+
+#[cfg(not(windows))]
+impl AudioCaptureManager {
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub fn set_active(&self, _active: bool) {}
+
+    pub fn get_spectrum(&self) -> [f32; BANDS_COUNT] {
+        [0.0f32; BANDS_COUNT]
+    }
+}
+
 /// Reads all available WASAPI audio packets within a single frame cycle.
+#[cfg(windows)]
 fn drain_wasapi_packets(
     capture_client: &IAudioCaptureClient,
     processor: &mut SpectrumProcessor,
@@ -502,6 +544,7 @@ fn drain_wasapi_packets(
 }
 
 /// Main worker loop of the WASAPI Loopback thread.
+#[cfg(windows)]
 fn run_capture_loop(
     is_running: Arc<AtomicBool>,
     is_active: Arc<AtomicBool>,
@@ -600,6 +643,7 @@ fn run_capture_loop(
 }
 
 /// Initializes WASAPI Loopback Capture interface on the default output device.
+#[cfg(windows)]
 unsafe fn init_wasapi_loopback(
     logged_console_fallback: &mut bool,
 ) -> Result<(IAudioClient, IAudioCaptureClient, u32, u32, SampleFormat), String> {
@@ -705,7 +749,7 @@ unsafe fn init_wasapi_loopback(
     Ok((audio_client, capture_client, channels, sample_rate, sample_format))
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

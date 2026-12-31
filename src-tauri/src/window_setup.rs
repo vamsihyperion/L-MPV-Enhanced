@@ -4,8 +4,11 @@
 //! Moved out of `lib.rs` without behavior changes.
 
 use crate::app_icon;
+#[cfg(target_os = "windows")]
 use crate::commands::PlayerState;
+#[cfg(target_os = "windows")]
 use crate::logging;
+#[cfg(target_os = "windows")]
 use crate::window_aspect_ratio;
 use tauri::Manager;
 

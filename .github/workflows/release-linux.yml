@@ -1,0 +1,194 @@
+name: "Linux Release Build"
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional GitHub release tag to upload assets to (e.g., v2.8.6)'
+        required: false
+        default: ''
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        description: 'GitHub release tag to upload assets to'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust builds
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install Linux Tauri and media dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libmpv-dev \
+            libmediainfo-dev \
+            ffmpeg \
+            libasound2-dev \
+            libdbus-1-dev \
+            libx11-dev \
+            libgtk-3-dev \
+            rpm \
+            squashfs-tools
+
+      - name: Sync version from tag (if provided)
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            VER="${INPUT_TAG#v}"
+            if [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+              echo "Syncing version $VER from tag $INPUT_TAG..."
+              node -e "const fs = require('fs'); const p = JSON.parse(fs.readFileSync('package.json','utf8')); p.version = process.argv[1]; fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');" "$VER"
+              sed -i -E 's/^version = ".*?"/version = "'"$VER"'"/' src-tauri/Cargo.toml
+            fi
+          fi
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Tauri Linux bundles (.deb, .rpm, .AppImage)
+        run: npx tauri build --config src-tauri/tauri.linux.conf.json --bundles deb,rpm,appimage
+
+      - name: Bundle media libraries and XWayland wrapper into AppImage
+        run: |
+          set -euo pipefail
+          APPIMAGE_PATH="$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' | head -n 1)"
+          if [ -z "$APPIMAGE_PATH" ]; then
+            echo "ERROR: No .AppImage found in src-tauri/target/release/bundle/appimage"
+            exit 1
+          fi
+          echo "Repacking AppImage: $APPIMAGE_PATH"
+
+          WORK_DIR="$(mktemp -d)"
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          cp "$APPIMAGE_PATH" "$WORK_DIR/orig.AppImage"
+          chmod +x "$WORK_DIR/orig.AppImage"
+          (cd "$WORK_DIR" && APPIMAGE_EXTRACT_AND_RUN=1 ./orig.AppImage --appimage-extract > /dev/null)
+
+          ROOT="$WORK_DIR/squashfs-root"
+          mkdir -p "$ROOT/usr/lib" "$ROOT/usr/bin"
+
+          # Bundle libmpv.so* if missing
+          if ! compgen -G "$ROOT/usr/lib/libmpv.so*" > /dev/null; then
+            echo "Bundling libmpv.so* into AppImage..."
+            cp -a /usr/lib/x86_64-linux-gnu/libmpv.so* "$ROOT/usr/lib/"
+          else
+            echo "libmpv.so* already present in AppImage."
+          fi
+
+          # Bundle libmediainfo.so* if missing
+          if ! compgen -G "$ROOT/usr/lib/libmediainfo.so*" > /dev/null; then
+            echo "Bundling libmediainfo.so* into AppImage..."
+            cp -a /usr/lib/x86_64-linux-gnu/libmediainfo.so* "$ROOT/usr/lib/"
+          else
+            echo "libmediainfo.so* already present in AppImage."
+          fi
+
+          # Bundle ffmpeg binary if missing
+          if [ ! -x "$ROOT/usr/bin/ffmpeg" ]; then
+            echo "Bundling ffmpeg binary into AppImage..."
+            cp -L "$(command -v ffmpeg)" "$ROOT/usr/bin/ffmpeg"
+            chmod +x "$ROOT/usr/bin/ffmpeg"
+          else
+            echo "ffmpeg already present in AppImage."
+          fi
+
+          # Inject XWayland default so Wayland sessions use X11/XWayland for libmpv wid embedding
+          if [ -f "$ROOT/AppRun" ] && ! grep -q 'GDK_BACKEND' "$ROOT/AppRun"; then
+            echo "Injecting GDK_BACKEND=x11 fallback into AppRun..."
+            awk 'NR==1{print; print "export GDK_BACKEND=\"${GDK_BACKEND:-x11}\""; next} {print}' "$ROOT/AppRun" > "$ROOT/AppRun.tmp"
+            mv "$ROOT/AppRun.tmp" "$ROOT/AppRun"
+            chmod +x "$ROOT/AppRun"
+          fi
+
+          # Fetch appimagetool and repack
+          curl -sSL -o "$WORK_DIR/appimagetool" \
+            "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x "$WORK_DIR/appimagetool"
+
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$WORK_DIR/appimagetool" "$ROOT" "$WORK_DIR/repacked.AppImage"
+          mv "$WORK_DIR/repacked.AppImage" "$APPIMAGE_PATH"
+          chmod +x "$APPIMAGE_PATH"
+          echo "Successfully repacked $APPIMAGE_PATH"
+
+      - name: Collect Linux artifacts and generate checksums-linux.json
+        run: |
+          set -euo pipefail
+          mkdir -p linux-artifacts
+          cp src-tauri/target/release/bundle/deb/*.deb linux-artifacts/
+          cp src-tauri/target/release/bundle/rpm/*.rpm linux-artifacts/
+          cp src-tauri/target/release/bundle/appimage/*.AppImage linux-artifacts/
+
+          ARTIFACTS=()
+          for f in linux-artifacts/*; do
+            ARTIFACTS+=("../$f")
+          done
+
+          (cd src-tauri && cargo run --release -q --example gen_checksums -- -o ../linux-artifacts/checksums-linux.json "${ARTIFACTS[@]}")
+          cp linux-artifacts/checksums-linux.json checksums-linux.json
+          echo "--- checksums-linux.json ---"
+          cat checksums-linux.json
+
+      - name: Upload Linux workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-bundles
+          path: |
+            linux-artifacts/*.deb
+            linux-artifacts/*.rpm
+            linux-artifacts/*.AppImage
+            linux-artifacts/checksums-linux.json
+
+      - name: Upload Linux artifacts to GitHub Release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          # Wait briefly for release creation when running in parallel with publish-tauri
+          for i in $(seq 1 30); do
+            if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+              break
+            fi
+            echo "Waiting for release $RELEASE_TAG to exist ($i/30)..."
+            sleep 10
+          done
+          gh release upload "$RELEASE_TAG" \
+            linux-artifacts/*.deb \
+            linux-artifacts/*.rpm \
+            linux-artifacts/*.AppImage \
+            linux-artifacts/checksums-linux.json \
+            --clobber

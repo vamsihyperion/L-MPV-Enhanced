@@ -1123,6 +1123,14 @@ fn collect_os_diagnostics() -> (String, String) {
             return (format!("{normalized} ({arch})"), build);
         }
     }
+    #[cfg(not(windows))]
+    {
+        return (
+            format!("{} ({})", std::env::consts::OS, std::env::consts::ARCH),
+            String::new(),
+        );
+    }
+    #[cfg(windows)]
     ("Windows (x86_64)".to_string(), String::new())
 }
 
@@ -1266,7 +1274,16 @@ pub fn open_path_in_explorer(path: String) -> Result<(), String> {
     }
     #[cfg(not(windows))]
     {
-        return Err("Только Windows".into());
+        let open_target = if canonical_target.is_file() {
+            canonical_target.parent().unwrap_or(&canonical_target)
+        } else {
+            &canonical_target
+        };
+        std::process::Command::new("xdg-open")
+            .arg(open_target)
+            .spawn()
+            .map_err(|e| format!("Failed to open file manager: {e}"))?;
+        return Ok(());
     }
 }
 

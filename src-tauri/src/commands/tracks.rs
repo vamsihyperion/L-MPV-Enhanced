@@ -1173,13 +1173,26 @@ pub fn load_external_tracks_for_file(
 /// Resolves path to the bundled or system FFmpeg executable.
 fn resolve_ffmpeg_path() -> Result<PathBuf, String> {
     let exe_dir = get_app_dir()?;
-    let candidates = [
+    #[cfg(windows)]
+    let candidates = vec![
         exe_dir.join("ffmpeg.exe"),
         exe_dir.join("binaries").join("ffmpeg.exe"),
         PathBuf::from("ffmpeg.exe"),
         PathBuf::from("src-tauri/binaries/ffmpeg.exe"),
         PathBuf::from("Portable-L-MPV/ffmpeg.exe"),
     ];
+    #[cfg(not(windows))]
+    let candidates = {
+        let mut c = vec![
+            exe_dir.join("ffmpeg"),
+            exe_dir.join("..").join("bin").join("ffmpeg"),
+            exe_dir.join("binaries").join("ffmpeg"),
+        ];
+        if let Some(appdir) = std::env::var_os("APPDIR") {
+            c.push(PathBuf::from(appdir).join("usr").join("bin").join("ffmpeg"));
+        }
+        c
+    };
     for candidate in candidates {
         if candidate.exists() {
             return Ok(candidate);

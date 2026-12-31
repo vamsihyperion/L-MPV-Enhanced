@@ -5,6 +5,8 @@
 //! in a media container (video, audio tracks, subtitles, codecs, encoding parameters).
 
 use std::os::raw::c_void;
+#[cfg(not(windows))]
+use std::os::raw::c_char;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use libloading::{Library, Symbol};
@@ -25,6 +27,12 @@ static MEDIAINFO_API: OnceLock<Result<MediaInfoApi, String>> = OnceLock::new();
 static REPORT_CACHE: OnceLock<std::sync::Mutex<crate::media_report_cache::ReportCache<DetailedMediaInfo>>> = OnceLock::new();
 
 /// Set of dynamically loaded MediaInfo C-API symbols.
+///
+/// On Windows, `MediaInfo_Open` / `MediaInfo_Inform` / `MediaInfo_Option` take
+/// UTF-16 (`*const u16`) strings. On Unix/Linux, `wchar_t` is 32-bit UTF-32, so
+/// we bind the ANSI/UTF-8 `MediaInfoA_*` variants taking `*const c_char` and
+/// request `CharSet=UTF-8`.
+#[cfg(windows)]
 struct MediaInfoApi {
     _lib: &'static Library,
     new_fn: Symbol<'static, unsafe extern "C" fn() -> *mut c_void>,
@@ -34,6 +42,18 @@ struct MediaInfoApi {
     inform_fn: Symbol<'static, unsafe extern "C" fn(*mut c_void, usize) -> *const u16>,
     #[allow(dead_code)]
     option_fn: Symbol<'static, unsafe extern "C" fn(*mut c_void, *const u16, *const u16) -> *const u16>,
+}
+
+#[cfg(not(windows))]
+struct MediaInfoApi {
+    _lib: &'static Library,
+    new_fn: Symbol<'static, unsafe extern "C" fn() -> *mut c_void>,
+    delete_fn: Symbol<'static, unsafe extern "C" fn(*mut c_void)>,
+    open_fn: Symbol<'static, unsafe extern "C" fn(*mut c_void, *const c_char) -> usize>,
+    close_fn: Symbol<'static, unsafe extern "C" fn(*mut c_void)>,
+    inform_fn: Symbol<'static, unsafe extern "C" fn(*mut c_void, usize) -> *const c_char>,
+    #[allow(dead_code)]
+    option_fn: Symbol<'static, unsafe extern "C" fn(*mut c_void, *const c_char, *const c_char) -> *const c_char>,
 }
 
 unsafe impl Send for MediaInfoApi {}
@@ -48,14 +68,14 @@ impl MediaInfoApi {
             .map_err(|e| e.clone())
     }
 
-    /// Loads mediainfo.dll and binds required functions.
+    /// Loads mediainfo library and binds required functions.
     fn load() -> Result<Self, String> {
         let dll_path = find_mediainfo_dll()?;
-        
+
         unsafe {
             let lib = Library::new(&dll_path).map_err(|e| {
                 format!(
-                    "Не удалось динамически загрузить mediainfo.dll по пути '{}': {}",
+                    "Не удалось динамически загрузить MediaInfo по пути '{}': {}",
                     dll_path.display(),
                     e
                 )
@@ -70,18 +90,35 @@ impl MediaInfoApi {
             let delete_fn = static_lib
                 .get(b"MediaInfo_Delete\0")
                 .map_err(|e| format!("Не найдена функция MediaInfo_Delete: {e}"))?;
-            let open_fn = static_lib
-                .get(b"MediaInfo_Open\0")
-                .map_err(|e| format!("Не найдена функция MediaInfo_Open: {e}"))?;
             let close_fn = static_lib
                 .get(b"MediaInfo_Close\0")
                 .map_err(|e| format!("Не найдена функция MediaInfo_Close: {e}"))?;
-            let inform_fn = static_lib
-                .get(b"MediaInfo_Inform\0")
-                .map_err(|e| format!("Не найдена функция MediaInfo_Inform: {e}"))?;
-            let option_fn = static_lib
-                .get(b"MediaInfo_Option\0")
-                .map_err(|e| format!("Не найдена функция MediaInfo_Option: {e}"))?;
+
+            #[cfg(windows)]
+            let (open_fn, inform_fn, option_fn) = (
+                static_lib
+                    .get(b"MediaInfo_Open\0")
+                    .map_err(|e| format!("Не найдена функция MediaInfo_Open: {e}"))?,
+                static_lib
+                    .get(b"MediaInfo_Inform\0")
+                    .map_err(|e| format!("Не найдена функция MediaInfo_Inform: {e}"))?,
+                static_lib
+                    .get(b"MediaInfo_Option\0")
+                    .map_err(|e| format!("Не найдена функция MediaInfo_Option: {e}"))?,
+            );
+
+            #[cfg(not(windows))]
+            let (open_fn, inform_fn, option_fn) = (
+                static_lib
+                    .get(b"MediaInfoA_Open\0")
+                    .map_err(|e| format!("Не найдена функция MediaInfoA_Open: {e}"))?,
+                static_lib
+                    .get(b"MediaInfoA_Inform\0")
+                    .map_err(|e| format!("Не найдена функция MediaInfoA_Inform: {e}"))?,
+                static_lib
+                    .get(b"MediaInfoA_Option\0")
+                    .map_err(|e| format!("Не найдена функция MediaInfoA_Option: {e}"))?,
+            );
 
             Ok(Self {
                 _lib: static_lib,
@@ -96,7 +133,8 @@ impl MediaInfoApi {
     }
 }
 
-/// Searches for mediainfo.dll across a list of standard candidate paths.
+/// Searches for the MediaInfo shared library across standard candidate paths.
+#[cfg(windows)]
 pub fn find_mediainfo_dll() -> Result<PathBuf, String> {
     let mut candidates = Vec::new();
 
@@ -129,14 +167,65 @@ pub fn find_mediainfo_dll() -> Result<PathBuf, String> {
     Err(msg)
 }
 
+/// Searches for `libmediainfo.so.0` / `libmediainfo.so` on Linux, falling back
+/// to bare sonames so `ldconfig` resolves system-installed packages.
+#[cfg(not(windows))]
+pub fn find_mediainfo_dll() -> Result<PathBuf, String> {
+    let mut candidates = Vec::new();
+
+    if let Ok(exe_path) = std::env::current_exe() {
+        if let Some(exe_dir) = exe_path.parent() {
+            candidates.push(exe_dir.join("libmediainfo.so.0"));
+            candidates.push(exe_dir.join("lib").join("libmediainfo.so.0"));
+            candidates.push(exe_dir.join("resources").join("libmediainfo.so.0"));
+        }
+    }
+
+    if let Some(appdir) = std::env::var_os("APPDIR") {
+        let usr_lib = PathBuf::from(appdir).join("usr").join("lib");
+        candidates.push(usr_lib.join("libmediainfo.so.0"));
+        candidates.push(usr_lib.join("libmediainfo.so"));
+    }
+
+    for candidate in &candidates {
+        if candidate.exists() {
+            return Ok(candidate.clone());
+        }
+    }
+
+    // Probe bare sonames via the dynamic linker (ldconfig / LD_LIBRARY_PATH).
+    for soname in ["libmediainfo.so.0", "libmediainfo.so"] {
+        if unsafe { Library::new(soname) }.is_ok() {
+            return Ok(PathBuf::from(soname));
+        }
+    }
+
+    let msg = format!(
+        "libmediainfo.so.0 / libmediainfo.so not found. Checked paths: {:?} and system library search path",
+        candidates
+    );
+    crate::logging::log_warn("mediainfo", &msg);
+    Err(msg)
+}
+
 /// Retrieves MediaInfo library version by calling C-API Option("Info_Version").
 pub fn get_mediainfo_version() -> Result<String, String> {
     let api = MediaInfoApi::get()?;
-    let option = to_wide("Info_Version");
-    let empty = to_wide("");
     unsafe {
-        let ptr = (api.option_fn)(std::ptr::null_mut(), option.as_ptr(), empty.as_ptr());
-        let ver = from_wide_ptr(ptr);
+        #[cfg(windows)]
+        let ver = {
+            let option = to_wide("Info_Version");
+            let empty = to_wide("");
+            let ptr = (api.option_fn)(std::ptr::null_mut(), option.as_ptr(), empty.as_ptr());
+            from_wide_ptr(ptr)
+        };
+        #[cfg(not(windows))]
+        let ver = {
+            let option = std::ffi::CString::new("Info_Version").map_err(|e| e.to_string())?;
+            let empty = std::ffi::CString::new("").map_err(|e| e.to_string())?;
+            let ptr = (api.option_fn)(std::ptr::null_mut(), option.as_ptr(), empty.as_ptr());
+            from_cstr_ptr(ptr)
+        };
         let trimmed = ver.trim();
         if trimmed.is_empty() {
             crate::logging::log_warn_throttled(
@@ -152,11 +241,13 @@ pub fn get_mediainfo_version() -> Result<String, String> {
 }
 
 /// Converts a string slice into a null-terminated UTF-16 buffer.
+#[cfg(windows)]
 fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 /// Reads a null-terminated UTF-16 string from a native pointer.
+#[cfg(windows)]
 unsafe fn from_wide_ptr(ptr: *const u16) -> String {
     if ptr.is_null() {
         return String::new();
@@ -169,7 +260,16 @@ unsafe fn from_wide_ptr(ptr: *const u16) -> String {
     String::from_utf16_lossy(slice)
 }
 
-/// Performs technical analysis of a media file via MediaInfo.dll.
+/// Reads a null-terminated UTF-8/ANSI string from a native pointer (Linux `MediaInfoA_*`).
+#[cfg(not(windows))]
+unsafe fn from_cstr_ptr(ptr: *const c_char) -> String {
+    if ptr.is_null() {
+        return String::new();
+    }
+    std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned()
+}
+
+/// Performs technical analysis of a media file via MediaInfo.
 ///
 /// Opens the specified file through MediaInfoLib in standard compact mode
 /// and extracts a comprehensive text report of all streams and metadata.
@@ -189,7 +289,6 @@ pub fn analyze_media_file<P: AsRef<Path>>(path: P) -> Result<DetailedMediaInfo, 
     }
 
     let api = MediaInfoApi::get()?;
-    let wide_path = to_wide(&path_str);
 
     unsafe {
         let handle = (api.new_fn)();
@@ -198,7 +297,20 @@ pub fn analyze_media_file<P: AsRef<Path>>(path: P) -> Result<DetailedMediaInfo, 
         }
 
         // Open media file for analysis
-        let open_res = (api.open_fn)(handle, wide_path.as_ptr());
+        #[cfg(windows)]
+        let open_res = {
+            let wide_path = to_wide(&path_str);
+            (api.open_fn)(handle, wide_path.as_ptr())
+        };
+        #[cfg(not(windows))]
+        let open_res = {
+            let charset_opt = c"CharSet";
+            let utf8_val = c"UTF-8";
+            let _ = (api.option_fn)(handle, charset_opt.as_ptr(), utf8_val.as_ptr());
+            let c_path = std::ffi::CString::new(path_str.as_ref())
+                .map_err(|e| format!("Invalid path for MediaInfo: {e}"))?;
+            (api.open_fn)(handle, c_path.as_ptr())
+        };
         if open_res == 0 {
             (api.delete_fn)(handle);
             return Err(format!(
@@ -209,7 +321,10 @@ pub fn analyze_media_file<P: AsRef<Path>>(path: P) -> Result<DetailedMediaInfo, 
 
         // Retrieve clean classic text report
         let text_ptr = (api.inform_fn)(handle, 0);
+        #[cfg(windows)]
         let text_report = from_wide_ptr(text_ptr);
+        #[cfg(not(windows))]
+        let text_report = from_cstr_ptr(text_ptr);
 
         // Close file and release library handle
         (api.close_fn)(handle);

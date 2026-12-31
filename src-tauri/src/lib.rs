@@ -62,15 +62,19 @@ pub fn run() {
     });
 
     // Full WebView2 isolation: localStorage, cache, and profile are stored in the selected directory
+    #[cfg(windows)]
     std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", &webview_dir);
 
     // Optimize font rendering and hinting in Chromium WebView2 for Full HD (96 DPI) displays
+    #[cfg(windows)]
     if std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_err() {
         std::env::set_var(
             "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
             "--enable-font-antialiasing --enable-lcd-text --font-render-hinting=medium",
         );
     }
+    #[cfg(not(windows))]
+    let _ = &webview_dir;
 
     startup_profiler::mark("env_and_paths");
     let settings = startup_profiler::measure("load_portable_settings", || {

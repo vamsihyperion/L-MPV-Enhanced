@@ -373,10 +373,18 @@ pub fn resolve_startup_adapter(settings: &AppSettings) -> Option<GpuAdapterInfo>
 
 /// Returns recommended hardware decoder token for a given adapter.
 pub fn recommended_hwdec_for_adapter(adapter: &GpuAdapterInfo) -> &'static str {
-    if adapter.vendor_id == 0x10DE {
-        "nvdec"
-    } else {
-        "d3d11va"
+    #[cfg(windows)]
+    {
+        if adapter.vendor_id == 0x10DE {
+            "nvdec"
+        } else {
+            "d3d11va"
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = adapter;
+        "auto-safe"
     }
 }
 
@@ -394,10 +402,13 @@ pub fn get_gpu_settings(state: State<'_, PlayerState>) -> GpuSettingsState {
         .clone()
         .unwrap_or_else(|| "smart".to_string());
     let selected_adapter = settings.gpu_adapter.clone().unwrap_or_default();
+    #[cfg(windows)]
     let active_adapter = state
         .mpv
         .get_property_string("d3d11-adapter")
         .unwrap_or_default();
+    #[cfg(not(windows))]
+    let active_adapter = String::new();
     let active_resolved = if !active_adapter.is_empty() {
         active_adapter
     } else {
@@ -440,6 +451,7 @@ pub fn set_gpu_mode(
     let target_name = target.as_ref().map(|g| g.name.clone()).unwrap_or_default();
 
     // Update hwdec to match adapter cleanly when user is on auto/nvdec/d3d11va.
+    #[cfg(windows)]
     if let Some(ref gpu) = target {
         let cur_hwdec = state
             .mpv
@@ -457,6 +469,7 @@ pub fn set_gpu_mode(
 
     // Attempt live d3d11-adapter update + VO reinit preserving position and pause state.
     let mut applied_live = false;
+    #[cfg(windows)]
     if !target_name.is_empty() {
         let was_paused = state
             .mpv
@@ -493,6 +506,11 @@ pub fn set_gpu_mode(
                 }
             }
         }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = &state;
+        applied_live = true;
     }
 
     Ok(GpuApplyResult {
