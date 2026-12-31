@@ -1,0 +1,180 @@
+//! Native Linux `mpv_render_context` (OpenGL) embedding inside a GTK3 `GLArea`.
+//!
+//! Places a `gtk::GLArea` (video layer) behind Tauri's transparent `WebKitWebView`
+//! inside a `gtk::Overlay`. Works natively on both Wayland and X11/XWayland with
+//! zero separate `mpv` window and zero `vo_x11_init` assertion crashes.
+
+use crate::commands::PlayerState;
+use crate::logging;
+use gdk::RGBA;
+use gtk::prelude::*;
+use std::ffi::{c_char, c_int, c_void};
+use tauri::{AppHandle, Manager, WebviewWindow};
+use webkit2gtk::{WebView, WebViewExt};
+
+const GL_FRAMEBUFFER_BINDING: u32 = 0x8CA6;
+
+unsafe extern "C" fn gl_get_proc_address(_ctx: *mut c_void, name: *const c_char) -> *mut c_void {
+    type ProcGetter = unsafe extern "C" fn(*const c_char) -> *mut c_void;
+
+    let sym = libc::dlsym(libc::RTLD_DEFAULT, b"eglGetProcAddress\0".as_ptr().cast());
+    if !sym.is_null() {
+        let f: ProcGetter = std::mem::transmute(sym);
+        let p = f(name);
+        if !p.is_null() {
+            return p;
+        }
+    }
+
+    let sym_glx = libc::dlsym(
+        libc::RTLD_DEFAULT,
+        b"glXGetProcAddressARB\0".as_ptr().cast(),
+    );
+    if !sym_glx.is_null() {
+        let f: ProcGetter = std::mem::transmute(sym_glx);
+        let p = f(name);
+        if !p.is_null() {
+            return p;
+        }
+    }
+
+    libc::dlsym(libc::RTLD_DEFAULT, name)
+}
+
+unsafe fn current_gl_fbo() -> c_int {
+    type GlGetIntegerv = unsafe extern "C" fn(pname: u32, data: *mut c_int);
+    let sym = gl_get_proc_address(std::ptr::null_mut(), b"glGetIntegerv\0".as_ptr().cast());
+    if sym.is_null() {
+        return 0;
+    }
+    let f: GlGetIntegerv = std::mem::transmute(sym);
+    let mut fbo: c_int = 0;
+    f(GL_FRAMEBUFFER_BINDING, &mut fbo);
+    fbo
+}
+
+struct GlAreaUpdateCtx {
+    gl_area_weak: glib::SendWeakRef<gtk::GLArea>,
+}
+
+unsafe extern "C" fn on_mpv_render_update(cb_ctx: *mut c_void) {
+    if cb_ctx.is_null() {
+        return;
+    }
+    let ctx = &*(cb_ctx as *const GlAreaUpdateCtx);
+    let weak = ctx.gl_area_weak.clone();
+    glib::idle_add_once(move || {
+        if let Some(area) = weak.upgrade() {
+            area.queue_render();
+        }
+    });
+}
+
+fn find_and_make_webview_transparent(widget: &gtk::Widget) -> bool {
+    if let Ok(wv) = widget.clone().downcast::<WebView>() {
+        wv.set_background_color(&RGBA::new(0.0, 0.0, 0.0, 0.0));
+        return true;
+    }
+    if let Ok(container) = widget.clone().downcast::<gtk::Container>() {
+        let mut found = false;
+        for child in container.children() {
+            if find_and_make_webview_transparent(&child) {
+                found = true;
+            }
+        }
+        return found;
+    }
+    false
+}
+
+/// Wraps the existing Tauri WebKitGTK view in a `gtk::Overlay` over a `gtk::GLArea`
+/// and binds `mpv_render_context` (OpenGL) to it.
+pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
+    let Ok(gtk_win) = window.gtk_window() else {
+        logging::log_error("mpv-gl", "Failed to acquire GTK window for GLArea embedding");
+        return;
+    };
+
+    let Some(existing_child) = gtk_win.child() else {
+        logging::log_error("mpv-gl", "GTK window has no child widget to overlay");
+        return;
+    };
+
+    let transparent_ok = find_and_make_webview_transparent(&existing_child);
+    if !transparent_ok {
+        logging::log_warn(
+            "mpv-gl",
+            "Could not locate WebKitWebView to set transparent background",
+        );
+    }
+
+    gtk_win.remove(&existing_child);
+    existing_child.set_hexpand(true);
+    existing_child.set_vexpand(true);
+
+    let gl_area = gtk::GLArea::new();
+    gl_area.set_has_alpha(false);
+    gl_area.set_auto_render(false);
+    gl_area.set_hexpand(true);
+    gl_area.set_vexpand(true);
+
+    let overlay = gtk::Overlay::new();
+    overlay.set_hexpand(true);
+    overlay.set_vexpand(true);
+    overlay.add(&gl_area);
+    overlay.add_overlay(&existing_child);
+    overlay.set_overlay_pass_through(&existing_child, false);
+
+    gtk_win.add(&overlay);
+    overlay.show_all();
+
+    let app_realize = app.clone();
+    let app_render = app.clone();
+    let app_unrealize = app.clone();
+    let gl_weak: glib::SendWeakRef<gtk::GLArea> = gl_area.downgrade().into();
+
+    gl_area.connect_realize(move |area| {
+        area.make_current();
+        if let Some(err) = area.error() {
+            let msg = format!("GTK GLArea realize failed: {err}");
+            eprintln!("[L-MPV] {msg}");
+            logging::log_error("mpv-gl", &msg);
+            return;
+        }
+        let state = app_realize.state::<PlayerState>();
+        let ctx_ptr = Box::into_raw(Box::new(GlAreaUpdateCtx {
+            gl_area_weak: gl_weak.clone(),
+        })) as *mut c_void;
+        if let Err(err) = state.mpv.init_render_context_gl(
+            gl_get_proc_address,
+            on_mpv_render_update,
+            ctx_ptr,
+        ) {
+            unsafe {
+                drop(Box::from_raw(ctx_ptr as *mut GlAreaUpdateCtx));
+            }
+            let msg = format!("Failed to initialize mpv OpenGL render context: {err}");
+            eprintln!("[L-MPV] {msg}");
+            logging::log_error("mpv-gl", &msg);
+        } else {
+            println!("[L-MPV] Bound mpv_render_context (OpenGL) to GTK GLArea");
+        }
+    });
+
+    gl_area.connect_render(move |area, _gl_ctx| {
+        let scale = area.scale_factor().max(1);
+        let width = area.allocated_width().max(1) * scale;
+        let height = area.allocated_height().max(1) * scale;
+        let fbo = unsafe { current_gl_fbo() };
+        let state = app_render.state::<PlayerState>();
+        if let Err(err) = state.mpv.render_gl_frame(fbo, width, height) {
+            logging::log_warn("mpv-gl", &err);
+        }
+        glib::Propagation::Stop
+    });
+
+    gl_area.connect_unrealize(move |_area| {
+        let state = app_unrealize.state::<PlayerState>();
+        state.mpv.destroy_render_context();
+    });
+}

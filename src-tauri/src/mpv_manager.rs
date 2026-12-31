@@ -79,6 +79,48 @@ struct MpvHandle {
     _private: [u8; 0],
 }
 
+#[cfg(target_os = "linux")]
+#[repr(C)]
+pub struct MpvRenderContext {
+    _private: [u8; 0],
+}
+
+#[cfg(target_os = "linux")]
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct MpvRenderParam {
+    pub param_type: c_int,
+    pub data: *mut c_void,
+}
+
+#[cfg(target_os = "linux")]
+#[repr(C)]
+pub struct MpvOpenglInitParams {
+    pub get_proc_address:
+        Option<unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char) -> *mut c_void>,
+    pub get_proc_address_ctx: *mut c_void,
+}
+
+#[cfg(target_os = "linux")]
+#[repr(C)]
+pub struct MpvOpenglFbo {
+    pub fbo: c_int,
+    pub w: c_int,
+    pub h: c_int,
+    pub internal_format: c_int,
+}
+
+#[cfg(target_os = "linux")]
+const MPV_RENDER_PARAM_INVALID: c_int = 0;
+#[cfg(target_os = "linux")]
+const MPV_RENDER_PARAM_API_TYPE: c_int = 1;
+#[cfg(target_os = "linux")]
+const MPV_RENDER_PARAM_OPENGL_INIT_PARAMS: c_int = 2;
+#[cfg(target_os = "linux")]
+const MPV_RENDER_PARAM_OPENGL_FBO: c_int = 3;
+#[cfg(target_os = "linux")]
+const MPV_RENDER_PARAM_FLIP_Y: c_int = 4;
+
 // ─── Dynamically loaded functions ────────────────────────
 struct MpvApi {
     _lib: Library,
@@ -135,6 +177,33 @@ struct MpvApi {
             data: *const c_char,
         ) -> c_int,
     >,
+    #[cfg(target_os = "linux")]
+    render_context_create: Symbol<
+        'static,
+        unsafe extern "C" fn(
+            res: *mut *mut MpvRenderContext,
+            mpv: *mut MpvHandle,
+            params: *mut MpvRenderParam,
+        ) -> c_int,
+    >,
+    #[cfg(target_os = "linux")]
+    render_context_free: Symbol<'static, unsafe extern "C" fn(ctx: *mut MpvRenderContext)>,
+    #[cfg(target_os = "linux")]
+    render_context_render: Symbol<
+        'static,
+        unsafe extern "C" fn(ctx: *mut MpvRenderContext, params: *mut MpvRenderParam) -> c_int,
+    >,
+    #[cfg(target_os = "linux")]
+    render_context_set_update_callback: Symbol<
+        'static,
+        unsafe extern "C" fn(
+            ctx: *mut MpvRenderContext,
+            callback: Option<unsafe extern "C" fn(cb_ctx: *mut c_void)>,
+            callback_ctx: *mut c_void,
+        ),
+    >,
+    #[cfg(target_os = "linux")]
+    render_context_report_swap: Symbol<'static, unsafe extern "C" fn(ctx: *mut MpvRenderContext)>,
 }
 
 unsafe impl Send for MpvApi {}
@@ -230,6 +299,45 @@ impl MpvApi {
                 .map_err(|e| e.to_string())?,
         );
 
+        #[cfg(target_os = "linux")]
+        let render_context_create = std::mem::transmute(
+            lib.get::<unsafe extern "C" fn(
+                res: *mut *mut MpvRenderContext,
+                mpv: *mut MpvHandle,
+                params: *mut MpvRenderParam,
+            ) -> c_int>(b"mpv_render_context_create\0")
+                .map_err(|e| e.to_string())?,
+        );
+        #[cfg(target_os = "linux")]
+        let render_context_free = std::mem::transmute(
+            lib.get::<unsafe extern "C" fn(ctx: *mut MpvRenderContext)>(b"mpv_render_context_free\0")
+                .map_err(|e| e.to_string())?,
+        );
+        #[cfg(target_os = "linux")]
+        let render_context_render = std::mem::transmute(
+            lib.get::<unsafe extern "C" fn(
+                ctx: *mut MpvRenderContext,
+                params: *mut MpvRenderParam,
+            ) -> c_int>(b"mpv_render_context_render\0")
+                .map_err(|e| e.to_string())?,
+        );
+        #[cfg(target_os = "linux")]
+        let render_context_set_update_callback = std::mem::transmute(
+            lib.get::<unsafe extern "C" fn(
+                ctx: *mut MpvRenderContext,
+                callback: Option<unsafe extern "C" fn(cb_ctx: *mut c_void)>,
+                callback_ctx: *mut c_void,
+            )>(b"mpv_render_context_set_update_callback\0")
+                .map_err(|e| e.to_string())?,
+        );
+        #[cfg(target_os = "linux")]
+        let render_context_report_swap = std::mem::transmute(
+            lib.get::<unsafe extern "C" fn(ctx: *mut MpvRenderContext)>(
+                b"mpv_render_context_report_swap\0",
+            )
+            .map_err(|e| e.to_string())?,
+        );
+
         Ok(Self {
             _lib: lib,
             create,
@@ -244,6 +352,16 @@ impl MpvApi {
             free_node_contents,
             set_property,
             set_property_string,
+            #[cfg(target_os = "linux")]
+            render_context_create,
+            #[cfg(target_os = "linux")]
+            render_context_free,
+            #[cfg(target_os = "linux")]
+            render_context_render,
+            #[cfg(target_os = "linux")]
+            render_context_set_update_callback,
+            #[cfg(target_os = "linux")]
+            render_context_report_swap,
         })
     }
 }
@@ -266,6 +384,8 @@ impl Drop for MpvNodeResultGuard<'_> {
 
 pub struct MpvManager {
     handle: Mutex<*mut MpvHandle>,
+    #[cfg(target_os = "linux")]
+    render_ctx: Mutex<*mut MpvRenderContext>,
     api: MpvApi,
     event_monitor: Mutex<Option<event_monitor::EventMonitor>>,
     track_cache: Mutex<Option<track_queries::CachedTrackInfo>>,
@@ -281,11 +401,120 @@ impl MpvManager {
     fn from_raw_parts(handle: *mut MpvHandle, api: MpvApi) -> Self {
         Self {
             handle: Mutex::new(handle),
+            #[cfg(target_os = "linux")]
+            render_ctx: Mutex::new(std::ptr::null_mut()),
             api,
             event_monitor: Mutex::new(None),
             track_cache: Mutex::new(None),
             ai_upscale_active: std::sync::atomic::AtomicBool::new(false),
             audio_switch_generation: std::sync::atomic::AtomicU64::new(0),
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn init_render_context_gl(
+        &self,
+        get_proc_address: unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char) -> *mut c_void,
+        update_cb: unsafe extern "C" fn(cb_ctx: *mut c_void),
+        update_ctx: *mut c_void,
+    ) -> Result<(), String> {
+        let mut rctx_guard = self
+            .render_ctx
+            .lock()
+            .map_err(|_| "render_ctx mutex poisoned".to_string())?;
+        if !(*rctx_guard).is_null() {
+            return Ok(());
+        }
+        let handle_guard = self
+            .handle
+            .lock()
+            .map_err(|_| "mpv handle mutex poisoned".to_string())?;
+        if (*handle_guard).is_null() {
+            return Err("mpv context is not initialized".to_string());
+        }
+
+        let api_type = CString::new("opengl").unwrap();
+        let mut gl_init = MpvOpenglInitParams {
+            get_proc_address: Some(get_proc_address),
+            get_proc_address_ctx: std::ptr::null_mut(),
+        };
+        let mut params = [
+            MpvRenderParam {
+                param_type: MPV_RENDER_PARAM_API_TYPE,
+                data: api_type.as_ptr() as *mut c_void,
+            },
+            MpvRenderParam {
+                param_type: MPV_RENDER_PARAM_OPENGL_INIT_PARAMS,
+                data: (&mut gl_init as *mut MpvOpenglInitParams).cast(),
+            },
+            MpvRenderParam {
+                param_type: MPV_RENDER_PARAM_INVALID,
+                data: std::ptr::null_mut(),
+            },
+        ];
+
+        let mut rctx: *mut MpvRenderContext = std::ptr::null_mut();
+        let rc = unsafe { (self.api.render_context_create)(&mut rctx, *handle_guard, params.as_mut_ptr()) };
+        if rc < 0 || rctx.is_null() {
+            return Err(format!("mpv_render_context_create failed with code {rc}"));
+        }
+        unsafe {
+            (self.api.render_context_set_update_callback)(rctx, Some(update_cb), update_ctx);
+        }
+        *rctx_guard = rctx;
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn render_gl_frame(&self, fbo: c_int, width: c_int, height: c_int) -> Result<(), String> {
+        let rctx_guard = self
+            .render_ctx
+            .lock()
+            .map_err(|_| "render_ctx mutex poisoned".to_string())?;
+        if (*rctx_guard).is_null() {
+            return Ok(());
+        }
+        let mut fbo_info = MpvOpenglFbo {
+            fbo,
+            w: width.max(1),
+            h: height.max(1),
+            internal_format: 0,
+        };
+        let mut flip_y: c_int = 1;
+        let mut params = [
+            MpvRenderParam {
+                param_type: MPV_RENDER_PARAM_OPENGL_FBO,
+                data: (&mut fbo_info as *mut MpvOpenglFbo).cast(),
+            },
+            MpvRenderParam {
+                param_type: MPV_RENDER_PARAM_FLIP_Y,
+                data: (&mut flip_y as *mut c_int).cast(),
+            },
+            MpvRenderParam {
+                param_type: MPV_RENDER_PARAM_INVALID,
+                data: std::ptr::null_mut(),
+            },
+        ];
+        let rc = unsafe { (self.api.render_context_render)(*rctx_guard, params.as_mut_ptr()) };
+        if rc < 0 {
+            return Err(format!("mpv_render_context_render failed with code {rc}"));
+        }
+        unsafe {
+            (self.api.render_context_report_swap)(*rctx_guard);
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn destroy_render_context(&self) {
+        if let Ok(mut rctx_guard) = self.render_ctx.lock() {
+            if !(*rctx_guard).is_null() {
+                unsafe {
+                    (self.api.render_context_set_update_callback)(*rctx_guard, None, std::ptr::null_mut());
+                    (self.api.render_context_free)(*rctx_guard);
+                }
+                *rctx_guard = std::ptr::null_mut();
+            }
         }
     }
 
@@ -509,11 +738,10 @@ impl MpvManager {
             #[cfg(not(windows))]
             {
                 let _ = &saved_settings;
-                // Pin OpenGL + x11egl on Linux X11/XWayland to prevent mpv's vo_x11_init
-                // assertion crash when probing Vulkan/Zink falls back after a failed DRI2 init.
-                Self::set_option(&api, handle, "vo", "gpu");
-                Self::set_option(&api, handle, "gpu-api", "opengl");
-                Self::set_option(&api, handle, "gpu-context", "x11egl");
+                // Render directly into the embedded GTK GLArea via mpv_render_context (OpenGL).
+                // Works natively on both Wayland and X11 with zero separate mpv window and
+                // zero vo_x11_init assertion crashes.
+                Self::set_option(&api, handle, "vo", "libmpv");
                 Self::set_option(&api, handle, "hwdec", "auto-safe");
             }
 
@@ -1078,6 +1306,8 @@ impl Drop for MpvManager {
         if let Some(mut monitor) = monitor {
             monitor.shutdown();
         }
+        #[cfg(target_os = "linux")]
+        self.destroy_render_context();
         if let Ok(handle) = self.handle.lock() {
             if !(*handle).is_null() {
                 unsafe {

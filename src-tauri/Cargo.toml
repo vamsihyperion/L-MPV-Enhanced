@@ -43,9 +43,12 @@ fast_image_resize = { version = "6", default-features = false, features = ["std"
 lofty = { version = "0.25", default-features = false, features = ["id3v2_compression_support"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+gdk = "0.18"
+glib = "0.18"
+gtk = "0.18"
 libc = "0.2"
-raw-window-handle = "0.6"
 souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+webkit2gtk = "2.0"
 
 [target.'cfg(windows)'.dependencies]
 souvlaki = { version = "0.9", default-features = false }

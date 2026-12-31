@@ -14,6 +14,8 @@ mod close_handling;
 pub mod commands;
 mod default_shaders;
 mod fonts_bundle;
+#[cfg(target_os = "linux")]
+mod linux_render;
 pub mod gpu_manager;
 mod liquid_glass;
 pub mod logging;
