@@ -114,7 +114,6 @@ jobs:
               NR==1 {
                 print
                 print "export LC_NUMERIC=C"
-                print "export WEBKIT_DISABLE_DMABUF_RENDERER=\"${WEBKIT_DISABLE_DMABUF_RENDERER:-1}\""
                 print "LMPV_HERE=\"$(/usr/bin/dirname \"$(/usr/bin/readlink -f \"$0\")\")\""
                 print "export LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:+${LD_LIBRARY_PATH}:}$LMPV_HERE/usr/lib\""
                 print "export PATH=\"${PATH:+${PATH}:}$LMPV_HERE/usr/bin\""
