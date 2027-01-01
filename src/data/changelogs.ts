@@ -6,6 +6,34 @@ import type { TourStep } from "./tourSteps";
  * Keys must be normalized semver strings without a leading "v" (newest first).
  */
 export const RELEASE_CHANGELOGS: Record<string, TourStep[]> = {
+  "2.0.7": [
+    {
+      id: "v207-video-menu",
+      badge: "What's New in v2.0.7",
+      title: "Frame Scale & Aspect Ratio Back in Video Menu",
+      summary:
+        "Quick framing and aspect ratio controls are right inside the Video right-click menu again.",
+      highlights: [
+        "Switch between Fit, Fill, and Stretch right from Right-Click → Video.",
+        "Pick Auto, 16:9, 16:10, 21:9 (Ultrawide), or 4:3 aspect ratios in one click.",
+      ],
+      icon: "monitor",
+      tip: "Right-click any playing video and open Video to jump straight to framing or HDR options.",
+    },
+    {
+      id: "v207-linux-yt",
+      badge: "Linux Beta Upgrade",
+      title: "Zero-Setup YouTube Playback on Linux",
+      summary:
+        "The Linux Beta AppImage is now completely self-contained for streaming and desktop playback.",
+      highlights: [
+        "Includes built-in YouTube streaming tools so fresh Linux systems need zero extra installs.",
+        "Updated Linux media engine with smoother playback, cleaner Wayland hints, and writable settings storage.",
+      ],
+      icon: "sparkles",
+      tip: "On Linux Wayland, press Alt + Space and choose Always on Top to pin the window.",
+    },
+  ],
   "2.0.6": [
     {
       id: "v206-window-gallery",
