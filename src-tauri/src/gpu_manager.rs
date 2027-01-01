@@ -629,27 +629,22 @@ pub fn set_video_property(
     if !allowed.contains(&key.as_str()) {
         return Err(format!("Unsupported video property: {key}"));
     }
+    if key == "deinterlace" {
+        return state.mpv.set_deinterlace_mode(&value);
+    }
+    #[cfg(target_os = "linux")]
+    if key == "audio-exclusive" {
+        return Ok(());
+    }
     // Safety guard: native DoP (`audio-spdif=dsd`) requires WASAPI Exclusive + 100% unity volume
     // + zero `af` filters (Peak Limiter / Normalization would force DSD→PCM decoding).
     if key == "audio-spdif" && value.to_ascii_lowercase().contains("dsd") {
+        #[cfg(windows)]
         let _ = state.mpv.set_property_string("audio-exclusive", "yes");
         let _ = state.mpv.set_property_string("volume", "100");
         let _ = state.mpv.set_property_string("af", "");
     }
-    match state.mpv.set_property_string(&key, &value) {
-        Ok(()) => Ok(()),
-        Err(err)
-            if (key == "gamut-mapping-mode" || key == "target-colorspace-hint")
-                && err.contains("code -8") =>
-        {
-            crate::logging::log_warn(
-                "hdr",
-                &format!("Skipping unsupported option '{key}' on older libmpv: {err}"),
-            );
-            Ok(())
-        }
-        Err(err) => Err(err),
-    }?;
+    state.mpv.set_property_string(&key, &value)?;
     if matches!(key.as_str(), "audio-exclusive" | "audio-spdif") {
         let _ = state.mpv.command("ao-reload");
     }

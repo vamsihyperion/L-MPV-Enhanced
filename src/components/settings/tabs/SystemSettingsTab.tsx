@@ -337,50 +337,54 @@ export function SystemSettingsTab(): React.ReactElement {
         onToggle={() => setOpenIntegration((current) => current === "logging" ? null : "logging")}
       />
 
-      <AccordionSection isOpen={openIntegration === "files"}
-        onToggle={() => {
-          setOpenIntegration((current) => current === "files" ? null : "files");
-          void checkContextMenuStatus();
-        }}
-        icon={<Link2 size={16} />} title={i.fileAssocTitle}>
-        <p className="system-settings__description">{i.fileAssocSubtitle}</p>
-        <div className="system-settings__actions">
-          <button type="button" disabled={busy} onClick={handleRegisterFileAssoc}
-            className="settings-action-btn settings-action-btn--primary">
-            {renderBusyIcon(isRegistering, <Link2 size={14} />)}
-            {isRegistering ? i.statusLinkingShort : i.btnLinkFiles}
-          </button>
-          <button type="button" onClick={handleOpenDefaultApps}
-            className="settings-action-btn settings-action-btn--secondary" title={i.btnWindowsParamsTooltip}>
-            <ExternalLink size={14} />{i.btnWindowsParams}
-          </button>
-          <button type="button" disabled={busy} onClick={handleUnregisterFileAssoc}
-            className="settings-action-btn settings-action-btn--danger" title={i.btnUnlinkFilesTooltip}>
-            {renderBusyIcon(isUnregistering, <Trash2 size={14} />)}
-            {isUnregistering ? i.statusUnlinkingShort : i.btnUnlinkFiles}
-          </button>
-        </div>
-      </AccordionSection>
+      {!(typeof navigator !== "undefined" && /linux/i.test(navigator.userAgent)) && (
+        <>
+          <AccordionSection isOpen={openIntegration === "files"}
+            onToggle={() => {
+              setOpenIntegration((current) => current === "files" ? null : "files");
+              void checkContextMenuStatus();
+            }}
+            icon={<Link2 size={16} />} title={i.fileAssocTitle}>
+            <p className="system-settings__description">{i.fileAssocSubtitle}</p>
+            <div className="system-settings__actions">
+              <button type="button" disabled={busy} onClick={handleRegisterFileAssoc}
+                className="settings-action-btn settings-action-btn--primary">
+                {renderBusyIcon(isRegistering, <Link2 size={14} />)}
+                {isRegistering ? i.statusLinkingShort : i.btnLinkFiles}
+              </button>
+              <button type="button" onClick={handleOpenDefaultApps}
+                className="settings-action-btn settings-action-btn--secondary" title={i.btnWindowsParamsTooltip}>
+                <ExternalLink size={14} />{i.btnWindowsParams}
+              </button>
+              <button type="button" disabled={busy} onClick={handleUnregisterFileAssoc}
+                className="settings-action-btn settings-action-btn--danger" title={i.btnUnlinkFilesTooltip}>
+                {renderBusyIcon(isUnregistering, <Trash2 size={14} />)}
+                {isUnregistering ? i.statusUnlinkingShort : i.btnUnlinkFiles}
+              </button>
+            </div>
+          </AccordionSection>
 
-      <AccordionSection isOpen={openIntegration === "explorer"}
-        onToggle={() => {
-          setOpenIntegration((current) => current === "explorer" ? null : "explorer");
-          void checkContextMenuStatus();
-        }}
-        icon={<FileText size={16} />} title={i.cmenuTitle}>
-        <p className="system-settings__description">{i.cmenuSubtitle}</p>
-        <div className="system-settings__actions">
-          <button type="button" disabled={busy} onClick={handleRegisterContextMenu}
-            className="settings-action-btn settings-action-btn--primary">
-            {renderBusyIcon(isContextMenuLoading, <FileText size={14} />)}
-            {isContextMenuLoading ? i.statusApplyingShort : i.btnAddCmenuShort}
-          </button>
-          <button type="button" disabled={busy} onClick={handleUnregisterContextMenu}
-            className="settings-action-btn settings-action-btn--danger">
-            <Trash2 size={14} />{i.btnRemoveCmenuShort}
-          </button>
-        </div>
-      </AccordionSection>
+          <AccordionSection isOpen={openIntegration === "explorer"}
+            onToggle={() => {
+              setOpenIntegration((current) => current === "explorer" ? null : "explorer");
+              void checkContextMenuStatus();
+            }}
+            icon={<FileText size={16} />} title={i.cmenuTitle}>
+            <p className="system-settings__description">{i.cmenuSubtitle}</p>
+            <div className="system-settings__actions">
+              <button type="button" disabled={busy} onClick={handleRegisterContextMenu}
+                className="settings-action-btn settings-action-btn--primary">
+                {renderBusyIcon(isContextMenuLoading, <FileText size={14} />)}
+                {isContextMenuLoading ? i.statusApplyingShort : i.btnAddCmenuShort}
+              </button>
+              <button type="button" disabled={busy} onClick={handleUnregisterContextMenu}
+                className="settings-action-btn settings-action-btn--danger">
+                <Trash2 size={14} />{i.btnRemoveCmenuShort}
+              </button>
+            </div>
+          </AccordionSection>
+        </>
+      )}
 
       {integrationLogs.length > 0 && <AccordionSection isOpen={logOpen}
         onToggle={() => setLogOpen((current) => !current)} icon={<FileText size={16} />}

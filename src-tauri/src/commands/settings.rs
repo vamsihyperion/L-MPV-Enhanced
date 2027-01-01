@@ -507,7 +507,7 @@ impl AppSettings {
     where
         F: FnOnce(&mut Self),
     {
-        let dir = get_app_dir()?;
+        let dir = super::fs_atomic::get_config_dir()?;
         Self::update(&dir, update)
     }
 
@@ -516,7 +516,7 @@ impl AppSettings {
         update: impl FnOnce(&mut Self),
     ) -> Result<(), String> {
         Self::update_audio_processing_at(
-            &get_app_dir()?,
+            &super::fs_atomic::get_config_dir()?,
             update,
             || mpv.get_property_string("af"),
             |chain| mpv.set_property_string("af", chain),
@@ -554,7 +554,7 @@ impl AppSettings {
     }
 
     pub fn load_portable_result() -> Result<Self, String> {
-        let dir = get_app_dir()?;
+        let dir = super::fs_atomic::get_config_dir()?;
         Self::load_result(&dir)
     }
 

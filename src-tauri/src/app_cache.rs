@@ -15,7 +15,7 @@ pub(crate) fn epoch() -> u64 {
     EPOCH.load(Ordering::Acquire)
 }
 pub(crate) fn root() -> Result<PathBuf, String> {
-    Ok(crate::commands::get_app_dir()?.join("data/cache"))
+    Ok(crate::commands::get_data_dir()?.join("cache"))
 }
 #[derive(Default, Serialize)]
 pub struct Usage {
