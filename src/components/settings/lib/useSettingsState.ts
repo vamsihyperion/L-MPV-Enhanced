@@ -59,7 +59,7 @@ export function useSettingsState() {
   const [autoSelectExternalAudio, setAutoSelectExternalAudio] = useState<boolean>(false);
   const [playNextOnEnd, setPlayNextOnEnd] = useState<boolean>(true);
   const [lockWindowAspectRatio, setLockWindowAspectRatio] = useState<boolean>(true);
-  const [appVersion, setAppVersion] = useState<string>("2.0.5");
+  const [appVersion, setAppVersion] = useState<string>("2.0.6");
   const [visibleButtons, setVisibleButtons] = useState<Record<string, boolean>>({});
   const [skipOpeningSeconds, setSkipOpeningSeconds] = useState<number>(() => getSavedSkipOpeningSeconds());
   const [seekStepSeconds, setSeekStepSeconds] = useState<number>(() => getSavedSeekStepSeconds());

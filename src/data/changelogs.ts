@@ -6,6 +6,36 @@ import type { TourStep } from "./tourSteps";
  * Keys must be normalized semver strings without a leading "v" (newest first).
  */
 export const RELEASE_CHANGELOGS: Record<string, TourStep[]> = {
+  "2.0.6": [
+    {
+      id: "v206-window-gallery",
+      badge: "What's New in v2.0.6",
+      title: "Free Window Resizing & Screenshot Drag-Out",
+      summary:
+        "Resize the player window freely down to a compact size, and drag screenshots straight out of the gallery into other apps.",
+      highlights: [
+        "Turn off Lock window aspect ratio in Settings to resize the window to any shape.",
+        "Smaller minimum window size (400×220) for multitasking while watching.",
+        "Drag one or multiple screenshots directly from the gallery into File Explorer or chat apps.",
+      ],
+      icon: "sparkles",
+      tip: "Multi-select screenshots in the gallery before dragging to move them together.",
+    },
+    {
+      id: "v206-safety-polish",
+      badge: "Reliability & Polish",
+      title: "Safer Track Exports & Cleaner UI",
+      summary:
+        "Audio and subtitle exports now finish cleanly before replacing files, and several visual and cross-platform polish fixes landed.",
+      highlights: [
+        "Exported audio and subtitle tracks are saved safely so cancelled or failed exports never leave broken files.",
+        "Still images no longer show the activity strip or run unnecessary analysis.",
+        "Cleaner floating control bar hover, unified English status messages, and improved Linux Beta compatibility.",
+      ],
+      icon: "sliders",
+      tip: "Switch to any earlier version from the Release menu at the top right.",
+    },
+  ],
   "2.0.5": [
     {
       id: "v205-tour",
