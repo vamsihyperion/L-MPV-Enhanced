@@ -1,6 +1,6 @@
 //! Application settings model and portable persistence (`config/settings.json`).
 
-use super::fs_atomic::{get_app_dir, write_atomic};
+use super::fs_atomic::write_atomic;
 use crate::ambient::AmbientSettings;
 use crate::audio_filter::{audio_filter_chain, AudioNormalizeMode};
 use crate::mpv_manager::MpvManager;

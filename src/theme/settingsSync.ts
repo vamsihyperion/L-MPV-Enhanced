@@ -645,7 +645,7 @@ export async function hydrateUiSettingsFromDisk(): Promise<void> {
     reportDiagnostic(
       "ERROR",
       "settings-sync",
-      `Ошибка гидратации визуальных настроек с диска: ${msg}`,
+      `Failed to hydrate visual settings from disk: ${msg}`,
       "settings-sync:hydrate",
     );
   }
