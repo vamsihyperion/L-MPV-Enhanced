@@ -585,6 +585,17 @@ fn is_youtube_url(url: &str) -> bool {
 
 #[cfg(target_os = "linux")]
 fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
+    // Prefer user-local yt-dlp (~/.local/bin/yt-dlp) over potentially stale distro apt builds.
+    if let Ok(home) = std::env::var("HOME") {
+        let local_bin = std::path::PathBuf::from(home).join(".local/bin/yt-dlp");
+        if local_bin.is_file() {
+            return Some(local_bin);
+        }
+    }
+    let usr_local = std::path::PathBuf::from("/usr/local/bin/yt-dlp");
+    if usr_local.is_file() {
+        return Some(usr_local);
+    }
     if let Some(paths) = std::env::var_os("PATH") {
         for dir in std::env::split_paths(&paths) {
             let candidate = dir.join("yt-dlp");
@@ -593,17 +604,9 @@ fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
             }
         }
     }
-    if let Ok(home) = std::env::var("HOME") {
-        let local_bin = std::path::PathBuf::from(home).join(".local/bin/yt-dlp");
-        if local_bin.is_file() {
-            return Some(local_bin);
-        }
-    }
-    for fixed in ["/usr/local/bin/yt-dlp", "/usr/bin/yt-dlp"] {
-        let p = std::path::PathBuf::from(fixed);
-        if p.is_file() {
-            return Some(p);
-        }
+    let usr_bin = std::path::PathBuf::from("/usr/bin/yt-dlp");
+    if usr_bin.is_file() {
+        return Some(usr_bin);
     }
     None
 }
