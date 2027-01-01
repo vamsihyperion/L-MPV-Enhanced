@@ -107,8 +107,29 @@ pub fn ensure_fonts_installed(exe_dir: &Path) {
 pub fn get_fonts_dir() -> Result<PathBuf, String> {
     let app_dir = crate::commands::get_app_dir()?;
     let fonts_dir = app_dir.join("fonts");
-    if !fonts_dir.exists() {
-        let _ = std::fs::create_dir_all(&fonts_dir);
+    if std::fs::create_dir_all(&fonts_dir).is_ok() {
+        let probe = fonts_dir.join(".lmpv_write_probe");
+        if std::fs::write(&probe, b"").is_ok() {
+            let _ = std::fs::remove_file(&probe);
+            return Ok(fonts_dir);
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let fallback_base = std::env::var_os("XDG_DATA_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .filter(|v| !v.is_empty())
+                    .map(|h| PathBuf::from(h).join(".local").join("share"))
+            });
+        if let Some(base) = fallback_base {
+            let fallback = base.join("l-mpv").join("fonts");
+            if std::fs::create_dir_all(&fallback).is_ok() {
+                return Ok(fallback);
+            }
+        }
     }
     Ok(fonts_dir)
 }

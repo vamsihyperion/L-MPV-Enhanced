@@ -922,13 +922,28 @@ static FFMPEG_DIAG_CACHE: std::sync::OnceLock<std::sync::Mutex<Option<CachedFfmp
 
 /// Collects diagnostic information about the FFmpeg utility, caching successful resolved-binary probes by file stamp.
 fn get_ffmpeg_diagnostics(root: &Path) -> (bool, String, String) {
-    let candidates = [
+    #[cfg(windows)]
+    let candidates: Vec<PathBuf> = vec![
         root.join("ffmpeg.exe"),
         root.join("resources").join("ffmpeg.exe"),
         root.join("src-tauri").join("binaries").join("ffmpeg.exe"),
         root.join("Portable-L-MPV").join("ffmpeg.exe"),
         PathBuf::from("ffmpeg.exe"),
     ];
+    #[cfg(not(windows))]
+    let candidates: Vec<PathBuf> = {
+        let mut v = vec![
+            root.join("ffmpeg"),
+            root.join("resources").join("ffmpeg"),
+            root.join("bin").join("ffmpeg"),
+        ];
+        if let Some(appdir) = std::env::var_os("APPDIR") {
+            v.push(PathBuf::from(appdir).join("usr").join("bin").join("ffmpeg"));
+        }
+        v.push(PathBuf::from("/usr/bin/ffmpeg"));
+        v.push(PathBuf::from("/usr/local/bin/ffmpeg"));
+        v
+    };
 
     let found_path = candidates.into_iter().find(|p| p.is_file());
     let current_stamp = found_path.as_ref().and_then(|path| {
@@ -951,7 +966,10 @@ fn get_ffmpeg_diagnostics(root: &Path) -> (bool, String, String) {
 
     let (exe_name, resolved_path) = match &found_path {
         Some(p) => (p.as_os_str(), p.display().to_string()),
+        #[cfg(windows)]
         None => (std::ffi::OsStr::new("ffmpeg.exe"), "ffmpeg.exe (PATH)".to_string()),
+        #[cfg(not(windows))]
+        None => (std::ffi::OsStr::new("ffmpeg"), "ffmpeg (PATH)".to_string()),
     };
 
     let store_if_verified = |res: (bool, String, String)| -> (bool, String, String) {

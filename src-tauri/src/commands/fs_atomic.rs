@@ -30,22 +30,47 @@ pub fn get_app_dir() -> Result<std::path::PathBuf, String> {
     Ok(resolved)
 }
 
-/// Returns the absolute path to the portable config/ directory next to the executable.
-pub fn get_config_dir() -> Result<std::path::PathBuf, String> {
-    let dir = get_app_dir()?.join("config");
-    if !dir.exists() {
-        let _ = std::fs::create_dir_all(&dir);
+fn writable_app_subdir(sub: &str) -> Result<std::path::PathBuf, String> {
+    let primary = get_app_dir()?.join(sub);
+    if std::fs::create_dir_all(&primary).is_ok() {
+        let probe = primary.join(".lmpv_write_probe");
+        if std::fs::write(&probe, b"").is_ok() {
+            let _ = std::fs::remove_file(&probe);
+            return Ok(primary);
+        }
     }
-    Ok(dir)
+
+    #[cfg(not(windows))]
+    {
+        let fallback_base = std::env::var_os("XDG_DATA_HOME")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .filter(|v| !v.is_empty())
+                    .map(|h| std::path::PathBuf::from(h).join(".local").join("share"))
+            });
+        if let Some(base) = fallback_base {
+            let fallback = base.join("l-mpv").join(sub);
+            if std::fs::create_dir_all(&fallback).is_ok() {
+                return Ok(fallback);
+            }
+        }
+    }
+
+    Ok(primary)
 }
 
-/// Returns the absolute path to the portable data/ directory next to the executable.
+/// Returns the absolute path to the portable config/ directory next to the executable
+/// (or `~/.local/share/l-mpv/config` on read-only Linux installs like `/usr/bin`).
+pub fn get_config_dir() -> Result<std::path::PathBuf, String> {
+    writable_app_subdir("config")
+}
+
+/// Returns the absolute path to the portable data/ directory next to the executable
+/// (or `~/.local/share/l-mpv/data` on read-only Linux installs like `/usr/bin`).
 pub fn get_data_dir() -> Result<std::path::PathBuf, String> {
-    let dir = get_app_dir()?.join("data");
-    if !dir.exists() {
-        let _ = std::fs::create_dir_all(&dir);
-    }
-    Ok(dir)
+    writable_app_subdir("data")
 }
 
 
