@@ -279,17 +279,25 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
                   padding: "6px 10px 4px",
                 }}
               >
-                Output Device
+                Output Device ({audioDevices.length})
               </div>
-              {audioDevices.map((dev) => (
-                <TrackRow
-                  key={dev.name}
-                  label={truncateMiddle(dev.description, 32)}
-                  fullTitle={dev.description}
-                  isActive={dev.active}
-                  onSelect={() => handleSelectAudioDevice(dev.name)}
-                />
-              ))}
+              <div
+                style={{
+                  maxHeight: "120px",
+                  overflowY: "auto",
+                  scrollbarWidth: "thin",
+                }}
+              >
+                {audioDevices.map((dev) => (
+                  <TrackRow
+                    key={dev.name}
+                    label={truncateMiddle(dev.description, 32)}
+                    fullTitle={dev.description}
+                    isActive={dev.active}
+                    onSelect={() => handleSelectAudioDevice(dev.name)}
+                  />
+                ))}
+              </div>
               <div
                 style={{
                   fontSize: "10px",

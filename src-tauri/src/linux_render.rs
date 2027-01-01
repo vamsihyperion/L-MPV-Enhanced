@@ -120,6 +120,7 @@ pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
     };
 
     install_transparent_overlay_css();
+    gtk_win.set_resizable(true);
     gtk_win.set_app_paintable(true);
     if let Some(screen) = WidgetExt::screen(&gtk_win) {
         if let Some(visual) = screen.rgba_visual() {

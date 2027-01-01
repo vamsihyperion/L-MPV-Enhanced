@@ -1,4 +1,4 @@
-use crate::commands::{get_app_dir, types::escape_mpv_path, PlayerState};
+use crate::commands::{types::escape_mpv_path, PlayerState};
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -90,7 +90,7 @@ fn compute_assets_hash() -> String {
 
 /// Returns the path to the persistent portable Liquid Glass asset cache inside `data/cache/liquid_glass`.
 fn portable_cache_dir() -> Result<PathBuf, String> {
-    Ok(get_app_dir()?.join("data").join("cache").join("liquid_glass"))
+    Ok(crate::commands::get_data_dir()?.join("cache").join("liquid_glass"))
 }
 
 /// Verifies freshness of the Liquid Glass cache in the target directory and writes only missing

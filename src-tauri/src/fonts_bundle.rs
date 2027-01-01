@@ -55,7 +55,26 @@ pub struct CustomFontItem {
 /// Ensures the `fonts/` folder and font files exist next to the player executable.
 /// Runs both on first portable launch and after a user updates only l-mpv.exe.
 pub fn ensure_fonts_installed(exe_dir: &Path) {
-    let fonts_dir = exe_dir.join("fonts");
+    let fonts_dir = {
+        let primary = exe_dir.join("fonts");
+        if std::fs::create_dir_all(&primary).is_ok() {
+            let probe = primary.join(".lmpv_write_probe");
+            if std::fs::write(&probe, b"").is_ok() {
+                let _ = std::fs::remove_file(&probe);
+                primary
+            } else {
+                match get_fonts_dir() {
+                    Ok(dir) => dir,
+                    Err(_) => primary,
+                }
+            }
+        } else {
+            match get_fonts_dir() {
+                Ok(dir) => dir,
+                Err(_) => primary,
+            }
+        }
+    };
     if is_fonts_dir_verified(exe_dir, &fonts_dir) {
         return;
     }
