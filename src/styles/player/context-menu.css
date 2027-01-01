@@ -482,6 +482,25 @@ html:not(.no-animations) .context-menu__item--submenu-open .cmenu-icon__part--ey
   box-shadow: none;
 }
 
+/* Keep long lists (e.g. Output Device) inside capsule submenus scrollable & on-screen */
+.context-menu__submenu--capsule:not(.context-menu__submenu--has-nested) .context-menu__group {
+  max-height: min(320px, 42vh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.context-menu__submenu--capsule:not(.context-menu__submenu--has-nested) .context-menu__group::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+}
+
+.context-menu__submenu--capsule:not(.context-menu__submenu--has-nested) .context-menu__group::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+}
+
 /* Monolithic unified submenu window for "Modern" and "Classic" styles */
 .context-menu__submenu--solid {
   --menu-radius: var(--radius-controls, 16px);
@@ -499,11 +518,26 @@ html:not(.no-animations) .context-menu__item--submenu-open .cmenu-icon__part--ey
   max-height: min(420px, calc(100vh / var(--ui-scale, 1) - var(--bottom-overlays-bottom, 94px) - 58px));
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
   transition: background var(--t-fast) var(--ease-smooth),
               border-color var(--t-fast) var(--ease-smooth),
               box-shadow var(--t-fast) var(--ease-smooth);
+}
+
+.context-menu__submenu--solid::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+}
+
+.context-menu__submenu--solid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+}
+
+.context-menu__submenu--solid.context-menu__submenu--has-nested {
+  overflow: visible !important;
+  max-height: none !important;
 }
 
 /* Standalone island group card in popup menu and submenu */

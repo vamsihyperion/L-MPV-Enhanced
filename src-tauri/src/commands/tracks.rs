@@ -613,6 +613,12 @@ fn resolve_youtube_with_ytdlp(url: &str) -> Result<(String, Option<String>), Str
     let bin = find_ytdlp_linux()
         .ok_or_else(|| "yt-dlp not found on system (install yt-dlp to play YouTube URLs)".to_string())?;
     let mut cmd = std::process::Command::new(&bin);
+    // Strip AppImage runtime library/Python env vars so external yt-dlp never crashes
+    // with "<no Python frame>" or ABI mismatches when launched from an AppImage.
+    cmd.env_remove("LD_LIBRARY_PATH")
+        .env_remove("LD_PRELOAD")
+        .env_remove("PYTHONHOME")
+        .env_remove("PYTHONPATH");
     cmd.arg("--no-playlist")
         .arg("--no-warnings")
         .arg("-f")
@@ -777,7 +783,13 @@ pub fn open_stream_url(
                     {
                         let _ = app_bg.emit("mpv-cookies-required", url_bg);
                     }
-                    let short = err.lines().last().unwrap_or(&err).to_string();
+                    crate::logging::log_error("yt-dlp", &err);
+                    let picked = err
+                        .lines()
+                        .find(|l| l.to_ascii_lowercase().contains("error:"))
+                        .or_else(|| err.lines().find(|l| !l.trim().is_empty() && !l.contains("<no Python frame>")))
+                        .unwrap_or(&err);
+                    let short: String = picked.trim().chars().take(180).collect();
                     let _ = app_bg.emit(
                         "mpv-playback-error",
                         format!("YouTube resolver error: {short}"),
