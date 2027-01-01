@@ -876,7 +876,15 @@ impl MpvManager {
             Self::set_option(&api, handle, "disc-menu", "yes");
             // Avoid YouTube HTTP 403 on libcurl/VISIONOS DASH audio streams and enable yt-dlp JS solver.
             let mut startup_ytdl_opts = Vec::new();
-            if std::path::Path::new(r"C:\Program Files\nodejs\node.exe").is_file() {
+            #[cfg(windows)]
+            let has_node = std::path::Path::new(r"C:\Program Files\nodejs\node.exe").is_file();
+            #[cfg(not(windows))]
+            let has_node = std::path::Path::new("/usr/bin/node").is_file()
+                || std::path::Path::new("/usr/local/bin/node").is_file()
+                || std::env::var_os("PATH")
+                    .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
+                    .unwrap_or(false);
+            if has_node {
                 startup_ytdl_opts.push("js-runtimes=node");
             }
             startup_ytdl_opts.push("remote-components=ejs:github");

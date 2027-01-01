@@ -546,8 +546,8 @@ fn extract_clearkey_hex(pipe_params: &str) -> Option<String> {
 /// probes HTTP Content-Disposition for embedded filename, and emits `"mpv-playback-error"` if all attempts fail.
 pub(super) fn build_ytdl_raw_options() -> String {
     let mut parts: Vec<String> = Vec::new();
-    if let Ok(app_dir) = get_app_dir() {
-        let cookies_path = app_dir.join("config").join("cookies.txt");
+    if let Ok(cfg_dir) = super::types::get_config_dir() {
+        let cookies_path = cfg_dir.join("cookies.txt");
         if cookies_path.is_file() {
             if let Ok(meta) = std::fs::metadata(&cookies_path) {
                 if meta.len() > 0 {
@@ -557,7 +557,15 @@ pub(super) fn build_ytdl_raw_options() -> String {
             }
         }
     }
-    if std::path::Path::new(r"C:\Program Files\nodejs\node.exe").is_file() {
+    #[cfg(windows)]
+    let has_node = std::path::Path::new(r"C:\Program Files\nodejs\node.exe").is_file();
+    #[cfg(not(windows))]
+    let has_node = std::path::Path::new("/usr/bin/node").is_file()
+        || std::path::Path::new("/usr/local/bin/node").is_file()
+        || std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
+            .unwrap_or(false);
+    if has_node {
         parts.push("js-runtimes=node".to_string());
     }
     // Allow yt-dlp to fetch its official JS challenge solver component (yt-dlp-ejs).
@@ -759,8 +767,7 @@ pub fn save_ytdl_cookies(
     if trimmed.is_empty() {
         return Err("Cookies text is empty".to_string());
     }
-    let app_dir = get_app_dir()?;
-    let cfg_dir = app_dir.join("config");
+    let cfg_dir = super::types::get_config_dir()?;
     std::fs::create_dir_all(&cfg_dir)
         .map_err(|e| format!("Failed to create config dir: {e}"))?;
     let cookies_path = cfg_dir.join("cookies.txt");
@@ -780,9 +787,9 @@ pub fn save_ytdl_cookies(
 /// Returns whether a saved `<portable_dir>/config/cookies.txt` file exists and is non-empty.
 #[tauri::command]
 pub fn get_ytdl_cookies_status() -> bool {
-    get_app_dir()
+    super::types::get_config_dir()
         .ok()
-        .map(|d| d.join("config").join("cookies.txt"))
+        .map(|d| d.join("cookies.txt"))
         .and_then(|p| std::fs::metadata(p).ok())
         .map(|m| m.is_file() && m.len() > 0)
         .unwrap_or(false)
@@ -791,8 +798,7 @@ pub fn get_ytdl_cookies_status() -> bool {
 /// Removes saved `<portable_dir>/config/cookies.txt` and clears mpv `ytdl-raw-options`.
 #[tauri::command]
 pub fn clear_ytdl_cookies(state: State<'_, PlayerState>) -> Result<(), String> {
-    let app_dir = get_app_dir()?;
-    let cookies_path = app_dir.join("config").join("cookies.txt");
+    let cookies_path = super::types::get_config_dir()?.join("cookies.txt");
     if cookies_path.exists() {
         let _ = std::fs::remove_file(&cookies_path);
     }
