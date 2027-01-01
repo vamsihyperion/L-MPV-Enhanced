@@ -585,13 +585,27 @@ fn is_youtube_url(url: &str) -> bool {
 
 #[cfg(target_os = "linux")]
 fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
-    // Prefer user-local yt-dlp (~/.local/bin/yt-dlp) over potentially stale distro apt builds.
+    // 1. Prefer user-local yt-dlp (~/.local/bin/yt-dlp) so users can update independently.
     if let Ok(home) = std::env::var("HOME") {
         let local_bin = std::path::PathBuf::from(home).join(".local/bin/yt-dlp");
         if local_bin.is_file() {
             return Some(local_bin);
         }
     }
+    // 2. Check bundled yt-dlp inside the AppImage / next to the executable.
+    if let Ok(app_dir) = get_app_dir() {
+        let bundled = app_dir.join("yt-dlp");
+        if bundled.is_file() {
+            return Some(bundled);
+        }
+    }
+    if let Some(appdir) = std::env::var_os("APPDIR") {
+        let bundled = std::path::PathBuf::from(appdir).join("usr/bin/yt-dlp");
+        if bundled.is_file() {
+            return Some(bundled);
+        }
+    }
+    // 3. Fall back to system installations.
     let usr_local = std::path::PathBuf::from("/usr/local/bin/yt-dlp");
     if usr_local.is_file() {
         return Some(usr_local);

@@ -67,6 +67,10 @@ jobs:
           cp -L "$(command -v ffmpeg)" "$ROOT/usr/bin/ffmpeg"
           chmod +x "$ROOT/usr/bin/ffmpeg"
 
+          # Bundle latest yt-dlp standalone zipapp so YouTube works out of the box
+          curl -fSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp" -o "$ROOT/usr/bin/yt-dlp"
+          chmod +x "$ROOT/usr/bin/yt-dlp"
+
           # Seed root media libs (libmpv + libmediainfo)
           for pat in "libmpv.so*" "libmediainfo.so*"; do
             find /usr/lib/x86_64-linux-gnu -maxdepth 1 -name "$pat" -exec cp -a {} "$ROOT/usr/lib/" \;
