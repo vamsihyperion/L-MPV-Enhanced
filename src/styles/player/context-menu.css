@@ -15,8 +15,6 @@
   box-shadow: var(--shadow-elevated);
   z-index: var(--z-window);
   transform-origin: top left;
-  transform: translateZ(0);
-  backface-visibility: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: auto;
   transition: background var(--t-fast) var(--ease-smooth),

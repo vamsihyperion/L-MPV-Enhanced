@@ -1024,7 +1024,11 @@ export async function applySettingsPreset(preset: SettingsPreset): Promise<void>
 
   if (data.ambient) {
     const ambient = normalizeAmbientSettings(data.ambient);
-    await saveAmbientSettings(ambient);
+    try {
+      await saveAmbientSettings(ambient);
+    } catch (err) {
+      console.warn("Ambient settings skipped while applying preset:", err);
+    }
     window.dispatchEvent(new CustomEvent("l-mpv-ambient-changed", { detail: ambient }));
   }
 

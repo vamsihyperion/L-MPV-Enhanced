@@ -70,6 +70,7 @@ import { useModalRouter } from "./hooks/useModalRouter";
 import { useStartupReveal } from "./hooks/useStartupReveal";
 import { subtitleControlsOffset } from "./utils/subtitleUiGeometry";
 import { AmbientOverlay } from "./components/player/ambient";
+import { WindowResizeHandles } from "./components/common/WindowResizeHandles";
 import type { AmbientMode } from "./utils/ambientSettingsUtils";
 import {
   useSettingsModulePreload,
@@ -1420,6 +1421,7 @@ function App() {
         videoReady={Boolean(mediaInfo?.video_ready)}
         mediaPath={mediaInfo?.path ?? ""}
       />
+      {!isFullscreen && <WindowResizeHandles />}
       {hasMedia && mediaInfo?.video_track === false && !mediaInfo?.has_video && (
         <AudioPlaceholder mediaInfo={mediaInfo} tracks={tracks} />
       )}
