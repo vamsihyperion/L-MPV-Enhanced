@@ -75,6 +75,7 @@ fn find_and_make_webview_transparent(widget: &gtk::Widget) -> bool {
     widget.set_vexpand(true);
     widget.set_halign(gtk::Align::Fill);
     widget.set_valign(gtk::Align::Fill);
+    widget.set_app_paintable(true);
     if let Ok(wv) = widget.clone().downcast::<WebView>() {
         wv.set_background_color(&RGBA::new(0.0, 0.0, 0.0, 0.0));
         return true;
@@ -91,6 +92,20 @@ fn find_and_make_webview_transparent(widget: &gtk::Widget) -> bool {
     false
 }
 
+fn install_transparent_overlay_css() {
+    let provider = gtk::CssProvider::new();
+    let css = b"window, window.background, overlay, box, fixed, scrolledwindow, viewport { background-color: transparent; background-image: none; }";
+    if provider.load_from_data(css).is_ok() {
+        if let Some(screen) = gdk::Screen::default() {
+            gtk::StyleContext::add_provider_for_screen(
+                &screen,
+                &provider,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+    }
+}
+
 /// Wraps the existing Tauri WebKitGTK view in a `gtk::Overlay` over a `gtk::GLArea`
 /// and binds `mpv_render_context` (OpenGL) to it.
 pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
@@ -104,7 +119,16 @@ pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
         return;
     };
 
+    install_transparent_overlay_css();
+    gtk_win.set_app_paintable(true);
+    if let Some(screen) = gtk_win.screen() {
+        if let Some(visual) = screen.rgba_visual() {
+            gtk_win.set_visual(Some(&visual));
+        }
+    }
+
     let transparent_ok = find_and_make_webview_transparent(&existing_child);
+    println!("[L-MPV] WebKitWebView transparency applied: {transparent_ok}");
     if !transparent_ok {
         logging::log_warn(
             "mpv-gl",
@@ -117,6 +141,7 @@ pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
     existing_child.set_vexpand(true);
     existing_child.set_halign(gtk::Align::Fill);
     existing_child.set_valign(gtk::Align::Fill);
+    existing_child.set_app_paintable(true);
 
     let gl_area = gtk::GLArea::new();
     gl_area.set_has_alpha(false);
@@ -131,6 +156,7 @@ pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
     overlay.set_vexpand(true);
     overlay.set_halign(gtk::Align::Fill);
     overlay.set_valign(gtk::Align::Fill);
+    overlay.set_app_paintable(true);
     overlay.add(&gl_area);
     overlay.add_overlay(&existing_child);
     overlay.set_overlay_pass_through(&existing_child, false);
@@ -140,6 +166,15 @@ pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
     overlay.connect_get_child_position(move |ov, _child| {
         let alloc = ov.allocation();
         Some(gtk::Allocation::new(0, 0, alloc.width().max(1), alloc.height().max(1)))
+    });
+
+    // Clear stale WebKit pixels cleanly on each composite pass so unmounted UI
+    // (dot-matrix empty screen, closed menus, seek tooltips) never leaves ghost trails.
+    existing_child.connect_draw(|_widget, cr| {
+        cr.set_operator(gtk::cairo::Operator::Clear);
+        let _ = cr.paint();
+        cr.set_operator(gtk::cairo::Operator::Over);
+        glib::Propagation::Proceed
     });
 
     gtk_win.add(&overlay);
