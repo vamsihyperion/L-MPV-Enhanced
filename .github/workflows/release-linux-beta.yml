@@ -73,7 +73,7 @@ jobs:
           done
 
           # Recursively copy transitive .so dependencies excluding host ABI / GPU driver libs
-          EXCLUDE_RE='^(ld-linux|libc\.so|libm\.so|libdl\.so|libpthread\.so|librt\.so|libgcc_s\.so|libstdc\+\+\.so|libGL|libEGL|libGLES|libvulkan|libdrm|libgbm|libX11|libXext|libXfixes|libXdamage|libXrandr|libXcursor|libXi|libXrender|libXcomposite|libXinerama|libXau|libXdmcp|libxcb|libwayland|libexpat|libfontconfig|libfreetype|libglib-2\.0|libgobject-2\.0|libgio-2\.0|libgmodule-2\.0|libgtk-3|libgdk-3|libgdk_pixbuf|libpango|libcairo|libatk|libharfbuzz|libwebkit2gtk|libjavascriptcoregtk|libsoup|libz\.so|libresolv|libutil|libnsl|libanl|libnss_|libasound|libdbus-1|libsystemd)'
+          EXCLUDE_RE='^(ld-linux|libc\.so|libm\.so|libdl\.so|libpthread\.so|librt\.so|libgcc_s\.so|libstdc\+\+\.so|libGL|libEGL|libGLES|libvulkan|libdrm|libgbm|libX11|libXext|libXfixes|libXdamage|libXrandr|libXcursor|libXi|libXrender|libXcomposite|libXinerama|libXau|libXdmcp|libxcb|libwayland|libexpat|libfontconfig|libfreetype|libglib-2\.0|libgobject-2\.0|libgio-2\.0|libgmodule-2\.0|libgtk-3|libgdk-3|libgdk_pixbuf|libpango|libcairo|libatk|libharfbuzz|libwebkit2gtk|libjavascriptcoregtk|libsoup|libz\.so|libresolv|libutil|libnsl|libanl|libnss_|libasound|libdbus-1|libsystemd|libpipewire-0\.3|libspa-)'
 
           copy_deps() {
             local target="$1"

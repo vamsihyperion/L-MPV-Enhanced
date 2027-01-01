@@ -476,27 +476,29 @@ export const VideoHdrSettingsTab: React.FC = () => {
           </span>
         </div>
 
-        <div style={rowStyle}>
-          <div style={labelWrapStyle}>
-            <span style={titleStyle}>Exclusive Mode (Bit-Perfect DAC Output)</span>
-            <span style={descStyle}>
-              Sends audio straight to your DAC without Windows mixing. Required for true DSD-over-PCM (DoP).
-            </span>
+        {!(typeof navigator !== "undefined" && /linux/i.test(navigator.userAgent)) && (
+          <div style={rowStyle}>
+            <div style={labelWrapStyle}>
+              <span style={titleStyle}>Exclusive Mode (Bit-Perfect DAC Output)</span>
+              <span style={descStyle}>
+                Sends audio straight to your DAC without Windows mixing. Required for true DSD-over-PCM (DoP).
+              </span>
+            </div>
+            <button
+              type="button"
+              style={toggleBtnStyle(videoState?.audio_exclusive === "yes")}
+              onClick={() =>
+                setAudioProp(
+                  "audio-exclusive",
+                  videoState?.audio_exclusive === "yes" ? "no" : "yes",
+                  videoState?.audio_exclusive === "yes" ? "Exclusive Mode: OFF" : "Exclusive Mode: ON"
+                )
+              }
+            >
+              {videoState?.audio_exclusive === "yes" ? "ON" : "OFF"}
+            </button>
           </div>
-          <button
-            type="button"
-            style={toggleBtnStyle(videoState?.audio_exclusive === "yes")}
-            onClick={() =>
-              setAudioProp(
-                "audio-exclusive",
-                videoState?.audio_exclusive === "yes" ? "no" : "yes",
-                videoState?.audio_exclusive === "yes" ? "Exclusive Mode: OFF" : "Exclusive Mode: ON"
-              )
-            }
-          >
-            {videoState?.audio_exclusive === "yes" ? "ON" : "OFF"}
-          </button>
-        </div>
+        )}
 
         <div style={rowStyle}>
           <div style={labelWrapStyle}>
