@@ -7,7 +7,10 @@
   position: fixed;
   min-width: 200px;
   max-width: calc(100vw - 16px);
-  overflow: visible;
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+  overflow-x: visible;
+  scrollbar-width: none;
   background: var(--bg-glass);
   border: 1px solid var(--border-pill);
   border-radius: var(--radius-controls, 16px);
@@ -517,11 +520,8 @@ html:not(.no-animations) .context-menu__item--submenu-open .cmenu-icon__part--ey
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  max-height: min(280px, calc(100vh / var(--ui-scale, 1) - var(--bottom-overlays-bottom, 94px) - 120px));
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  max-height: none;
+  overflow: visible;
   background: var(--bg-glass);
   border: 1px solid var(--border-pill);
   border-radius: var(--menu-radius);

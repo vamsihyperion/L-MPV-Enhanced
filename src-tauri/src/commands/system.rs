@@ -873,3 +873,13 @@ pub async fn toggle_pip_mode(app: tauri::AppHandle) -> Result<bool, String> {
     }
 }
 
+/// Reads plain text from the OS clipboard (works on Linux WebKitGTK where
+/// `navigator.clipboard.readText()` is blocked on `tauri://localhost`).
+#[tauri::command]
+pub fn read_clipboard_text() -> Result<String, String> {
+    let mut clipboard = arboard::Clipboard::new().map_err(|e| format!("Clipboard unavailable: {e}"))?;
+    clipboard
+        .get_text()
+        .map_err(|e| format!("Clipboard read failed: {e}"))
+}
+

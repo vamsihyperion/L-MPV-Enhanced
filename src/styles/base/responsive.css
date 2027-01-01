@@ -35,6 +35,14 @@
   .modal__header {
     padding: var(--space-5) 12px var(--space-5) 14px;
   }
+.settings-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.settings-tabs::-webkit-scrollbar {
+  display: none;
+}
+
   .modal--settings .modal__header {
     padding: 0 7px 0 14px;
   }

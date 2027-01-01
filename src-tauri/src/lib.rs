@@ -318,6 +318,7 @@ pub fn run() {
             commands::get_logging_status,
             commands::set_logging_config,
             commands::open_logs_folder,
+            commands::read_clipboard_text,
             commands::get_media_heatmap_data,
             commands::get_live_video_bitrate,
             commands::cancel_media_heatmap_analysis,

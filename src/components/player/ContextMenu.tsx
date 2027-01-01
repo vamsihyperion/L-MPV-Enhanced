@@ -815,7 +815,12 @@ export function ContextMenu({
 
   const handleOpenClipboardUrl = useCallback(async () => {
     try {
-      const text = (await navigator.clipboard.readText()).trim();
+      let text = "";
+      try {
+        text = (await invoke<string>("read_clipboard_text")).trim();
+      } catch {
+        text = (await navigator.clipboard.readText()).trim();
+      }
       if (!text) {
         showOsd("Clipboard is empty", { isError: true });
       } else {
