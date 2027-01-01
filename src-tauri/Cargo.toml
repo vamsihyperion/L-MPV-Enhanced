@@ -51,6 +51,7 @@ souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] 
 webkit2gtk = "2.0"
 
 [target.'cfg(windows)'.dependencies]
+drag = "=2.1.1"
 souvlaki = { version = "0.9", default-features = false }
 winreg = "0.56"
 windows = { version = "0.52", features = [
@@ -62,6 +63,7 @@ windows = { version = "0.52", features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
     "Win32_Storage_FileSystem",
     "Win32_System_LibraryLoader"

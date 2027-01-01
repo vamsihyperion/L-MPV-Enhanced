@@ -1843,6 +1843,9 @@ pub async fn extract_track(
         format!("0:s:{}", track_index.max(0))
     };
 
+    // Stage FFmpeg output to a sibling temporary file and atomically replace target only on success.
+    let staged_target_path = format!("{effective_target_path}.lmpv.part");
+
     // Attempt 1: Direct stream copy (-c copy)
     let copy_args = vec![
         "-y".to_string(),
@@ -1852,7 +1855,7 @@ pub async fn extract_track(
         stream_specifier.clone(),
         "-c".to_string(),
         "copy".to_string(),
-        effective_target_path.clone(),
+        staged_target_path.clone(),
     ];
 
     let (mut success, mut err_log) = run_ffmpeg_with_progress(
@@ -1863,13 +1866,13 @@ pub async fn extract_track(
         track_key.as_ref(),
         resolved_duration,
         &cancel_flag,
-        &effective_target_path,
+        &staged_target_path,
     )
     .await?;
 
     // Attempt 2 (Fallback): If direct stream copy failed,
     // try extracting with automatic FFmpeg conversion
-    if !success {
+    if !success && !cancel_flag.load(std::sync::atomic::Ordering::Acquire) {
         let retry_args = vec![
             "-y".to_string(),
             "-i".to_string(),
@@ -1878,7 +1881,7 @@ pub async fn extract_track(
             stream_specifier,
             "-threads".to_string(),
             "0".to_string(),
-            effective_target_path.clone(),
+            staged_target_path.clone(),
         ];
         match run_ffmpeg_with_progress(
             &ffmpeg_path,
@@ -1888,7 +1891,7 @@ pub async fn extract_track(
             track_key.as_ref(),
             resolved_duration,
             &cancel_flag,
-            &effective_target_path,
+            &staged_target_path,
         )
         .await
         {
@@ -1898,11 +1901,15 @@ pub async fn extract_track(
                     err_log = retry_err;
                 }
             }
-            Err(e) => return Err(e),
+            Err(e) => {
+                let _ = std::fs::remove_file(&staged_target_path);
+                return Err(e);
+            }
         }
     }
 
-    if !success {
+    if !success || cancel_flag.load(std::sync::atomic::Ordering::Acquire) {
+        let _ = std::fs::remove_file(&staged_target_path);
         emit_extract_progress(&app, track_key.as_ref(), 0.0, "error");
         let last_err = err_log
             .lines()
@@ -1913,11 +1920,14 @@ pub async fn extract_track(
                     || l.contains("Invalid")
                     || l.contains("Could not")
             })
-            .unwrap_or(
-                "Неизвестная ошибка извлечения потока \
-                 через FFmpeg",
-            );
-        return Err(format!("Ошибка FFmpeg: {}", last_err));
+            .unwrap_or("Unknown FFmpeg stream extraction error");
+        return Err(format!("FFmpeg error: {}", last_err));
+    }
+
+    if let Err(e) = std::fs::rename(&staged_target_path, &effective_target_path) {
+        let _ = std::fs::remove_file(&staged_target_path);
+        emit_extract_progress(&app, track_key.as_ref(), 0.0, "error");
+        return Err(format!("Failed to finalize extracted track: {e}"));
     }
 
     emit_extract_progress(&app, track_key.as_ref(), 100.0, "completed");

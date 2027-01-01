@@ -14,6 +14,7 @@ mod close_handling;
 pub mod commands;
 mod default_shaders;
 mod fonts_bundle;
+pub mod hdr_display;
 #[cfg(target_os = "linux")]
 mod linux_render;
 pub mod gpu_manager;
@@ -193,6 +194,7 @@ pub fn run() {
             commands::get_screenshots_folder_snapshot,
             commands::get_screenshot_thumbnail,
             commands::copy_screenshot_to_clipboard,
+            commands::start_screenshot_drag,
             commands::delete_screenshots,
             commands::open_screenshot_in_viewer,
             commands::open_screenshot_in_explorer,
@@ -268,6 +270,8 @@ pub fn run() {
             commands::set_auto_select_external_audio,
             commands::get_play_next_on_end,
             commands::set_play_next_on_end,
+            commands::get_lock_window_aspect_ratio,
+            commands::set_lock_window_aspect_ratio,
             commands::get_subtitles_avoid_ui,
             commands::set_subtitles_avoid_ui_setting,
             commands::update_subtitles_avoid_ui,

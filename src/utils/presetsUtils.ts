@@ -276,8 +276,8 @@ export const BUILT_IN_PRESETS: SettingsPreset[] = [
   },
   {
     id: "builtin_crystal_glass",
-    name: "Кристальное стекло",
-    description: "Чистый прозрачный Liquid Glass без тонировки, капсулы, преломление 5, небесный акцент и парящая панель",
+    name: "Crystal Glass",
+    description: "Clear untinted Liquid Glass, capsule layout, refraction 5, sky accent, and floating bar",
     createdAt: 1700000000002,
     isBuiltIn: true,
     data: {
