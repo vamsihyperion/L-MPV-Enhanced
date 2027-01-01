@@ -627,18 +627,17 @@ fn run_ytdlp_attempt(
         .env_remove("LD_PRELOAD")
         .env_remove("PYTHONHOME")
         .env_remove("PYTHONPATH");
-    cmd.arg("--no-playlist")
-        .arg("--no-warnings")
-        .arg("-f")
-        .arg(format_spec)
-        .arg("-g");
-    if let Some(cp) = cookies_path {
-        cmd.arg("--cookies").arg(cp);
-    }
     if has_node {
         cmd.arg("--js-runtimes").arg("node");
     }
     cmd.arg("--remote-components").arg("ejs:github");
+    if let Some(cp) = cookies_path {
+        cmd.arg("--cookies").arg(cp);
+    }
+    cmd.arg("--no-playlist")
+        .arg("-f")
+        .arg(format_spec)
+        .arg("-g");
     for arg in extra_args {
         cmd.arg(arg);
     }
@@ -673,12 +672,27 @@ fn resolve_youtube_with_ytdlp(url: &str) -> Result<(String, Option<String>), Str
     let cookies_path = super::types::get_config_dir()
         .ok()
         .map(|d| d.join("cookies.txt"))
-        .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false));
+        .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false))
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(|h| std::path::PathBuf::from(h).join(".local/share/l-mpv/config/cookies.txt"))
+                .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false))
+        });
     let has_node = std::path::Path::new("/usr/bin/node").is_file()
         || std::path::Path::new("/usr/local/bin/node").is_file()
         || std::env::var_os("PATH")
             .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
             .unwrap_or(false);
+    crate::logging::log_info(
+        "yt-dlp",
+        &format!(
+            "bin={} cookies={:?} has_node={} url={}",
+            bin.display(),
+            cookies_path,
+            has_node,
+            url
+        ),
+    );
 
     let attempts: &[(&str, &[&str])] = &[
         ("bv*+ba/b", &[]),
