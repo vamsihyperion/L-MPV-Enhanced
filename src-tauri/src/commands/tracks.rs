@@ -612,40 +612,20 @@ fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
-fn start_ytdlp_local_proxy(url: &str) -> Result<String, String> {
+fn spawn_ytdlp_stream_pipe(
+    bin: &std::path::Path,
+    cookies_path: Option<&std::path::Path>,
+    has_node: bool,
+    url: &str,
+    format_spec: &str,
+    content_type: &'static str,
+    ext: &'static str,
+) -> Result<String, String> {
     use std::io::Write;
     use std::net::TcpListener;
     use std::process::Stdio;
 
-    let bin = find_ytdlp_linux()
-        .ok_or_else(|| "yt-dlp not found on system (install yt-dlp to play YouTube URLs)".to_string())?;
-    let cookies_path = super::types::get_config_dir()
-        .ok()
-        .map(|d| d.join("cookies.txt"))
-        .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false))
-        .or_else(|| {
-            std::env::var_os("HOME")
-                .map(|h| std::path::PathBuf::from(h).join(".local/share/l-mpv/config/cookies.txt"))
-                .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false))
-        });
-    let has_node = std::path::Path::new("/usr/bin/node").is_file()
-        || std::path::Path::new("/usr/local/bin/node").is_file()
-        || std::env::var_os("PATH")
-            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
-            .unwrap_or(false);
-
-    crate::logging::log_info(
-        "yt-dlp",
-        &format!(
-            "proxy bin={} cookies={:?} has_node={} url={}",
-            bin.display(),
-            cookies_path,
-            has_node,
-            url
-        ),
-    );
-
-    let mut cmd = std::process::Command::new(&bin);
+    let mut cmd = std::process::Command::new(bin);
     // Strip AppImage runtime library/Python env vars so external yt-dlp never crashes
     // with "<no Python frame>" or ABI mismatches when launched from an AppImage.
     cmd.env_remove("LD_LIBRARY_PATH")
@@ -656,13 +636,13 @@ fn start_ytdlp_local_proxy(url: &str) -> Result<String, String> {
         cmd.arg("--js-runtimes").arg("node");
     }
     cmd.arg("--remote-components").arg("ejs:github");
-    if let Some(ref cp) = cookies_path {
+    if let Some(cp) = cookies_path {
         cmd.arg("--cookies").arg(cp);
     }
     cmd.arg("--no-playlist")
         .arg("--no-part")
         .arg("-f")
-        .arg("b[ext=mp4]/b")
+        .arg(format_spec)
         .arg("-o")
         .arg("-")
         .arg(url)
@@ -685,13 +665,15 @@ fn start_ytdlp_local_proxy(url: &str) -> Result<String, String> {
         .map_err(|e| format!("Failed to read proxy port: {e}"))?
         .port();
 
+    let fmt_owned = format_spec.to_string();
     std::thread::spawn(move || {
-        // Wait for mpv's single HTTP GET request, then pipe yt-dlp's stdout straight through.
         if let Ok((mut stream, _)) = listener.accept() {
             let mut req_buf = [0u8; 2048];
             let _ = std::io::Read::read(&mut stream, &mut req_buf);
-            let header = b"HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nConnection: close\r\n\r\n";
-            if stream.write_all(header).is_ok() {
+            let header = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nConnection: close\r\n\r\n"
+            );
+            if stream.write_all(header.as_bytes()).is_ok() {
                 let _ = std::io::copy(&mut stdout, &mut stream);
             }
             let _ = stream.flush();
@@ -703,12 +685,64 @@ fn start_ytdlp_local_proxy(url: &str) -> Result<String, String> {
             let _ = std::io::Read::read_to_string(err_reader, &mut err_text);
             let trimmed = err_text.trim();
             if !trimmed.is_empty() {
-                crate::logging::log_warn("yt-dlp", trimmed);
+                crate::logging::log_warn("yt-dlp", &format!("[{fmt_owned}] {trimmed}"));
             }
         }
     });
 
-    Ok(format!("http://127.0.0.1:{port}/stream.mp4"))
+    Ok(format!("http://127.0.0.1:{port}/stream.{ext}"))
+}
+
+#[cfg(target_os = "linux")]
+fn start_ytdlp_local_proxy(url: &str) -> Result<(String, String), String> {
+    let bin = find_ytdlp_linux()
+        .ok_or_else(|| "yt-dlp not found on system (install yt-dlp to play YouTube URLs)".to_string())?;
+    let cookies_path = super::types::get_config_dir()
+        .ok()
+        .map(|d| d.join("cookies.txt"))
+        .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false))
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(|h| std::path::PathBuf::from(h).join(".local/share/l-mpv/config/cookies.txt"))
+                .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false))
+        });
+    let has_node = std::path::Path::new("/usr/bin/node").is_file()
+        || std::path::Path::new("/usr/local/bin/node").is_file()
+        || std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
+            .unwrap_or(false);
+
+    crate::logging::log_info(
+        "yt-dlp",
+        &format!(
+            "dual-proxy bin={} cookies={:?} has_node={} url={}",
+            bin.display(),
+            cookies_path,
+            has_node,
+            url
+        ),
+    );
+
+    let video_url = spawn_ytdlp_stream_pipe(
+        &bin,
+        cookies_path.as_deref(),
+        has_node,
+        url,
+        "bv*[height<=1080]/bv*/b",
+        "video/mp4",
+        "mp4",
+    )?;
+    let audio_url = spawn_ytdlp_stream_pipe(
+        &bin,
+        cookies_path.as_deref(),
+        has_node,
+        url,
+        "ba/b",
+        "audio/webm",
+        "webm",
+    )?;
+
+    Ok((video_url, audio_url))
 }
 
 #[tauri::command]
@@ -796,14 +830,17 @@ pub fn open_stream_url(
         let url_bg = base_url.clone();
         std::thread::spawn(move || {
             match start_ytdlp_local_proxy(&url_bg) {
-                Ok(local_url) => {
-                    let safe_v = escape_mpv_path(&local_url);
+                Ok((video_url, audio_url)) => {
+                    let safe_v = escape_mpv_path(&video_url);
+                    let safe_a = escape_mpv_path(&audio_url);
                     let _ = mpv_bg.command("playlist-clear");
                     let _ = mpv_bg.set_property_string("ytdl", "no");
                     let load_res = mpv_bg.command(&format!("loadfile \"{}\" replace", safe_v));
                     if load_res.is_ok() {
+                        std::thread::sleep(std::time::Duration::from_millis(300));
+                        let _ = mpv_bg.command(&format!("audio-add \"{}\" select", safe_a));
                         let mut started = false;
-                        for _ in 0..40 {
+                        for _ in 0..48 {
                             std::thread::sleep(std::time::Duration::from_millis(250));
                             let idle = mpv_bg
                                 .get_property_string("idle-active")
