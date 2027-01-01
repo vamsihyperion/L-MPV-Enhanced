@@ -43,8 +43,6 @@ textarea {
 
 /* ─── Unified Minimalist App Scrollbar ────────────────── */
 
-.context-menu,
-.context-menu__submenu,
 .media-info__body,
 .media-info__stream-list--scroll,
 .settings-content,
@@ -56,8 +54,6 @@ textarea {
   scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
 }
 
-.context-menu::-webkit-scrollbar,
-.context-menu__submenu::-webkit-scrollbar,
 .media-info__body::-webkit-scrollbar,
 .media-info__stream-list--scroll::-webkit-scrollbar,
 .settings-content::-webkit-scrollbar,
@@ -68,8 +64,6 @@ textarea {
   display: block;
 }
 
-.context-menu::-webkit-scrollbar-thumb,
-.context-menu__submenu::-webkit-scrollbar-thumb,
 .media-info__body::-webkit-scrollbar-thumb,
 .media-info__stream-list--scroll::-webkit-scrollbar-thumb,
 .settings-content::-webkit-scrollbar-thumb,

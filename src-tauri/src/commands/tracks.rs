@@ -609,10 +609,15 @@ fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
-fn resolve_youtube_with_ytdlp(url: &str) -> Result<(String, Option<String>), String> {
-    let bin = find_ytdlp_linux()
-        .ok_or_else(|| "yt-dlp not found on system (install yt-dlp to play YouTube URLs)".to_string())?;
-    let mut cmd = std::process::Command::new(&bin);
+fn run_ytdlp_attempt(
+    bin: &std::path::Path,
+    url: &str,
+    format_spec: &str,
+    extra_args: &[&str],
+    cookies_path: Option<&std::path::Path>,
+    has_node: bool,
+) -> Result<(String, Option<String>), String> {
+    let mut cmd = std::process::Command::new(bin);
     // Strip AppImage runtime library/Python env vars so external yt-dlp never crashes
     // with "<no Python frame>" or ABI mismatches when launched from an AppImage.
     cmd.env_remove("LD_LIBRARY_PATH")
@@ -622,28 +627,18 @@ fn resolve_youtube_with_ytdlp(url: &str) -> Result<(String, Option<String>), Str
     cmd.arg("--no-playlist")
         .arg("--no-warnings")
         .arg("-f")
-        .arg("bestvideo*+bestaudio/best")
+        .arg(format_spec)
         .arg("-g");
-    if let Ok(cfg_dir) = super::types::get_config_dir() {
-        let cookies_path = cfg_dir.join("cookies.txt");
-        if cookies_path.is_file() {
-            if let Ok(meta) = std::fs::metadata(&cookies_path) {
-                if meta.len() > 0 {
-                    cmd.arg("--cookies").arg(&cookies_path);
-                }
-            }
-        }
+    if let Some(cp) = cookies_path {
+        cmd.arg("--cookies").arg(cp);
     }
-    let has_node = std::path::Path::new("/usr/bin/node").is_file()
-        || std::path::Path::new("/usr/local/bin/node").is_file()
-        || std::env::var_os("PATH")
-            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
-            .unwrap_or(false);
     if has_node {
         cmd.arg("--js-runtimes").arg("node");
     }
     cmd.arg("--remote-components").arg("ejs:github");
-    cmd.arg("--extractor-args").arg("youtube:player_client=default");
+    for arg in extra_args {
+        cmd.arg(arg);
+    }
     cmd.arg(url);
 
     let output = cmd
@@ -665,9 +660,43 @@ fn resolve_youtube_with_ytdlp(url: &str) -> Result<(String, Option<String>), Str
     if lines.is_empty() {
         return Err("yt-dlp returned no playable stream URLs".to_string());
     }
-    let video_url = lines[0].clone();
-    let audio_url = lines.get(1).cloned();
-    Ok((video_url, audio_url))
+    Ok((lines[0].clone(), lines.get(1).cloned()))
+}
+
+#[cfg(target_os = "linux")]
+fn resolve_youtube_with_ytdlp(url: &str) -> Result<(String, Option<String>), String> {
+    let bin = find_ytdlp_linux()
+        .ok_or_else(|| "yt-dlp not found on system (install yt-dlp to play YouTube URLs)".to_string())?;
+    let cookies_path = super::types::get_config_dir()
+        .ok()
+        .map(|d| d.join("cookies.txt"))
+        .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false));
+    let has_node = std::path::Path::new("/usr/bin/node").is_file()
+        || std::path::Path::new("/usr/local/bin/node").is_file()
+        || std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
+            .unwrap_or(false);
+
+    let attempts: &[(&str, &[&str])] = &[
+        ("bv*+ba/b", &[]),
+        ("best[ext=mp4]/best", &[]),
+        (
+            "best/bv*+ba",
+            &["--extractor-args", "youtube:player_client=android,ios,web"],
+        ),
+    ];
+
+    let mut last_err = String::new();
+    for (fmt, extra) in attempts {
+        match run_ytdlp_attempt(&bin, url, fmt, extra, cookies_path.as_deref(), has_node) {
+            Ok(urls) => return Ok(urls),
+            Err(e) => {
+                crate::logging::log_warn("yt-dlp", &format!("format '{fmt}' failed: {e}"));
+                last_err = e;
+            }
+        }
+    }
+    Err(last_err)
 }
 
 #[tauri::command]
