@@ -745,23 +745,47 @@ pub fn set_dv_safe_mode(
     state: State<'_, PlayerState>,
     enabled: bool,
 ) -> Result<String, String> {
-    let target_vo = if enabled { "gpu" } else { "gpu-next" };
-    let pos = state.mpv.get_property_double("time-pos").ok();
-    let was_paused = state
-        .mpv
-        .get_property_string("pause")
-        .unwrap_or_default()
-        == "yes";
-    state.mpv.set_property_string("vo", target_vo)?;
-    if let Some(t) = pos {
-        if t > 0.0 {
-            let _ = state.mpv.set_property_double("time-pos", t);
+    #[cfg(target_os = "linux")]
+    {
+        // On Linux we embed via `vo=libmpv` inside a GTK3 GLArea. Switching `vo` to
+        // "gpu" or "gpu-next" tears the video out into a separate stock mpv window.
+        // Keep `vo=libmpv` and apply clean SDR/HDR10 tone-mapping properties instead.
+        if enabled {
+            let _ = state.mpv.set_property_string("hdr-compute-peak", "no");
+            let _ = state.mpv.set_property_string("tone-mapping", "bt.2390");
+            let _ = state.mpv.set_property_string("target-prim", "bt.709");
+            let _ = state.mpv.set_property_string("target-trc", "bt.1886");
+            let _ = state.mpv.set_property_string("gamut-mapping-mode", "perceptual");
+        } else {
+            let _ = state.mpv.set_property_string("hdr-compute-peak", "auto");
+            let _ = state.mpv.set_property_string("tone-mapping", "auto");
+            let _ = state.mpv.set_property_string("target-prim", "auto");
+            let _ = state.mpv.set_property_string("target-trc", "auto");
+            let _ = state.mpv.set_property_string("gamut-mapping-mode", "auto");
         }
+        return Ok("libmpv".to_string());
     }
-    if was_paused {
-        let _ = state.mpv.set_property_string("pause", "yes");
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        let target_vo = if enabled { "gpu" } else { "gpu-next" };
+        let pos = state.mpv.get_property_double("time-pos").ok();
+        let was_paused = state
+            .mpv
+            .get_property_string("pause")
+            .unwrap_or_default()
+            == "yes";
+        state.mpv.set_property_string("vo", target_vo)?;
+        if let Some(t) = pos {
+            if t > 0.0 {
+                let _ = state.mpv.set_property_double("time-pos", t);
+            }
+        }
+        if was_paused {
+            let _ = state.mpv.set_property_string("pause", "yes");
+        }
+        Ok(target_vo.to_string())
     }
-    Ok(target_vo.to_string())
 }
 
 /// Sets max YouTube / yt-dlp stream resolution in real-time (e.g. `2160`, `1440`, `1080`, `720`, `480`, `360`, or `0` for Auto/Best),
