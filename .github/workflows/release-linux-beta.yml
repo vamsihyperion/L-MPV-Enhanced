@@ -71,6 +71,12 @@ jobs:
           curl -fSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp" -o "$ROOT/usr/bin/yt-dlp"
           chmod +x "$ROOT/usr/bin/yt-dlp"
 
+          # Bundle static Deno JS runtime so yt-dlp solves YouTube EJS challenges with zero host deps
+          curl -fSL "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip" -o "$WORK/deno.zip"
+          python3 -c "import zipfile; zipfile.ZipFile('$WORK/deno.zip').extract('deno', '$ROOT/usr/bin')"
+          chmod +x "$ROOT/usr/bin/deno"
+          rm -f "$WORK/deno.zip"
+
           # Seed root media libs (libmpv + libmediainfo)
           for pat in "libmpv.so*" "libmediainfo.so*"; do
             find /usr/lib/x86_64-linux-gnu -maxdepth 1 -name "$pat" -exec cp -a {} "$ROOT/usr/lib/" \;

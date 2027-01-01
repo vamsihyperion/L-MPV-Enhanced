@@ -626,10 +626,50 @@ fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
+fn find_js_runtime_linux() -> Option<String> {
+    // 1. Prefer bundled Deno inside the AppImage / next to executable (zero system deps).
+    if let Ok(app_dir) = get_app_dir() {
+        let bundled = app_dir.join("deno");
+        if bundled.is_file() {
+            return Some(format!("deno:{}", bundled.display()));
+        }
+    }
+    if let Some(appdir) = std::env::var_os("APPDIR") {
+        let bundled = std::path::PathBuf::from(appdir).join("usr/bin/deno");
+        if bundled.is_file() {
+            return Some(format!("deno:{}", bundled.display()));
+        }
+    }
+    // 2. Check user/system Deno.
+    if let Ok(home) = std::env::var("HOME") {
+        let home_deno = std::path::PathBuf::from(home).join(".deno/bin/deno");
+        if home_deno.is_file() {
+            return Some(format!("deno:{}", home_deno.display()));
+        }
+    }
+    if std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).any(|d| d.join("deno").is_file()))
+        .unwrap_or(false)
+    {
+        return Some("deno".to_string());
+    }
+    // 3. Fall back to system Node.js.
+    if std::path::Path::new("/usr/bin/node").is_file()
+        || std::path::Path::new("/usr/local/bin/node").is_file()
+        || std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
+            .unwrap_or(false)
+    {
+        return Some("node".to_string());
+    }
+    None
+}
+
+#[cfg(target_os = "linux")]
 fn spawn_ytdlp_stream_pipe(
     bin: &std::path::Path,
     cookies_path: Option<&std::path::Path>,
-    has_node: bool,
+    js_runtime: Option<&str>,
     url: &str,
     format_spec: &str,
     content_type: &'static str,
@@ -646,8 +686,8 @@ fn spawn_ytdlp_stream_pipe(
         .env_remove("LD_PRELOAD")
         .env_remove("PYTHONHOME")
         .env_remove("PYTHONPATH");
-    if has_node {
-        cmd.arg("--js-runtimes").arg("node");
+    if let Some(rt) = js_runtime {
+        cmd.arg("--js-runtimes").arg(rt);
     }
     cmd.arg("--remote-components").arg("ejs:github");
     if let Some(cp) = cookies_path {
@@ -720,19 +760,15 @@ fn start_ytdlp_local_proxy(url: &str) -> Result<(String, String), String> {
                 .map(|h| std::path::PathBuf::from(h).join(".local/share/l-mpv/config/cookies.txt"))
                 .filter(|p| p.is_file() && std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false))
         });
-    let has_node = std::path::Path::new("/usr/bin/node").is_file()
-        || std::path::Path::new("/usr/local/bin/node").is_file()
-        || std::env::var_os("PATH")
-            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
-            .unwrap_or(false);
+    let js_runtime = find_js_runtime_linux();
 
     crate::logging::log_info(
         "yt-dlp",
         &format!(
-            "dual-proxy bin={} cookies={:?} has_node={} url={}",
+            "dual-proxy bin={} cookies={:?} js_runtime={:?} url={}",
             bin.display(),
             cookies_path,
-            has_node,
+            js_runtime,
             url
         ),
     );
@@ -740,7 +776,7 @@ fn start_ytdlp_local_proxy(url: &str) -> Result<(String, String), String> {
     let video_url = spawn_ytdlp_stream_pipe(
         &bin,
         cookies_path.as_deref(),
-        has_node,
+        js_runtime.as_deref(),
         url,
         "bv*[height<=1080]/bv*/b",
         "video/mp4",
@@ -749,7 +785,7 @@ fn start_ytdlp_local_proxy(url: &str) -> Result<(String, String), String> {
     let audio_url = spawn_ytdlp_stream_pipe(
         &bin,
         cookies_path.as_deref(),
-        has_node,
+        js_runtime.as_deref(),
         url,
         "ba/b",
         "audio/webm",
