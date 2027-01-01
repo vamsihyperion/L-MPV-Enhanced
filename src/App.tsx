@@ -1332,6 +1332,13 @@ function App() {
     };
     window.addEventListener("l-mpv-open-stream-modal", onOpen);
     window.addEventListener("l-mpv-open-cookies-modal", onOpenCookies);
+    const onShowOsd = (e: Event) => {
+      const detail = (e as CustomEvent<{ message?: string; durationMs?: number }>).detail;
+      if (detail?.message) {
+        triggerOsd(detail.message, detail.durationMs ?? 3500);
+      }
+    };
+    window.addEventListener("l-mpv-show-osd", onShowOsd);
     const unlistenPromise = listen<string>("mpv-playback-error", (event) => {
       triggerOsd(event.payload || "Stream playback failed", 5200, true);
     });
@@ -1342,6 +1349,7 @@ function App() {
     return () => {
       window.removeEventListener("l-mpv-open-stream-modal", onOpen);
       window.removeEventListener("l-mpv-open-cookies-modal", onOpenCookies);
+      window.removeEventListener("l-mpv-show-osd", onShowOsd);
       unlistenPromise.then((unlisten) => unlisten()).catch(() => {});
       unlistenCookies.then((unlisten) => unlisten()).catch(() => {});
     };

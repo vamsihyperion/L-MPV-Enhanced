@@ -622,6 +622,13 @@ export function PlayerControls({
       const current = await appWindow.isAlwaysOnTop();
       await appWindow.setAlwaysOnTop(!current);
       setIsAlwaysOnTop(!current);
+      if (!current && typeof navigator !== "undefined" && /linux/i.test(navigator.userAgent)) {
+        window.dispatchEvent(
+          new CustomEvent("l-mpv-show-osd", {
+            detail: { message: "On Wayland, press Alt+Space → Always on Top", durationMs: 4200 },
+          })
+        );
+      }
     } catch (e) { console.error(e); }
   };
 
