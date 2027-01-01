@@ -50,6 +50,7 @@
 .titlebar__left {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 /* On the idle splash screen (no media), no top shadow is needed; kept during video playback */
@@ -58,12 +59,14 @@
 }
 
 .titlebar__center {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 260px);
-  max-width: calc(100% - 260px);
+  position: relative;
+  left: auto;
+  transform: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
   height: 100%;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -98,6 +101,7 @@
 .titlebar__right {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: var(--space-5);
   z-index: var(--z-in-raised);
 }

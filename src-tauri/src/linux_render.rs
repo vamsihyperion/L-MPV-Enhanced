@@ -214,6 +214,10 @@ pub fn attach_mpv_gl_area(window: &WebviewWindow, app: AppHandle) {
         }
     });
 
+    gl_area.connect_resize(move |area, _w, _h| {
+        area.queue_render();
+    });
+
     gl_area.connect_render(move |area, _gl_ctx| {
         let scale = area.scale_factor().max(1);
         let width = area.allocated_width().max(1) * scale;

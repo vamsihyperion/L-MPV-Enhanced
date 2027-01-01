@@ -1682,9 +1682,9 @@ html.no-animations .color-circle--palette { will-change: auto; }
   min-width: 0;
   height: 100%;
   min-height: 32px;
-  padding: 5px 8px;
-  gap: 5px;
-  font-size: var(--fs-xs, 12px);
+  padding: 4px 6px;
+  gap: 4px;
+  font-size: 11px;
   border-radius: var(--tab-sub-radius);
   border: 1px solid transparent;
   color: var(--text-secondary);
@@ -1692,6 +1692,21 @@ html.no-animations .color-circle--palette { will-change: auto; }
               color var(--t-fast) var(--ease-smooth),
               border-color var(--t-fast) var(--ease-smooth),
               box-shadow var(--t-fast) var(--ease-smooth);
+}
+
+@container settings-shell (max-width: 720px) {
+  .settings-side-panel--capsule .settings-card--tabs .settings-tab-btn {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+  }
+
+  .settings-side-panel--capsule .settings-card--tabs .settings-tab-btn:not(.settings-tab-btn--active) .settings-tab-label {
+    display: none;
+  }
+
+  .settings-side-panel--capsule .settings-card--tabs .settings-tab-btn--active {
+    flex: 1 0 auto;
+  }
 }
 
 .modal--settings-capsule .settings-card--tabs .settings-tab-btn:hover,

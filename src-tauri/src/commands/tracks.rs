@@ -575,6 +575,95 @@ pub(super) fn build_ytdl_raw_options() -> String {
     parts.join(",")
 }
 
+#[cfg(target_os = "linux")]
+fn is_youtube_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.contains("youtube.com/")
+        || lower.contains("youtu.be/")
+        || lower.contains("youtube-nocookie.com/")
+}
+
+#[cfg(target_os = "linux")]
+fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
+    if let Some(paths) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&paths) {
+            let candidate = dir.join("yt-dlp");
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        let local_bin = std::path::PathBuf::from(home).join(".local/bin/yt-dlp");
+        if local_bin.is_file() {
+            return Some(local_bin);
+        }
+    }
+    for fixed in ["/usr/local/bin/yt-dlp", "/usr/bin/yt-dlp"] {
+        let p = std::path::PathBuf::from(fixed);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn resolve_youtube_with_ytdlp(url: &str) -> Result<(String, Option<String>), String> {
+    let bin = find_ytdlp_linux()
+        .ok_or_else(|| "yt-dlp not found on system (install yt-dlp to play YouTube URLs)".to_string())?;
+    let mut cmd = std::process::Command::new(&bin);
+    cmd.arg("--no-playlist")
+        .arg("--no-warnings")
+        .arg("-f")
+        .arg("bestvideo*+bestaudio/best")
+        .arg("-g");
+    if let Ok(cfg_dir) = super::types::get_config_dir() {
+        let cookies_path = cfg_dir.join("cookies.txt");
+        if cookies_path.is_file() {
+            if let Ok(meta) = std::fs::metadata(&cookies_path) {
+                if meta.len() > 0 {
+                    cmd.arg("--cookies").arg(&cookies_path);
+                }
+            }
+        }
+    }
+    let has_node = std::path::Path::new("/usr/bin/node").is_file()
+        || std::path::Path::new("/usr/local/bin/node").is_file()
+        || std::env::var_os("PATH")
+            .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
+            .unwrap_or(false);
+    if has_node {
+        cmd.arg("--js-runtimes").arg("node");
+    }
+    cmd.arg("--remote-components").arg("ejs:github");
+    cmd.arg("--extractor-args").arg("youtube:player_client=default");
+    cmd.arg(url);
+
+    let output = cmd
+        .output()
+        .map_err(|e| format!("Failed to run yt-dlp ({}): {e}", bin.display()))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if stderr.is_empty() {
+            format!("yt-dlp exited with status {}", output.status)
+        } else {
+            stderr
+        });
+    }
+    let lines: Vec<String> = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|l| l.trim().to_string())
+        .filter(|l| l.starts_with("http://") || l.starts_with("https://"))
+        .collect();
+    if lines.is_empty() {
+        return Err("yt-dlp returned no playable stream URLs".to_string());
+    }
+    let video_url = lines[0].clone();
+    let audio_url = lines.get(1).cloned();
+    Ok((video_url, audio_url))
+}
+
 #[tauri::command]
 pub fn open_stream_url(
     app: tauri::AppHandle,
@@ -649,6 +738,56 @@ pub fn open_stream_url(
         let cleaned = strip_sofa_from_af(&current_af);
         let _ = mpv.set_property_string("af", &cleaned);
     }
+
+    // On Linux, libmpv 0.34.1 ships an outdated ytdl_hook.lua that fails on modern
+    // YouTube DASH/JS-challenge URLs. Resolve directly via yt-dlp -g and load streams.
+    #[cfg(target_os = "linux")]
+    if is_youtube_url(&base_url) {
+        let mpv_bg = mpv.clone();
+        let app_bg = app.clone();
+        let url_bg = base_url.clone();
+        std::thread::spawn(move || {
+            match resolve_youtube_with_ytdlp(&url_bg) {
+                Ok((video_url, audio_url)) => {
+                    let safe_v = escape_mpv_path(&video_url);
+                    let _ = mpv_bg.command("playlist-clear");
+                    let _ = mpv_bg.set_property_string("ytdl", "no");
+                    let load_res = mpv_bg.command(&format!("loadfile \"{}\" replace", safe_v));
+                    if load_res.is_ok() {
+                        if let Some(ref a_url) = audio_url {
+                            let safe_a = escape_mpv_path(a_url);
+                            std::thread::sleep(std::time::Duration::from_millis(150));
+                            let _ = mpv_bg.command(&format!("audio-add \"{}\" select", safe_a));
+                        }
+                    }
+                    let _ = mpv_bg.set_property_string("ytdl", "yes");
+                    if let Err(e) = load_res {
+                        let _ = app_bg.emit(
+                            "mpv-playback-error",
+                            format!("Failed to load resolved YouTube stream: {e}"),
+                        );
+                    }
+                }
+                Err(err) => {
+                    let low = err.to_ascii_lowercase();
+                    if low.contains("sign in to confirm")
+                        || low.contains("not a bot")
+                        || low.contains("use --cookies")
+                        || low.contains("cookies are no longer valid")
+                    {
+                        let _ = app_bg.emit("mpv-cookies-required", url_bg);
+                    }
+                    let short = err.lines().last().unwrap_or(&err).to_string();
+                    let _ = app_bg.emit(
+                        "mpv-playback-error",
+                        format!("YouTube resolver error: {short}"),
+                    );
+                }
+            }
+        });
+        return Ok(());
+    }
+
     let safe = escape_mpv_path(&base_url);
     let _ = mpv.command("playlist-clear");
     mpv.command(&format!("loadfile \"{}\" replace", safe))?;
