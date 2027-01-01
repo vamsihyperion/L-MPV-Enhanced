@@ -1375,6 +1375,58 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                   ]
                 : []),
               { type: "divider" as const },
+              { type: "header" as const, label: dict.settings.cmenuUI.groupFrameScale },
+              {
+                type: "item" as const,
+                label: dict.settings.cmenuUI.frameFit,
+                active: frameMode === "fit",
+                indicator: "dot" as const,
+                action: () => handleSetFrameMode("fit"),
+              },
+              {
+                type: "item" as const,
+                label: dict.settings.cmenuUI.frameFill,
+                active: frameMode === "fill",
+                indicator: "dot" as const,
+                action: () => handleSetFrameMode("fill"),
+              },
+              {
+                type: "item" as const,
+                label: dict.settings.cmenuUI.frameStretch,
+                active: frameMode === "stretch",
+                indicator: "dot" as const,
+                action: () => handleSetFrameMode("stretch"),
+              },
+              ...(handleSetVideoProperty
+                ? [
+                    { type: "divider" as const },
+                    { type: "header" as const, label: "Aspect Ratio" },
+                    ...[
+                      { label: "Auto (Default)", value: "-1" },
+                      { label: "16:9", value: "16:9" },
+                      { label: "16:10", value: "16:10" },
+                      { label: "21:9 (Ultrawide)", value: "2.35:1" },
+                      { label: "4:3", value: "4:3" },
+                    ].map((opt) => ({
+                      type: "item" as const,
+                      label: opt.label,
+                      active:
+                        opt.value === "-1"
+                          ? !videoState?.video_aspect_override ||
+                            videoState.video_aspect_override === "-1" ||
+                            videoState.video_aspect_override === "-1.000000"
+                          : videoState?.video_aspect_override === opt.value,
+                      indicator: "dot" as const,
+                      action: () =>
+                        handleSetVideoProperty(
+                          "video-aspect-override",
+                          opt.value,
+                          `Aspect Ratio: ${opt.label}`
+                        ),
+                    })),
+                  ]
+                : []),
+              { type: "divider" as const },
               {
                 type: "item" as const,
                 icon: STATIC_ICONS.settings,
