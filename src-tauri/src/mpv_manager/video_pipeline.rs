@@ -213,7 +213,14 @@ impl MpvManager {
         match mode {
             "no" | "auto" => {
                 let _ = self.command("vf remove @deint");
-                self.set_property_string("deinterlace", mode)
+                match self.set_property_string("deinterlace", mode) {
+                    Ok(()) => Ok(()),
+                    Err(err) if mode == "auto" && err.contains("code -9") => {
+                        // Older libmpv (< 0.36) only accepts "yes" / "no" for `deinterlace`.
+                        self.set_property_string("deinterlace", "yes")
+                    }
+                    Err(err) => Err(err),
+                }
             }
             "yadif" => {
                 self.set_property_string("deinterlace", "no")?;

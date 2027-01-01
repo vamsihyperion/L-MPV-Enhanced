@@ -579,7 +579,20 @@ pub fn set_hdr_option(
     if !allowed.contains(&key.as_str()) {
         return Err(format!("Unsupported HDR option: {key}"));
     }
-    state.mpv.set_property_string(&key, &value)
+    match state.mpv.set_property_string(&key, &value) {
+        Ok(()) => Ok(()),
+        Err(err)
+            if (key == "gamut-mapping-mode" || key == "target-colorspace-hint")
+                && err.contains("code -8") =>
+        {
+            crate::logging::log_warn(
+                "hdr",
+                &format!("Skipping unsupported option '{key}' on older libmpv: {err}"),
+            );
+            Ok(())
+        }
+        Err(err) => Err(err),
+    }
 }
 
 /// Sets an allow-listed video/color/FX property on mpv.
@@ -623,7 +636,20 @@ pub fn set_video_property(
         let _ = state.mpv.set_property_string("volume", "100");
         let _ = state.mpv.set_property_string("af", "");
     }
-    state.mpv.set_property_string(&key, &value)?;
+    match state.mpv.set_property_string(&key, &value) {
+        Ok(()) => Ok(()),
+        Err(err)
+            if (key == "gamut-mapping-mode" || key == "target-colorspace-hint")
+                && err.contains("code -8") =>
+        {
+            crate::logging::log_warn(
+                "hdr",
+                &format!("Skipping unsupported option '{key}' on older libmpv: {err}"),
+            );
+            Ok(())
+        }
+        Err(err) => Err(err),
+    }?;
     if matches!(key.as_str(), "audio-exclusive" | "audio-spdif") {
         let _ = state.mpv.command("ao-reload");
     }
