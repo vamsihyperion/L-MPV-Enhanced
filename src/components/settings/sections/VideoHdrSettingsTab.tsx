@@ -252,9 +252,25 @@ export const VideoHdrSettingsTab: React.FC = () => {
     }
   };
 
+  const isLinux = typeof navigator !== "undefined" && /linux/i.test(navigator.userAgent);
+  const [linuxDvSafe, setLinuxDvSafe] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("l-mpv-dv-safe-linux") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const dvSafeActive = isLinux ? linuxDvSafe : videoState?.vo === "gpu";
+
   const handleDvSafe = async (enabled: boolean) => {
     try {
       await invoke("set_dv_safe_mode", { enabled });
+      if (isLinux) {
+        setLinuxDvSafe(enabled);
+        try {
+          localStorage.setItem("l-mpv-dv-safe-linux", enabled ? "true" : "false");
+        } catch {}
+      }
       flash(enabled ? "Dolby Vision Fix enabled (HDR10 layer)" : "Dolby Vision native mode enabled");
       refresh();
     } catch (e) {
@@ -626,11 +642,11 @@ export const VideoHdrSettingsTab: React.FC = () => {
           </div>
           <button
             type="button"
-            style={toggleBtnStyle(videoState?.vo === "gpu")}
+            style={toggleBtnStyle(dvSafeActive)}
             title="Switch to the HDR10 base layer if a Dolby Vision video looks wrong"
-            onClick={() => handleDvSafe(videoState?.vo !== "gpu")}
+            onClick={() => handleDvSafe(!dvSafeActive)}
           >
-            {videoState?.vo === "gpu" ? "ON" : "OFF"}
+            {dvSafeActive ? "ON" : "OFF"}
           </button>
         </div>
 
