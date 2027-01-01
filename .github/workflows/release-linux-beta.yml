@@ -97,17 +97,27 @@ jobs:
             [ -f "$so" ] && copy_deps "$so"
           done
 
+          # Strip host-ABI libraries that linuxdeploy/Tauri may pull in from Ubuntu 22.04.
+          # Keeping them breaks host tools (dirname/readlink) and newer distros with
+          # errors like: "libsystemd.so.0: version `LIBSYSTEMD_254' not found".
+          for pat in \
+            "libsystemd.so*" "libudev.so*" "libselinux.so*" "libmount.so*" "libblkid.so*" \
+            "libdbus-1.so*" "libgpg-error.so*" "libgcrypt.so*" "libcap.so*" \
+            "liblz4.so*" "libzstd.so*" "liblzma.so*" "libpcre2*.so*"; do
+            rm -f "$ROOT"/usr/lib/$pat "$ROOT"/usr/lib/x86_64-linux-gnu/$pat
+          done
+
           # Preserve Tauri's generated AppRun (sets WEBKIT_EXEC_PATH / GIO_MODULE_DIR / cd into usr).
-          # Only inject LC_NUMERIC=C, WEBKIT_DISABLE_DMABUF_RENDERER=1, and our bundled usr/lib & usr/bin.
+          # Append bundled usr/lib & usr/bin AFTER host paths so dirname/readlink never load old libs.
           if [ -f "$ROOT/AppRun" ]; then
             awk '
               NR==1 {
                 print
                 print "export LC_NUMERIC=C"
                 print "export WEBKIT_DISABLE_DMABUF_RENDERER=\"${WEBKIT_DISABLE_DMABUF_RENDERER:-1}\""
-                print "LMPV_HERE=\"$(dirname \"$(readlink -f \"$0\")\")\""
-                print "export LD_LIBRARY_PATH=\"$LMPV_HERE/usr/lib:${LD_LIBRARY_PATH:-}\""
-                print "export PATH=\"$LMPV_HERE/usr/bin:${PATH:-}\""
+                print "LMPV_HERE=\"$(/usr/bin/dirname \"$(/usr/bin/readlink -f \"$0\")\")\""
+                print "export LD_LIBRARY_PATH=\"${LD_LIBRARY_PATH:+${LD_LIBRARY_PATH}:}$LMPV_HERE/usr/lib\""
+                print "export PATH=\"${PATH:+${PATH}:}$LMPV_HERE/usr/bin\""
                 next
               }
               { print }
@@ -172,12 +182,14 @@ jobs:
           fi
           echo "PASS: AppImage launched cleanly under de_DE.UTF-8 with zero separate mpv window."
 
-      - name: Verify .deb installs cleanly in fresh ubuntu:24.04 container
+      - name: Verify .deb and AppImage host-ABI compatibility in fresh ubuntu:24.04 container
         shell: bash
         run: |
           set -euo pipefail
           DEB="$(find linux-artifacts -maxdepth 1 -name '*.deb' | head -n 1)"
           DEB_NAME="$(basename "$DEB")"
+          APPIMAGE="$(find linux-artifacts -maxdepth 1 -name '*.AppImage' | head -n 1)"
+          APPIMAGE_NAME="$(basename "$APPIMAGE")"
           docker run --rm -v "$PWD/linux-artifacts:/pkg:ro" ubuntu:24.04 bash -c "
             set -euo pipefail
             export DEBIAN_FRONTEND=noninteractive
@@ -185,6 +197,17 @@ jobs:
             apt-get install -y -qq '/pkg/$DEB_NAME'
             test -x /usr/bin/l-mpv
             echo 'PASS: .deb installed cleanly in ubuntu:24.04.'
+
+            # Ensure AppImage bundled libs do NOT break Ubuntu 24.04 host tools (LIBSYSTEMD_254 etc.)
+            WORK=\$(mktemp -d)
+            cp '/pkg/$APPIMAGE_NAME' \"\$WORK/test.AppImage\"
+            chmod +x \"\$WORK/test.AppImage\"
+            (cd \"\$WORK\" && APPIMAGE_EXTRACT_AND_RUN=1 ./test.AppImage --appimage-extract >/dev/null)
+            test ! -e \"\$WORK/squashfs-root/usr/lib/libsystemd.so.0\"
+            LD_LIBRARY_PATH=\"\$WORK/squashfs-root/usr/lib\" /usr/bin/dirname /tmp/foo >/dev/null
+            LD_LIBRARY_PATH=\"\$WORK/squashfs-root/usr/lib\" /usr/bin/readlink -f /tmp >/dev/null
+            echo 'PASS: AppImage passes ubuntu:24.04 host-ABI check (no LIBSYSTEMD clash).'
+            rm -rf \"\$WORK\"
           "
 
       - name: Upload deb and AppImage artifacts
