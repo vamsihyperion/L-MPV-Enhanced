@@ -612,125 +612,11 @@ fn find_ytdlp_linux() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
-struct ResolvedYoutubeStream {
-    video_url: String,
-    audio_url: Option<String>,
-    user_agent: Option<String>,
-    header_fields: Vec<String>,
-    title: Option<String>,
-}
+fn start_ytdlp_local_proxy(url: &str) -> Result<String, String> {
+    use std::io::Write;
+    use std::net::TcpListener;
+    use std::process::Stdio;
 
-#[cfg(target_os = "linux")]
-fn run_ytdlp_attempt(
-    bin: &std::path::Path,
-    url: &str,
-    format_spec: &str,
-    extra_args: &[&str],
-    cookies_path: Option<&std::path::Path>,
-    has_node: bool,
-) -> Result<ResolvedYoutubeStream, String> {
-    let mut cmd = std::process::Command::new(bin);
-    // Strip AppImage runtime library/Python env vars so external yt-dlp never crashes
-    // with "<no Python frame>" or ABI mismatches when launched from an AppImage.
-    cmd.env_remove("LD_LIBRARY_PATH")
-        .env_remove("LD_PRELOAD")
-        .env_remove("PYTHONHOME")
-        .env_remove("PYTHONPATH");
-    if has_node {
-        cmd.arg("--js-runtimes").arg("node");
-    }
-    cmd.arg("--remote-components").arg("ejs:github");
-    if let Some(cp) = cookies_path {
-        cmd.arg("--cookies").arg(cp);
-    }
-    cmd.arg("--no-playlist")
-        .arg("-f")
-        .arg(format_spec)
-        .arg("-J");
-    for arg in extra_args {
-        cmd.arg(arg);
-    }
-    cmd.arg(url);
-
-    let output = cmd
-        .output()
-        .map_err(|e| format!("Failed to run yt-dlp ({}): {e}", bin.display()))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        return Err(if stderr.is_empty() {
-            format!("yt-dlp exited with status {}", output.status)
-        } else {
-            stderr
-        });
-    }
-    let json: serde_json::Value = serde_json::from_slice(&output.stdout)
-        .map_err(|e| format!("Failed to parse yt-dlp JSON: {e}"))?;
-
-    let title = json
-        .get("title")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
-
-    let extract_headers = |obj: &serde_json::Value| -> (Option<String>, Vec<String>) {
-        let mut ua = None;
-        let mut fields = Vec::new();
-        if let Some(hdrs) = obj.get("http_headers").and_then(|v| v.as_object()) {
-            for (k, v) in hdrs {
-                if let Some(vs) = v.as_str() {
-                    if k.eq_ignore_ascii_case("user-agent") {
-                        ua = Some(vs.to_string());
-                    } else if k.eq_ignore_ascii_case("referer")
-                        || k.eq_ignore_ascii_case("origin")
-                        || k.eq_ignore_ascii_case("accept-language")
-                    {
-                        fields.push(format!("{k}: {vs}"));
-                    }
-                }
-            }
-        }
-        (ua, fields)
-    };
-
-    if let Some(req) = json.get("requested_formats").and_then(|v| v.as_array()) {
-        if !req.is_empty() {
-            let video_url = req[0]
-                .get("url")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| "Missing video stream URL in yt-dlp JSON".to_string())?
-                .to_string();
-            let audio_url = req
-                .get(1)
-                .and_then(|f| f.get("url"))
-                .and_then(|v| v.as_str())
-                .map(|s| s.to_string());
-            let (user_agent, header_fields) = extract_headers(&req[0]);
-            return Ok(ResolvedYoutubeStream {
-                video_url,
-                audio_url,
-                user_agent,
-                header_fields,
-                title,
-            });
-        }
-    }
-
-    let video_url = json
-        .get("url")
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| "yt-dlp returned no playable stream URL".to_string())?
-        .to_string();
-    let (user_agent, header_fields) = extract_headers(&json);
-    Ok(ResolvedYoutubeStream {
-        video_url,
-        audio_url: None,
-        user_agent,
-        header_fields,
-        title,
-    })
-}
-
-#[cfg(target_os = "linux")]
-fn resolve_youtube_with_ytdlp(url: &str) -> Result<ResolvedYoutubeStream, String> {
     let bin = find_ytdlp_linux()
         .ok_or_else(|| "yt-dlp not found on system (install yt-dlp to play YouTube URLs)".to_string())?;
     let cookies_path = super::types::get_config_dir()
@@ -747,10 +633,11 @@ fn resolve_youtube_with_ytdlp(url: &str) -> Result<ResolvedYoutubeStream, String
         || std::env::var_os("PATH")
             .map(|p| std::env::split_paths(&p).any(|d| d.join("node").is_file()))
             .unwrap_or(false);
+
     crate::logging::log_info(
         "yt-dlp",
         &format!(
-            "bin={} cookies={:?} has_node={} url={}",
+            "proxy bin={} cookies={:?} has_node={} url={}",
             bin.display(),
             cookies_path,
             has_node,
@@ -758,26 +645,70 @@ fn resolve_youtube_with_ytdlp(url: &str) -> Result<ResolvedYoutubeStream, String
         ),
     );
 
-    let attempts: &[(&str, &[&str])] = &[
-        ("bv*+ba/b", &[]),
-        ("best[ext=mp4]/best", &[]),
-        (
-            "best/bv*+ba",
-            &["--extractor-args", "youtube:player_client=android,ios,web"],
-        ),
-    ];
+    let mut cmd = std::process::Command::new(&bin);
+    // Strip AppImage runtime library/Python env vars so external yt-dlp never crashes
+    // with "<no Python frame>" or ABI mismatches when launched from an AppImage.
+    cmd.env_remove("LD_LIBRARY_PATH")
+        .env_remove("LD_PRELOAD")
+        .env_remove("PYTHONHOME")
+        .env_remove("PYTHONPATH");
+    if has_node {
+        cmd.arg("--js-runtimes").arg("node");
+    }
+    cmd.arg("--remote-components").arg("ejs:github");
+    if let Some(ref cp) = cookies_path {
+        cmd.arg("--cookies").arg(cp);
+    }
+    cmd.arg("--no-playlist")
+        .arg("--no-part")
+        .arg("-f")
+        .arg("b[ext=mp4]/b")
+        .arg("-o")
+        .arg("-")
+        .arg(url)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
 
-    let mut last_err = String::new();
-    for (fmt, extra) in attempts {
-        match run_ytdlp_attempt(&bin, url, fmt, extra, cookies_path.as_deref(), has_node) {
-            Ok(urls) => return Ok(urls),
-            Err(e) => {
-                crate::logging::log_warn("yt-dlp", &format!("format '{fmt}' failed: {e}"));
-                last_err = e;
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("Failed to spawn yt-dlp ({}): {e}", bin.display()))?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "Failed to capture yt-dlp stdout".to_string())?;
+    let mut stderr = child.stderr.take();
+
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .map_err(|e| format!("Failed to bind local YouTube proxy: {e}"))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| format!("Failed to read proxy port: {e}"))?
+        .port();
+
+    std::thread::spawn(move || {
+        // Wait for mpv's single HTTP GET request, then pipe yt-dlp's stdout straight through.
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut req_buf = [0u8; 2048];
+            let _ = std::io::Read::read(&mut stream, &mut req_buf);
+            let header = b"HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nConnection: close\r\n\r\n";
+            if stream.write_all(header).is_ok() {
+                let _ = std::io::copy(&mut stdout, &mut stream);
+            }
+            let _ = stream.flush();
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        if let Some(ref mut err_reader) = stderr {
+            let mut err_text = String::new();
+            let _ = std::io::Read::read_to_string(err_reader, &mut err_text);
+            let trimmed = err_text.trim();
+            if !trimmed.is_empty() {
+                crate::logging::log_warn("yt-dlp", trimmed);
             }
         }
-    }
-    Err(last_err)
+    });
+
+    Ok(format!("http://127.0.0.1:{port}/stream.mp4"))
 }
 
 #[tauri::command]
@@ -855,39 +786,24 @@ pub fn open_stream_url(
         let _ = mpv.set_property_string("af", &cleaned);
     }
 
-    // On Linux, libmpv 0.34.1 ships an outdated ytdl_hook.lua that fails on modern
-    // YouTube DASH/JS-challenge URLs. Resolve directly via yt-dlp -g and load streams.
+    // On Linux, libmpv 0.34.1 / ffmpeg 4.4.2 gets HTTP 403 on signed googlevideo URLs.
+    // Stream directly through yt-dlp -> local loopback HTTP proxy so yt-dlp owns TLS,
+    // cookies, headers, and JS challenges end-to-end.
     #[cfg(target_os = "linux")]
     if is_youtube_url(&base_url) {
         let mpv_bg = mpv.clone();
         let app_bg = app.clone();
         let url_bg = base_url.clone();
         std::thread::spawn(move || {
-            match resolve_youtube_with_ytdlp(&url_bg) {
-                Ok(stream) => {
-                    if let Some(ref ua) = stream.user_agent {
-                        let _ = mpv_bg.set_property_string("user-agent", ua);
-                    }
-                    if !stream.header_fields.is_empty() {
-                        let joined = stream.header_fields.join(",");
-                        let _ = mpv_bg.set_property_string("http-header-fields", &joined);
-                    }
-                    if let Some(ref t) = stream.title {
-                        let _ = mpv_bg.set_property_string("force-media-title", t);
-                    }
-                    let safe_v = escape_mpv_path(&stream.video_url);
+            match start_ytdlp_local_proxy(&url_bg) {
+                Ok(local_url) => {
+                    let safe_v = escape_mpv_path(&local_url);
                     let _ = mpv_bg.command("playlist-clear");
                     let _ = mpv_bg.set_property_string("ytdl", "no");
                     let load_res = mpv_bg.command(&format!("loadfile \"{}\" replace", safe_v));
                     if load_res.is_ok() {
-                        if let Some(ref a_url) = stream.audio_url {
-                            let safe_a = escape_mpv_path(a_url);
-                            std::thread::sleep(std::time::Duration::from_millis(250));
-                            let _ = mpv_bg.command(&format!("audio-add \"{}\" select", safe_a));
-                        }
-                        // Confirm playback actually starts instead of silently dropping to empty screen
                         let mut started = false;
-                        for _ in 0..24 {
+                        for _ in 0..40 {
                             std::thread::sleep(std::time::Duration::from_millis(250));
                             let idle = mpv_bg
                                 .get_property_string("idle-active")
@@ -903,36 +819,22 @@ pub fn open_stream_url(
                         if !started {
                             let _ = app_bg.emit(
                                 "mpv-playback-error",
-                                "YouTube stream resolved but failed to open in mpv (check logs/mpv.log).".to_string(),
+                                "YouTube stream failed to start (check logs/error.log & mpv.log).".to_string(),
                             );
                         }
                     } else if let Err(e) = load_res {
                         let _ = app_bg.emit(
                             "mpv-playback-error",
-                            format!("Failed to load resolved YouTube stream: {e}"),
+                            format!("Failed to open local YouTube stream: {e}"),
                         );
                     }
                     let _ = mpv_bg.set_property_string("ytdl", "yes");
                 }
                 Err(err) => {
-                    let low = err.to_ascii_lowercase();
-                    if low.contains("sign in to confirm")
-                        || low.contains("not a bot")
-                        || low.contains("use --cookies")
-                        || low.contains("cookies are no longer valid")
-                    {
-                        let _ = app_bg.emit("mpv-cookies-required", url_bg);
-                    }
                     crate::logging::log_error("yt-dlp", &err);
-                    let picked = err
-                        .lines()
-                        .find(|l| l.to_ascii_lowercase().contains("error:"))
-                        .or_else(|| err.lines().find(|l| !l.trim().is_empty() && !l.contains("<no Python frame>")))
-                        .unwrap_or(&err);
-                    let short: String = picked.trim().chars().take(180).collect();
                     let _ = app_bg.emit(
                         "mpv-playback-error",
-                        format!("YouTube resolver error: {short}"),
+                        format!("YouTube resolver error: {err}"),
                     );
                 }
             }
