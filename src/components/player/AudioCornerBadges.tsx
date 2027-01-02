@@ -227,7 +227,7 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
         <img
           src={VIDEO_BADGE_ASSETS.dolbyCinema}
           alt="Dolby Cinema"
-          style={{ height: 28, width: "auto", objectFit: "contain", display: "block" }}
+          style={{ height: 32, width: "auto", objectFit: "contain", display: "block" }}
           draggable={false}
         />
       )}
@@ -290,6 +290,7 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
         </div>
       )}
       {codec &&
+        !isDolbyCinema &&
         (isAtmos ? (
           <img
             src={
@@ -299,7 +300,7 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
             }
             alt="Dolby Atmos"
             style={{
-              height: hasVideo ? 15 : 28,
+              height: hasVideo ? 16 : 30,
               width: "auto",
               objectFit: "contain",
               display: "block",

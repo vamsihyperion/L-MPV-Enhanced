@@ -306,7 +306,7 @@ pub async fn inspect_video_dynamic_hdr(path: String) -> Result<DynamicHdrInspect
 
         let summary = if notes.is_empty() {
             if dovi_bin.is_none() && hdr10p_bin.is_none() {
-                "Optional tools not found (place dovi_tool / hdr10plus_parser in tools/ or PATH).".to_string()
+                "Dynamic HDR bitstream probe requires optional dovi_tool / hdr10plus_parser in tools/ (MediaInfo badges already active).".to_string()
             } else {
                 "No dynamic Dolby Vision RPU or HDR10+ SEI detected in initial sample.".to_string()
             }

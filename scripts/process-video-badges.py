@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
 def crop_to_alpha(img: Image.Image) -> Image.Image:
@@ -18,7 +18,27 @@ def crop_to_alpha(img: Image.Image) -> Image.Image:
     return rgba.crop(bbox) if bbox else rgba
 
 
-def recolor_monochrome_to_white(src: Path, dst: Path) -> tuple[int, int]:
+def thicken_alpha(img: Image.Image, radius_px: int) -> Image.Image:
+    """Slightly dilate alpha channel so thin subtitles (CINEMA / VISION / Atmos) stay crisp at small sizes."""
+    if radius_px <= 0:
+        return img
+    rgba = img.convert("RGBA")
+    pad = radius_px + 2
+    padded = Image.new("RGBA", (rgba.width + pad * 2, rgba.height + pad * 2), (255, 255, 255, 0))
+    padded.paste(rgba, (pad, pad))
+    alpha = padded.getchannel("A")
+    # MaxFilter size must be odd: 3 = +1px, 5 = +2px, 7 = +3px
+    size = radius_px * 2 + 1
+    thick = alpha.filter(ImageFilter.MaxFilter(size=size))
+    # Slight smooth blend keeps curves clean instead of blocky
+    soft = thick.filter(ImageFilter.GaussianBlur(radius=0.6))
+    blended = soft.point(lambda p: 0 if p < 24 else min(255, int((p - 24) * 1.18)))
+    out = Image.new("RGBA", padded.size, (255, 255, 255, 0))
+    out.putalpha(blended)
+    return out
+
+
+def recolor_monochrome_to_white(src: Path, dst: Path, thicken_px: int = 0) -> tuple[int, int]:
     """Turn a black-on-transparent (or black-on-white) logo into crisp pure white RGBA."""
     img = Image.open(src).convert("RGBA")
     pixels = img.load()
@@ -41,6 +61,9 @@ def recolor_monochrome_to_white(src: Path, dst: Path) -> tuple[int, int]:
                 lum = 0.299 * r + 0.587 * g + 0.114 * b
                 new_a = int(max(0, min(255, (255.0 - lum) * (a / 255.0))))
                 op[x, y] = (255, 255, 255, new_a)
+
+    if thicken_px > 0:
+        out = thicken_alpha(out, thicken_px)
 
     cropped = crop_to_alpha(out)
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -137,17 +160,17 @@ def main() -> None:
     out = Path(args.out_dir)
 
     jobs = [
-        ("Dolby Cinema", up / "media_1798867640214_599c2f59.png", out / "dolby-cinema.png", "mono", "Video (DV) + Dolby Audio — replaces separate DV badge"),
-        ("Dolby Vision", up / "media_1798867656051_928e62fb.png", out / "dolby-vision.png", "mono", "Dolby Vision video (non-Dolby audio)"),
-        ("HDR10+", up / "media_1798867645142_0c36bac9.jpg", out / "hdr10-plus.png", "hdr10p", "MediaInfo HDR10+ / SMPTE ST 2094 metadata"),
-        ("Dolby Atmos (Horizontal)", up / "media_1798868276201_bfe6c343.png", out / "dolby-atmos-horizontal.png", "mono", "Video + Dolby Atmos audio"),
-        ("Dolby Atmos (Vertical)", up / "media_1798868276201_75b6e33e.png", out / "dolby-atmos-vertical.png", "mono", "Audio-only Atmos playback (no video)"),
+        ("Dolby Cinema", up / "media_1798867640214_599c2f59.png", out / "dolby-cinema.png", "mono", 4, "Video (DV) + Dolby Audio — hides duplicate codec"),
+        ("Dolby Vision", up / "media_1798867656051_928e62fb.png", out / "dolby-vision.png", "mono", 1, "Dolby Vision video (non-Dolby audio)"),
+        ("HDR10+", up / "media_1798867645142_0c36bac9.jpg", out / "hdr10-plus.png", "hdr10p", 0, "MediaInfo HDR10+ / SMPTE ST 2094 metadata"),
+        ("Dolby Atmos (Horizontal)", up / "media_1798868276201_bfe6c343.png", out / "dolby-atmos-horizontal.png", "mono", 1, "Video + Dolby Atmos audio"),
+        ("Dolby Atmos (Vertical)", up / "media_1798868276201_75b6e33e.png", out / "dolby-atmos-vertical.png", "mono", 1, "Audio-only Atmos playback (no video)"),
     ]
 
     preview_items: list[tuple[str, Path, str]] = []
-    for label, src, dst, kind, note in jobs:
+    for label, src, dst, kind, thicken_px, note in jobs:
         if kind == "mono":
-            w, h = recolor_monochrome_to_white(src, dst)
+            w, h = recolor_monochrome_to_white(src, dst, thicken_px=thicken_px)
         else:
             w, h = process_hdr10_plus(src, dst)
         print(f"OK {dst.name}: {w}x{h}")
