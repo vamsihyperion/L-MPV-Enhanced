@@ -136,8 +136,18 @@ pub async fn detect_and_apply_video_crop(
         return Err("Auto-crop requires a local video file.".to_string());
     }
 
-    let src_w = state.mpv.get_property_i64("width").unwrap_or(0).max(0) as u32;
-    let src_h = state.mpv.get_property_i64("height").unwrap_or(0).max(0) as u32;
+    let src_w = state
+        .mpv
+        .get_property_string("width")
+        .ok()
+        .and_then(|s| s.trim().parse::<u32>().ok())
+        .unwrap_or(0);
+    let src_h = state
+        .mpv
+        .get_property_string("height")
+        .ok()
+        .and_then(|s| s.trim().parse::<u32>().ok())
+        .unwrap_or(0);
     let seek_pos = position_sec
         .filter(|p| p.is_finite() && *p >= 0.0)
         .unwrap_or_else(|| state.mpv.get_property_double("time-pos").unwrap_or(0.0).max(0.0));
