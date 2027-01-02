@@ -131,8 +131,8 @@ const headerStyle: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
   gap: "8px",
-  fontSize: "13px",
-  fontWeight: 700,
+  fontSize: "var(--fs-sm)",
+  fontWeight: "var(--fw-bold)" as unknown as number,
   color: "var(--text, #fff)",
 };
 
@@ -153,15 +153,16 @@ const labelWrapStyle: React.CSSProperties = {
 };
 
 const titleStyle: React.CSSProperties = {
-  fontSize: "12.5px",
-  fontWeight: 600,
+  fontSize: "var(--fs-sm)",
+  fontWeight: "var(--fw-semibold)" as unknown as number,
   color: "var(--text, #fff)",
 };
 
 const descStyle: React.CSSProperties = {
-  fontSize: "11px",
-  color: "var(--text-muted, rgba(255,255,255,0.62))",
-  lineHeight: 1.35,
+  fontSize: "var(--fs-xs)",
+  fontWeight: "var(--fw-body)" as unknown as number,
+  color: "var(--text-muted, rgba(255,255,255,0.72))",
+  lineHeight: 1.4,
 };
 
 const selectStyle: React.CSSProperties = {
@@ -170,7 +171,8 @@ const selectStyle: React.CSSProperties = {
   border: "1px solid var(--border-pill, rgba(255,255,255,0.16))",
   borderRadius: "8px",
   padding: "6px 10px",
-  fontSize: "12px",
+  fontSize: "var(--fs-xs)",
+  fontWeight: "var(--fw-body)" as unknown as number,
   minWidth: "190px",
   cursor: "pointer",
 };
@@ -181,8 +183,8 @@ const toggleBtnStyle = (active: boolean): React.CSSProperties => ({
   border: `1px solid ${active ? "var(--accent, #3b82f6)" : "rgba(255,255,255,0.14)"}`,
   borderRadius: "8px",
   padding: "6px 14px",
-  fontSize: "12px",
-  fontWeight: 600,
+  fontSize: "var(--fs-xs)",
+  fontWeight: "var(--fw-semibold)" as unknown as number,
   cursor: "pointer",
 });
 
@@ -357,7 +359,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
               <button
                 key={preset.label}
                 type="button"
-                style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "11px" }}
+                style={{ ...toggleBtnStyle(false), padding: "4px 10px", fontSize: "var(--fs-2xs)" }}
                 onClick={() => applyEqPreset(preset.label, preset.values)}
               >
                 {preset.label}
@@ -368,8 +370,8 @@ export const VideoHdrSettingsTab: React.FC = () => {
               style={{
                 ...toggleBtnStyle(isEqModified),
                 padding: "4px 10px",
-                fontSize: "11px",
-                opacity: isEqModified ? 1 : 0.55,
+                fontSize: "var(--fs-2xs)",
+                opacity: isEqModified ? 1 : 0.65,
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "4px",
@@ -402,7 +404,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
                   <span style={titleStyle}>
                     {ctrl.label}
                     {ctrl.hotkey && (
-                      <span style={{ marginLeft: "6px", fontSize: "10px", opacity: 0.55, fontWeight: 500 }}>
+                      <span style={{ marginLeft: "6px", fontSize: "var(--fs-2xs)", opacity: 0.72, fontWeight: "var(--fw-body)" as unknown as number }}>
                         [{ctrl.hotkey}]
                       </span>
                     )}
@@ -442,8 +444,8 @@ export const VideoHdrSettingsTab: React.FC = () => {
                 <div style={{ display: "flex", alignItems: "center", gap: "4px", minWidth: "68px", justifyContent: "flex-end" }}>
                   <span
                     style={{
-                      fontSize: "11.5px",
-                      fontWeight: 600,
+                      fontSize: "var(--fs-xs)",
+                      fontWeight: "var(--fw-semibold)" as unknown as number,
                       fontVariantNumeric: "tabular-nums",
                       color: nonZero ? "var(--accent, #60a5fa)" : "var(--text-muted, rgba(255,255,255,0.65))",
                       minWidth: "36px",
@@ -479,7 +481,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
             <Volume2 size={15} />
             <span>Hi-Res Audio, DoP & Passthrough</span>
           </div>
-          <span style={{ fontSize: "11px", color: "var(--accent, #60a5fa)", fontWeight: 600 }}>
+          <span style={{ fontSize: "var(--fs-xs)", color: "var(--accent, #60a5fa)", fontWeight: "var(--fw-semibold)" as unknown as number }}>
             In: {videoState?.audio_codec_name ? videoState.audio_codec_name.toUpperCase() : "Ready"}
             {videoState?.audio_sample_rate ? ` · ${(videoState.audio_sample_rate / 1000).toFixed(1)} kHz` : ""}
             {videoState?.audio_out_format || videoState?.audio_out_sample_rate
@@ -580,7 +582,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <button type="button" style={stepBtnStyle} title="Play audio 0.05s earlier" onClick={() => stepDelay("audio-delay", -0.05, "Audio Delay")}>−</button>
-            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }} title="Current audio delay">
+            <span style={{ fontSize: "var(--fs-xs)", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }} title="Current audio delay">
               {Number(videoState?.audio_delay ?? 0) > 0 ? `+${Number(videoState?.audio_delay ?? 0).toFixed(2)}s` : `${Number(videoState?.audio_delay ?? 0).toFixed(2)}s`}
             </span>
             <button type="button" style={stepBtnStyle} title="Play audio 0.05s later" onClick={() => stepDelay("audio-delay", 0.05, "Audio Delay")}>+</button>
@@ -595,7 +597,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <button type="button" style={stepBtnStyle} title="Show subtitles 0.05s earlier" onClick={() => stepDelay("sub-delay", -0.05, "Subtitle Delay")}>−</button>
-            <span style={{ fontSize: "12px", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }} title="Current subtitle delay">
+            <span style={{ fontSize: "var(--fs-xs)", minWidth: "54px", textAlign: "center", fontVariantNumeric: "tabular-nums" }} title="Current subtitle delay">
               {Number(videoState?.sub_delay ?? 0) > 0 ? `+${Number(videoState?.sub_delay ?? 0).toFixed(2)}s` : `${Number(videoState?.sub_delay ?? 0).toFixed(2)}s`}
             </span>
             <button type="button" style={stepBtnStyle} title="Show subtitles 0.05s later" onClick={() => stepDelay("sub-delay", 0.05, "Subtitle Delay")}>+</button>
@@ -611,7 +613,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
             <Sparkles size={15} />
             <span>HDR & Dolby Vision Color</span>
           </div>
-          <span style={{ fontSize: "11px", color: "var(--accent, #60a5fa)", fontWeight: 600 }}>
+          <span style={{ fontSize: "var(--fs-xs)", color: "var(--accent, #60a5fa)", fontWeight: "var(--fw-semibold)" as unknown as number }}>
             Detected: {detectedLabel}
           </span>
         </div>
@@ -879,12 +881,12 @@ export const VideoHdrSettingsTab: React.FC = () => {
           </select>
         </div>
 
-        <div style={{ ...rowStyle, justifyContent: "space-between", fontSize: "11px", color: "var(--text-muted, rgba(255,255,255,0.55))" }}>
+        <div style={{ ...rowStyle, justifyContent: "space-between", fontSize: "var(--fs-2xs)", color: "var(--text-muted, rgba(255,255,255,0.7))" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <MonitorPlay size={13} />
             Changes apply live (except GPU adapter switch).
           </span>
-          {statusMsg && <span style={{ color: "var(--accent, #60a5fa)", fontWeight: 600 }}>{statusMsg}</span>}
+          {statusMsg && <span style={{ color: "var(--accent, #60a5fa)", fontWeight: "var(--fw-semibold)" as unknown as number }}>{statusMsg}</span>}
         </div>
       </div>
 
@@ -949,7 +951,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
                 key={preset.label}
                 type="button"
                 title={preset.info}
-                style={{ ...toggleBtnStyle(false), padding: "5px 10px", fontSize: "11.5px" }}
+                style={{ ...toggleBtnStyle(false), padding: "5px 10px", fontSize: "var(--fs-xs)" }}
                 onClick={async () => {
                   try {
                     await invoke("set_glsl_shader_chain", { relPaths: preset.chain });
@@ -1007,7 +1009,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
             <button
               key={prop}
               type="button"
-              style={{ ...toggleBtnStyle(on), padding: "5px 12px", fontSize: "11.5px" }}
+              style={{ ...toggleBtnStyle(on), padding: "5px 12px", fontSize: "var(--fs-xs)" }}
               onClick={async () => {
                 try {
                   await invoke("set_video_property", {
@@ -1037,7 +1039,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
                   style={{
                     ...toggleBtnStyle(shaderCategory === cat),
                     padding: "4px 10px",
-                    fontSize: "11px",
+                    fontSize: "var(--fs-2xs)",
                   }}
                   onClick={() => setShaderCategory(cat)}
                 >
@@ -1068,7 +1070,7 @@ export const VideoHdrSettingsTab: React.FC = () => {
                         ...toggleBtnStyle(isActive),
                         textAlign: "left",
                         padding: "6px 10px",
-                        fontSize: "11.5px",
+                        fontSize: "var(--fs-xs)",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",

@@ -39,6 +39,12 @@ import {
   saveUiOpacity,
   getSavedUiFont,
   saveUiFont,
+  getSavedUiFontSize,
+  saveUiFontSize,
+  applyUiFontSize,
+  getSavedUiFontWeight,
+  saveUiFontWeight,
+  applyUiFontWeight,
   applyUiRadius,
   applyUiScale,
   applyUiOpacity,
@@ -48,6 +54,7 @@ import {
   saveUiSettingsStyle,
   UiSettingsStyle,
   UiFontId,
+  UiFontWeight,
   UiRadiusLevel,
   UiScaleMode,
 } from "./tokens";
@@ -115,6 +122,8 @@ export interface StoredVisualizerSettings {
 export interface UiSettings {
   player_theme?: string;
   ui_font?: string;
+  ui_font_size_scale?: number;
+  ui_font_weight?: number;
   accent_color?: string;
   glow_intensity?: string;
   app_icon_variant?: string;
@@ -304,6 +313,8 @@ export function collectCurrentUiSettings(): UiSettings {
   return {
     player_theme: getSavedPlayerTheme(),
     ui_font: getSavedUiFont(),
+    ui_font_size_scale: getSavedUiFontSize(),
+    ui_font_weight: getSavedUiFontWeight(),
     accent_color: localStorage.getItem("l-mpv-accent-color") || "#7fc7ff",
     glow_intensity: getGlowIntensity(),
     app_icon_variant: getExplicitSavedAppIcon(),
@@ -409,6 +420,8 @@ export function applyAllVisualSettings(): void {
 
     // Font
     applyUiFont(getSavedUiFont());
+    applyUiFontSize(getSavedUiFontSize());
+    applyUiFontWeight(getSavedUiFontWeight());
     initActiveCustomFont().catch(() => {});
 
     // Refresh live Windows accent asynchronously when system accent mode is selected
@@ -436,6 +449,14 @@ function applyUiSettingsSnapshot(ui: UiSettings): boolean {
   }
   if (ui.ui_font) {
     saveUiFont(ui.ui_font as UiFontId);
+    restored = true;
+  }
+  if (typeof ui.ui_font_size_scale === "number" && Number.isFinite(ui.ui_font_size_scale)) {
+    saveUiFontSize(ui.ui_font_size_scale);
+    restored = true;
+  }
+  if (ui.ui_font_weight === 400 || ui.ui_font_weight === 500 || ui.ui_font_weight === 600 || ui.ui_font_weight === 700) {
+    saveUiFontWeight(ui.ui_font_weight as UiFontWeight);
     restored = true;
   }
   if (ui.accent_color) {
@@ -743,6 +764,7 @@ export function initUiSettingsAutoSync(): () => void {
     "l-mpv-ui-opacity-changed",
     "l-mpv-ui-radius-changed",
     "l-mpv-ui-font-changed",
+    "l-mpv-ui-typography-changed",
     "l-mpv-control-bar-style-changed",
     "l-mpv-time-position-changed",
     "l-mpv-time-format-changed",

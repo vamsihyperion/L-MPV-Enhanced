@@ -5,10 +5,10 @@
   position: fixed;
   bottom: var(--bottom-overlays-bottom, 94px);
   left: 14px;
-  max-height: calc(100% - var(--bottom-overlays-bottom, 94px) - 60px);
-  min-width: min(300px, calc(100vw - 28px));
-  max-width: min(400px, calc(100vw - 28px));
-  width: min(400px, calc(100vw - 28px));
+  max-height: calc(100% - var(--bottom-overlays-bottom, 94px) - 52px);
+  min-width: min(320px, calc(100vw - 28px));
+  max-width: min(440px, calc(100vw - 28px));
+  width: min(440px, calc(100vw - 28px));
   background: var(--bg-glass);
   border: 1px solid var(--border-pill);
   border-radius: var(--radius-controls, 16px);
@@ -25,9 +25,9 @@
   pointer-events: auto;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+  scrollbar-gutter: stable;
   transform-origin: bottom left;
   -webkit-font-smoothing: subpixel-antialiased;
   text-rendering: optimizeLegibility;
@@ -36,9 +36,18 @@
 }
 
 .media-info-overlay::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  display: block;
+  width: 5px;
+  height: 5px;
+}
+
+.media-info-overlay::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 9999px;
+}
+
+.media-info-overlay::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.44);
 }
 
 /* ─── Animation without translateY shift (prevents font blurring) ────── */

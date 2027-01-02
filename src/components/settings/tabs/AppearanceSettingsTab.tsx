@@ -4,7 +4,7 @@ import { InterfaceAnimationsCard } from "../appearance/InterfaceAnimationsCard";
 import { SettingsIcon } from "../components/SettingsIcon";
 import { useState, useCallback, useEffect } from "react";
 import {
-  Palette, Type, Maximize2, SlidersHorizontal, Square, FolderOpen, Eye
+  Palette, Type, Maximize2, SlidersHorizontal, Square, FolderOpen, Eye, RotateCcw
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { AccordionSection } from "../components/AccordionSection";
@@ -19,9 +19,19 @@ import {
   UiRadiusLevel,
   UiScaleMode,
   UiFontId,
+  UiFontWeight,
   UI_RADIUS_PRESETS,
   UI_SCALE_PRESETS,
   UI_FONT_PRESETS,
+  UI_FONT_WEIGHT_OPTIONS,
+  UI_FONT_SIZE_MIN,
+  UI_FONT_SIZE_MAX,
+  UI_FONT_SIZE_STEP,
+  UI_FONT_SIZE_DEFAULT,
+  getSavedUiFontSize,
+  saveUiFontSize,
+  getSavedUiFontWeight,
+  saveUiFontWeight,
   CustomFontItem,
   registerCustomFont,
 } from "../../../theme/tokens";
@@ -89,6 +99,23 @@ export function AppearanceSettingsTab(props: AppearanceSettingsTabProps) {
     animationsEnabled, setAnimationsEnabled,
     openSections, onToggleSection: toggleSection,
   } = props;
+
+  // ── UI Font Size & Weight (synced with tokens.ts + settingsSync.ts) ────
+  const [uiFontSize, setUiFontSize] = useState<number>(() => getSavedUiFontSize());
+  const [uiFontWeight, setUiFontWeight] = useState<UiFontWeight>(() => getSavedUiFontWeight());
+
+  useEffect(() => {
+    const syncTypography = () => {
+      setUiFontSize(getSavedUiFontSize());
+      setUiFontWeight(getSavedUiFontWeight());
+    };
+    window.addEventListener("l-mpv-ui-typography-changed", syncTypography);
+    window.addEventListener("l-mpv-settings-changed", syncTypography);
+    return () => {
+      window.removeEventListener("l-mpv-ui-typography-changed", syncTypography);
+      window.removeEventListener("l-mpv-settings-changed", syncTypography);
+    };
+  }, []);
 
   // ── Custom fonts from fonts/ directory ──────────────────────────────────
   const [customFonts, setCustomFonts] = useState<CustomFontItem[]>(
@@ -548,6 +575,111 @@ export function AppearanceSettingsTab(props: AppearanceSettingsTabProps) {
                                 </>
                               )}
                             </div>
+                          </div>
+                        </div>
+
+                        {/* Typography: Font Weight, Font Size & Live Preview */}
+                        <div className="option-card" style={{ ...cardStyle, marginTop: "var(--space-5)", gap: "var(--space-4)" }}>
+                          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)", gap: "var(--space-6)", alignItems: "center" }}>
+                            {/* Font Weight selector */}
+                            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", minWidth: 0 }}>
+                              <span className="t-label" style={{ fontSize: "var(--fs-xs)" }}>
+                                {dict.settings.appearance.fontWeightLabel}
+                              </span>
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "var(--space-2)" }}>
+                                {UI_FONT_WEIGHT_OPTIONS.map((opt) => {
+                                  const isSel = uiFontWeight === opt.value;
+                                  return (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      className={optionBtnClassName(isSel)}
+                                      onClick={() => {
+                                        setUiFontWeight(opt.value);
+                                        saveUiFontWeight(opt.value);
+                                      }}
+                                      style={{
+                                        ...btnStyle(isSel, "6px 4px"),
+                                        fontWeight: opt.value,
+                                        fontSize: "var(--fs-xs)",
+                                        whiteSpace: "nowrap",
+                                      }}
+                                      title={`${opt.label} (${opt.value})`}
+                                    >
+                                      {dict.settings.appearance.fontWeightOptions[opt.key]}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Font Size slider + Reset */}
+                            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", minWidth: 0 }}>
+                              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)" }}>
+                                <span className="t-label" style={{ fontSize: "var(--fs-xs)" }}>
+                                  {dict.settings.appearance.fontSizeLabel}
+                                </span>
+                                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                                  <span
+                                    style={{
+                                      fontSize: "var(--fs-xs)",
+                                      fontWeight: "var(--fw-semibold)" as unknown as number,
+                                      color: "var(--accent-text)",
+                                      fontVariantNumeric: "tabular-nums",
+                                    }}
+                                  >
+                                    {Math.round(uiFontSize * 100)}%
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setUiFontSize(UI_FONT_SIZE_DEFAULT);
+                                      saveUiFontSize(UI_FONT_SIZE_DEFAULT);
+                                    }}
+                                    className="btn btn--secondary btn--sm"
+                                    style={optionResetBtnStyle}
+                                    title={dict.settings.appearance.resetFontSize}
+                                    aria-label={dict.settings.appearance.resetFontSize}
+                                    disabled={Math.abs(uiFontSize - UI_FONT_SIZE_DEFAULT) < 0.001}
+                                  >
+                                    <RotateCcw size={12} />
+                                  </button>
+                                </div>
+                              </div>
+                              <input
+                                type="range"
+                                min={UI_FONT_SIZE_MIN}
+                                max={UI_FONT_SIZE_MAX}
+                                step={UI_FONT_SIZE_STEP}
+                                value={uiFontSize}
+                                onChange={(e) => {
+                                  const next = parseFloat(e.target.value);
+                                  setUiFontSize(next);
+                                  saveUiFontSize(next);
+                                }}
+                                aria-label={dict.settings.appearance.fontSizeLabel}
+                                style={{ width: "100%", accentColor: "var(--accent)", cursor: "pointer" }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Live Typography Preview */}
+                          <div
+                            style={{
+                              padding: "8px 12px",
+                              borderRadius: "var(--radius-control)",
+                              background: "rgba(255, 255, 255, 0.04)",
+                              border: "1px solid rgba(255, 255, 255, 0.08)",
+                              fontFamily: "var(--font-family)",
+                              fontSize: "var(--fs-sm)",
+                              fontWeight: "var(--fw-body)" as unknown as number,
+                              color: "var(--text-primary)",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {dict.settings.appearance.fontPreviewSample}
                           </div>
                         </div>
                       </div>

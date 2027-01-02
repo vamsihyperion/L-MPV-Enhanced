@@ -178,6 +178,7 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
         setAudioDevices((prev) =>
           prev.map((d) => ({ ...d, active: d.name === deviceName })),
         );
+        onClose();
       })
       .catch(console.error);
   };
@@ -271,11 +272,11 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
             <>
               <div
                 style={{
-                  fontSize: "10px",
-                  fontWeight: 700,
+                  fontSize: "var(--fs-2xs)",
+                  fontWeight: "var(--fw-bold)" as unknown as number,
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
-                  opacity: 0.6,
+                  opacity: 0.82,
                   padding: "6px 10px 4px",
                 }}
               >
@@ -283,9 +284,11 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
               </div>
               <div
                 style={{
-                  maxHeight: "120px",
+                  maxHeight: "200px",
                   overflowY: "auto",
                   scrollbarWidth: "thin",
+                  scrollbarColor: "rgba(255, 255, 255, 0.28) transparent",
+                  paddingRight: "2px",
                 }}
               >
                 {audioDevices.map((dev) => (
@@ -300,11 +303,11 @@ export const TrackPopovers: React.FC<TrackPopoversProps> = ({
               </div>
               <div
                 style={{
-                  fontSize: "10px",
-                  fontWeight: 700,
+                  fontSize: "var(--fs-2xs)",
+                  fontWeight: "var(--fw-bold)" as unknown as number,
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
-                  opacity: 0.6,
+                  opacity: 0.82,
                   padding: "8px 10px 4px",
                   marginTop: "4px",
                   borderTop: "1px solid rgba(255,255,255,0.08)",

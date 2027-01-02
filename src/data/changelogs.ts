@@ -6,6 +6,50 @@ import type { TourStep } from "./tourSteps";
  * Keys must be normalized semver strings without a leading "v" (newest first).
  */
 export const RELEASE_CHANGELOGS: Record<string, TourStep[]> = {
+  "2.0.8": [
+    {
+      id: "v208-badges",
+      badge: "What's New in v2.0.8",
+      title: "Dolby Cinema & HDR10+ Smart Badges",
+      summary:
+        "Crisper, thickened format badges now appear automatically when both video and audio match Dolby standards or HDR10+ metadata is detected.",
+      highlights: [
+        "Shows the clean Dolby Cinema badge when Dolby Vision video pairs with Dolby audio — without repeating the audio codec logo.",
+        "Displays the rainbow HDR10+ badge automatically whenever MediaInfo detects HDR10+ metadata.",
+        "Includes Auto-Crop Black Bars and an optional bitstream inspector in the right-click menu.",
+      ],
+      icon: "sparkles",
+      tip: "Audio-only Dolby Atmos files automatically switch to the vertical Atmos badge when there is no video.",
+    },
+    {
+      id: "v208-typography",
+      badge: "Readability & Control",
+      title: "Custom Font Family, Size & Weight",
+      summary:
+        "Tune player text for any screen right from Settings → Appearance → Fonts with sharper default Medium weight and unified rendering.",
+      highlights: [
+        "Pick from 9 built-in fonts (including Segoe UI / Roboto, Noto Sans, and Verdana) plus your own fonts from the fonts/ folder.",
+        "Adjust Font Weight (Regular, Medium, SemiBold, Bold) and Font Size (85%–130%) with a live preview.",
+        "Audio output selection now auto-hides the popover cleanly, and Settings stays open until you click X.",
+      ],
+      icon: "sliders",
+      tip: "Fonts, size, and weight scale across tabs, popovers, menus, and Video / HDR descriptions while leaving subtitle sizing independent.",
+    },
+    {
+      id: "v208-linux-venue",
+      badge: "Public Linux Release & Audio",
+      title: "Public Linux Release & Venue Immersion 360°",
+      summary:
+        "Linux moves out of beta into the main public release alongside Windows, with Venue Immersion 360° spatial presets ready for headphones and stereo setups.",
+      highlights: [
+        "Download universal AppImage, Debian/Ubuntu .deb, or native Fedora .rpm right from the main v2.0.8 release page.",
+        "Right-click → Audio → Venue Immersion 360° to switch between Off, Studio, Hall, and Dome 7.1.4.",
+        "Larger Audio Tracks and Media Info overlays with visible thin scrollbars so long lists are easy to spot.",
+      ],
+      icon: "monitor",
+      tip: "Check Media Info → Audio anytime to see which Venue Immersion preset is currently active.",
+    },
+  ],
   "2.0.7": [
     {
       id: "v207-video-menu",

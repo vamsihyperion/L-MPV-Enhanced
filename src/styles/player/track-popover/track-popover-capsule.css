@@ -126,16 +126,25 @@
   gap: 2px !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-  scrollbar-gutter: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent !important;
+  scrollbar-gutter: stable !important;
   border-radius: inherit;
 }
 
 .track-popover--capsule .track-popover__list::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
+  display: block !important;
+  width: 5px !important;
+  height: 5px !important;
+}
+
+.track-popover--capsule .track-popover__list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28) !important;
+  border-radius: 9999px !important;
+}
+
+.track-popover--capsule .track-popover__list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.44) !important;
 }
 
 /* List row inside monolithic island:

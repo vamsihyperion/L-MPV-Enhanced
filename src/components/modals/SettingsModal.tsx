@@ -863,7 +863,7 @@ export function SettingsModal({ onClose, onShowUpdate }: SettingsModalProps) {
   );
 
   return (
-    <MotionSurface kind="settingsBackdrop" className="modal-overlay settings-modal-overlay" onClick={handleClose}>
+    <MotionSurface kind="settingsBackdrop" className="modal-overlay settings-modal-overlay">
       {!isCapsule ? (
         /* ─── CLASSIC MODE (Modern, Docked) ─── */
         <MotionSurface

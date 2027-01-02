@@ -4,7 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       publish_prerelease:
-        description: "Publish verified artifacts to the 'linux-beta' prerelease tag"
+        description: "Publish verified Linux artifacts to the release tag"
+        type: boolean
+        default: true
+      release_tag:
+        description: "Target release tag (e.g. v2.0.8 or linux-beta)"
+        type: string
+        default: "linux-beta"
+      is_prerelease:
+        description: "Mark release as prerelease (false for public release)"
         type: boolean
         default: true
 
@@ -292,16 +300,32 @@ jobs:
           print(open("linux-beta-assets/checksums-linux.json").read())
           PY
 
-      - name: Publish to linux-beta prerelease (Windows releases untouched)
+      - name: Publish Linux artifacts to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_TAG: ${{ inputs.release_tag }}
+          IS_PRE: ${{ inputs.is_prerelease }}
         run: |
           set -euo pipefail
-          TAG="linux-beta"
-          NOTES="Verified Linux Beta build (mpv_render_context OpenGL in GTK GLArea — native Wayland & X11, zero separate mpv window). Formats: universal bundled AppImage, Debian/Ubuntu .deb, and native Fedora 41 .rpm. Windows releases remain unaffected."
+          TAG="${TARGET_TAG:-linux-beta}"
+          PRE_FLAG=""
+          TITLE="L-MPV Enhanced Linux"
+          if [ "$IS_PRE" = "true" ]; then
+            PRE_FLAG="--prerelease"
+            TITLE="L-MPV Enhanced Linux Beta"
+          fi
+          NOTES="Linux build (mpv_render_context OpenGL in GTK GLArea — native Wayland & X11, zero separate mpv window). Formats: self-contained AppImage (bundled yt-dlp, deno, ffmpeg, libmpv, libmediainfo), Debian/Ubuntu .deb, and native Fedora 41 .rpm."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "L-MPV Enhanced Linux Beta" --notes "$NOTES" --prerelease
+            if [ -n "$PRE_FLAG" ]; then
+              gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease
+            else
+              gh release edit "$TAG" --prerelease=false
+            fi
           else
-            gh release create "$TAG" --title "L-MPV Enhanced Linux Beta" --notes "$NOTES" --prerelease
+            if [ -n "$PRE_FLAG" ]; then
+              gh release create "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease
+            else
+              gh release create "$TAG" --title "L-MPV Enhanced $TAG" --notes "$NOTES"
+            fi
           fi
           gh release upload "$TAG" linux-beta-assets/* --clobber

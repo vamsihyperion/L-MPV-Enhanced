@@ -16,7 +16,8 @@ input,
 select,
 textarea {
   font: inherit;
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: subpixel-antialiased;
+  -moz-osx-font-smoothing: auto;
   text-rendering: optimizeLegibility;
 }
 
@@ -26,7 +27,7 @@ textarea {
 .media-info__label,
 .media-info__value,
 .track-popover__item-title {
-  font-weight: 500;
+  font-weight: var(--fw-body);
   letter-spacing: 0.01em;
 }
 
@@ -43,11 +44,9 @@ textarea {
 
 /* ─── Unified Minimalist App Scrollbar ────────────────── */
 
-.media-info__body,
 .media-info__stream-list--scroll,
 .settings-content,
-.settings-modal-scroll,
-.track-popover__list {
+.settings-modal-scroll {
   overflow-y: auto;
   max-height: min(60vh, 420px);
   scrollbar-width: thin;
@@ -181,6 +180,7 @@ html, body, #root {
 
 body, #root {
   font-size: var(--fs-base);
+  font-weight: var(--fw-body);
 }
 
 /* ─── Application Container ────────────────────────────── */

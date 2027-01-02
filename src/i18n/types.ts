@@ -461,6 +461,16 @@ export interface TranslationDict {
       fontSystemLabel: string;
       openFontsFolderTooltip: string;
       customFontsDivider: string;
+      fontSizeLabel: string;
+      fontWeightLabel: string;
+      resetFontSize: string;
+      fontPreviewSample: string;
+      fontWeightOptions: {
+        regular: string;
+        medium: string;
+        semibold: string;
+        bold: string;
+      };
       interfaceTheme: string;
       glassBlur: string;
       resetGlassBlur: string;

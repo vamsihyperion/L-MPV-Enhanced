@@ -377,8 +377,9 @@ export function saveUiOpacity(opacity: number): void {
 
 import { invoke } from "@tauri-apps/api/core";
 
-export type BuiltinFontId = "inter" | "system" | "outfit" | "jakarta" | "manrope" | "mono";
+export type BuiltinFontId = "inter" | "system" | "segoe" | "noto" | "verdana" | "outfit" | "jakarta" | "manrope" | "mono";
 export type UiFontId = BuiltinFontId | string;
+export type UiFontWeight = 400 | 500 | 600 | 700;
 
 export interface UiFontPreset {
   id: BuiltinFontId;
@@ -386,6 +387,28 @@ export interface UiFontPreset {
   desc: string;
   fontFamilyVar: string;
 }
+
+export interface UiFontWeightOption {
+  value: UiFontWeight;
+  key: "regular" | "medium" | "semibold" | "bold";
+  label: string;
+}
+
+export const UI_FONT_WEIGHT_OPTIONS: UiFontWeightOption[] = [
+  { value: 400, key: "regular", label: "Regular" },
+  { value: 500, key: "medium", label: "Medium" },
+  { value: 600, key: "semibold", label: "SemiBold" },
+  { value: 700, key: "bold", label: "Bold" },
+];
+
+export const UI_FONT_SIZE_MIN = 0.85;
+export const UI_FONT_SIZE_MAX = 1.3;
+export const UI_FONT_SIZE_STEP = 0.05;
+export const UI_FONT_SIZE_DEFAULT = 1.0;
+export const UI_FONT_WEIGHT_DEFAULT: UiFontWeight = 500;
+
+export const UI_FONT_SIZE_STORAGE_KEY = "l-mpv-ui-font-size";
+export const UI_FONT_WEIGHT_STORAGE_KEY = "l-mpv-ui-font-weight";
 
 export interface CustomFontItem {
   id: string;
@@ -400,37 +423,55 @@ export const UI_FONT_PRESETS: UiFontPreset[] = [
   {
     id: "inter",
     label: "Inter",
-    desc: "Строгий эталон читаемости и нейтральности для любых интерфейсов",
+    desc: "Clean, balanced default UI font with crisp legibility",
     fontFamilyVar: "var(--font-inter)",
   },
   {
     id: "system",
-    label: "Системный",
-    desc: "Нативный системный шрифт интерфейса (Segoe UI / San Francisco)",
+    label: "System",
+    desc: "Native operating system font (Segoe UI / San Francisco / GTK)",
     fontFamilyVar: "var(--font-system)",
+  },
+  {
+    id: "segoe",
+    label: "Segoe UI / Roboto",
+    desc: "Crisp static weights designed for dark desktop screens",
+    fontFamilyVar: "var(--font-segoe)",
+  },
+  {
+    id: "noto",
+    label: "Noto Sans",
+    desc: "Wide international script coverage with neutral shapes",
+    fontFamilyVar: "var(--font-noto)",
+  },
+  {
+    id: "verdana",
+    label: "Verdana",
+    desc: "Extra-wide letterforms for maximum small-text readability",
+    fontFamilyVar: "var(--font-verdana)",
   },
   {
     id: "outfit",
     label: "Outfit",
-    desc: "Футуристичный, технологичный и геометрический стиль",
+    desc: "Modern geometric display style",
     fontFamilyVar: "var(--font-outfit)",
   },
   {
     id: "jakarta",
     label: "Plus Jakarta Sans",
-    desc: "Утончённый, плавный и мягкий нео-гротеск европейского стиля",
+    desc: "Soft contemporary neo-grotesque style",
     fontFamilyVar: "var(--font-jakarta)",
   },
   {
     id: "manrope",
     label: "Manrope",
-    desc: "Сбалансированный современный полугеометрический гротеск",
+    desc: "Balanced semi-geometric sans-serif",
     fontFamilyVar: "var(--font-manrope)",
   },
   {
     id: "mono",
     label: "JetBrains Mono",
-    desc: "Прецизионный моноширинный шрифт для точных цифровых данных",
+    desc: "Sharp monospace font for technical readouts and timecodes",
     fontFamilyVar: "var(--font-mono)",
   },
 ];
@@ -575,6 +616,99 @@ export function saveUiFont(fontId: UiFontId, customFamily?: string): void {
   }
   applyUiFont(fontId, customFamily);
   window.dispatchEvent(new CustomEvent("l-mpv-ui-font-changed", { detail: fontId }));
+  window.dispatchEvent(new Event("l-mpv-settings-changed"));
+}
+
+/**
+ * Clamp and read the saved UI font size scale multiplier (0.85..1.30, default 1.0).
+ */
+export function getSavedUiFontSize(): number {
+  try {
+    const raw = localStorage.getItem(UI_FONT_SIZE_STORAGE_KEY);
+    if (raw) {
+      const parsed = parseFloat(raw);
+      if (Number.isFinite(parsed)) {
+        return Math.min(UI_FONT_SIZE_MAX, Math.max(UI_FONT_SIZE_MIN, Math.round(parsed * 20) / 20));
+      }
+    }
+  } catch (e) {
+    console.error("Failed to read UI font size from localStorage:", e);
+  }
+  return UI_FONT_SIZE_DEFAULT;
+}
+
+/**
+ * Apply the UI font size scale multiplier to :root.
+ */
+export function applyUiFontSize(scale: number): void {
+  const clamped = Math.min(UI_FONT_SIZE_MAX, Math.max(UI_FONT_SIZE_MIN, Number.isFinite(scale) ? scale : UI_FONT_SIZE_DEFAULT));
+  document.documentElement.style.setProperty("--ui-font-size-scale", String(clamped));
+}
+
+/**
+ * Save and immediately apply the UI font size scale.
+ */
+export function saveUiFontSize(scale: number): void {
+  const clamped = Math.min(UI_FONT_SIZE_MAX, Math.max(UI_FONT_SIZE_MIN, Math.round(scale * 20) / 20));
+  try {
+    localStorage.setItem(UI_FONT_SIZE_STORAGE_KEY, String(clamped));
+  } catch (e) {
+    console.error("Failed to save UI font size to localStorage:", e);
+  }
+  applyUiFontSize(clamped);
+  window.dispatchEvent(new CustomEvent("l-mpv-ui-typography-changed", { detail: { fontSize: clamped } }));
+  window.dispatchEvent(new Event("l-mpv-settings-changed"));
+}
+
+/**
+ * Read the saved UI base font weight (default 500 Medium for crisp readability on dark surfaces).
+ */
+export function getSavedUiFontWeight(): UiFontWeight {
+  try {
+    const raw = localStorage.getItem(UI_FONT_WEIGHT_STORAGE_KEY);
+    if (raw) {
+      const parsed = parseInt(raw, 10);
+      if (parsed === 400 || parsed === 500 || parsed === 600 || parsed === 700) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.error("Failed to read UI font weight from localStorage:", e);
+  }
+  return UI_FONT_WEIGHT_DEFAULT;
+}
+
+/**
+ * Apply discrete integer weight tiers to :root (safe across WebView2 and WebKitGTK).
+ */
+export function applyUiFontWeight(weight: UiFontWeight): void {
+  const tiers: Record<UiFontWeight, { body: number; medium: number; semibold: number; bold: number }> = {
+    400: { body: 400, medium: 500, semibold: 600, bold: 700 },
+    500: { body: 500, medium: 600, semibold: 600, bold: 700 },
+    600: { body: 600, medium: 600, semibold: 700, bold: 800 },
+    700: { body: 700, medium: 700, semibold: 800, bold: 800 },
+  };
+  const t = tiers[weight] || tiers[UI_FONT_WEIGHT_DEFAULT];
+  const root = document.documentElement.style;
+  root.setProperty("--fw-body", String(t.body));
+  root.setProperty("--fw-medium", String(t.medium));
+  root.setProperty("--fw-semibold", String(t.semibold));
+  root.setProperty("--fw-bold", String(t.bold));
+  document.documentElement.setAttribute("data-ui-font-weight", String(weight));
+}
+
+/**
+ * Save and immediately apply the UI base font weight.
+ */
+export function saveUiFontWeight(weight: UiFontWeight): void {
+  const valid: UiFontWeight = weight === 400 || weight === 500 || weight === 600 || weight === 700 ? weight : UI_FONT_WEIGHT_DEFAULT;
+  try {
+    localStorage.setItem(UI_FONT_WEIGHT_STORAGE_KEY, String(valid));
+  } catch (e) {
+    console.error("Failed to save UI font weight to localStorage:", e);
+  }
+  applyUiFontWeight(valid);
+  window.dispatchEvent(new CustomEvent("l-mpv-ui-typography-changed", { detail: { fontWeight: valid } }));
   window.dispatchEvent(new Event("l-mpv-settings-changed"));
 }
 

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.5-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.5"></a>
+  <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases/latest"><img src="https://img.shields.io/badge/Version-v2.0.8-10b981?style=for-the-badge&labelColor=21262d" alt="Version v2.0.8"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/releases"><img src="https://img.shields.io/badge/Releases-Download-0891b2?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Releases"></a>
   <a href="https://github.com/vamsihyperion/L-MPV-Enhanced/issues"><img src="https://img.shields.io/badge/Issues-Report%20a%20Bug-d97706?style=for-the-badge&logo=github&logoColor=white&labelColor=21262d" alt="Issues"></a>
   <a href="https://t.me/vaathimpv"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=21262d" alt="Telegram"></a>
@@ -22,6 +22,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-374151?style=flat-square&logo=windows&logoColor=white&labelColor=21262d" alt="Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/Platform-Linux%20AppImage%20%7C%20.deb%20%7C%20.rpm-374151?style=flat-square&logo=linux&logoColor=white&labelColor=21262d" alt="Linux AppImage, deb, rpm">
   <img src="https://img.shields.io/badge/Portable-No%20Installer%20Needed-0f766e?style=flat-square&labelColor=21262d" alt="Portable">
   <img src="https://img.shields.io/badge/Languages-English%20%7C%20Russian-374151?style=flat-square&labelColor=21262d" alt="English and Russian">
 </p>
@@ -52,7 +53,7 @@
 Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with real-time upscaling, or online streams from M3U8, DASH, and YouTube links, everything is built in and ready out of the box.
 
 <p align="center">
-  <img src="./assets/enhanced/dts-hd-ma-showcase.jpg" alt="L-MPV Enhanced Player Interface" width="100%">
+  <img src="./assets/enhanced/dolby-cinema-4k-51.jpg" alt="L-MPV Enhanced Player Interface with Dolby Cinema" width="100%">
 </p>
 
 ### Highlights
@@ -72,11 +73,36 @@ Whether you are watching 4K HDR movies, Blu-ray or DVD ISO discs, anime with rea
 
 ## What's New
 
-Simple summary of the latest updates in **L-MPV Enhanced v2.0.5**:
+Simple summary of the latest updates in **L-MPV Enhanced v2.0.8**:
 
-- **Accurate Per-Release What's New Tour** — The in-app tour now shows real plain-English update notes matched to each release version, with a **Release** dropdown to browse earlier updates from `v2.0.5` down to `v1.2.3`.
-- **English by Default on Fresh Installs** — First-time launches always start in English (you can still switch to Russian in Settings anytime).
-- **Windows-Focused Cleanup** — Streamlined downloads and release notes back to Windows installer and portable packages, with all 15 built-in shaders, true-to-original colors, disc menus, and Hi-Res audio ready out of the box.
+- **Public Linux Release (Out of Beta)** — Linux now ships publicly alongside Windows on the main release page with self-contained **AppImage** (bundled `yt-dlp`, `deno`, `ffmpeg`, `libmpv`, and `libmediainfo`), Debian/Ubuntu **`.deb`**, and native Fedora **`.rpm`**.
+- **Dolby Cinema & HDR10+ Smart Badges** — Crisp, thickened badges automatically display **Dolby Cinema** when Dolby Vision pairs with Dolby audio (without duplicating the audio codec badge), and rainbow **HDR10+** whenever HDR10+ metadata is detected.
+- **Custom Font Family, Size & Weight** — Choose from 9 built-in fonts plus custom fonts from `fonts/`, adjust **Font Weight** (`Regular` / `Medium` / `SemiBold` / `Bold`, defaulting to crisp `Medium`) and **Font Size** (`85%`–`130%`) with a live preview under **Settings → Appearance → Fonts**.
+- **Larger Popovers & Visible Scrollbars** — Roomier **Audio Tracks**, **Output Device**, and **Media Info** views with clean thin scrollbars so overflowing items are immediately obvious.
+- **Smoother Controls** — Selecting an audio output device auto-hides the popover cleanly, and **Settings** stays open on top until you click **X**.
+- **Auto-Crop Black Bars** — Right-click → **Video** to detect and trim baked-in letterbox bars cleanly.
+
+---
+
+<a id="venue-immersion"></a>
+
+## How to Use Venue Immersion 360°
+
+**Venue Immersion 360°** adds spacious, room-like surround depth for headphones and stereo speakers directly inside the player — no external plugins or drivers needed.
+
+1. Start playing any movie, show, or music track.
+2. **Right-click** anywhere on the video window.
+3. Open **Audio → Venue Immersion 360°**.
+4. Pick one of the four live presets:
+
+| Preset | Stage Feel | Best For |
+| :--- | :--- | :--- |
+| **OFF** | Clean, untouched original audio | Reference listening and native surround/Atmos speaker systems |
+| **Studio** | Focused `5.1` upmix (`60°` stage, gentle crossfeed) | Tight dialogue, podcasts, and near-field music |
+| **Hall** | Wider `7.1` upmix (`90°` stage, balanced crossfeed) | Concerts, live performances, and cinematic dramas |
+| **Dome 7.1.4** | Broad `7.1` upmix (`120°` stage, strong crossfeed) | Action movies and maximum headphone immersion |
+
+> **Tip:** Only one spatial mode runs at a time (picking a Venue Immersion preset replaces any active SOFA headphone profile). Open **Media Info** (`I`) → **Audio** to see which preset is active under **Venue Immersion**.
 
 ---
 
@@ -139,50 +165,38 @@ This resets **Tone Mapping**, **Colorspace Hint**, **Gamut Mapping**, and **HDR 
 <table width="100%">
   <tr>
     <td width="50%" align="center" valign="top">
-      <b>DTS-HD Master Audio Playback</b><br>
-      <sub>Matching official <code>DTS-HD MA 5.1</code> badges across corner, bar &amp; track list</sub><br><br>
-      <img src="./assets/enhanced/dts-hd-ma-showcase.jpg" alt="DTS-HD Master Audio Playback" width="100%">
+      <b>Dolby Cinema Smart Badge (4K + 5.1)</b><br>
+      <sub>Clean thickened <code>Dolby Cinema</code> badge without duplicate audio codec clutter</sub><br><br>
+      <img src="./assets/enhanced/dolby-cinema-4k-51.jpg" alt="Dolby Cinema 4K 5.1 Playback" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <b>Dolby Atmos TrueHD / E-AC-3 JOC &amp; Precision Volume</b><br>
-      <sub>Distinct TrueHD Atmos, DD+, DD badges with <code>− / +</code> volume &amp; 100% unity notch</sub><br><br>
-      <img src="./assets/enhanced/dolby-atmos-tracks-volume.jpg" alt="Dolby Atmos Tracks and Precision Volume Slider" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <b>Media Info Overlay (TrueHD Atmos)</b><br>
-      <sub>Live bitrate graph, GLSL shader state, and matching TrueHD Atmos badges</sub><br><br>
-      <img src="./assets/enhanced/mediainfo-dolby-atmos-truehd.jpg" alt="Media Info Overlay with Dolby Atmos TrueHD" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <b>DTS-HD Master Audio vs DTS Core</b><br>
-      <sub>MediaInfo-powered detection distinguishing lossless MA from core DTS</sub><br><br>
-      <img src="./assets/enhanced/dts-hd-ma-vs-dts-core.jpg" alt="DTS-HD Master Audio vs DTS Core Track List" width="100%">
+      <b>HDR10+ Detection &amp; Dolby Digital Plus</b><br>
+      <sub>Rainbow <code>HDR10+</code> badge triggered automatically from MediaInfo metadata</sub><br><br>
+      <img src="./assets/enhanced/hdr10plus-ddp-51.jpg" alt="HDR10+ and Dolby Digital Plus Playback" width="100%">
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <b>DSD Hi-Res Playback (DoP &amp; Exclusive Mode)</b><br>
-      <sub>Direct DSD logo, waveform timeline, and compact controls with quick Disc &amp; PiP access</sub><br><br>
-      <img src="./assets/enhanced/dsd-dop-playback.jpg" alt="DSD Hi-Res Audio Playback" width="100%">
+      <b>Media Info → Rendering (D3D11VA HW)</b><br>
+      <sub>Live GPU/CPU/VRAM stats, 10-bit PQ readout, display refresh rate, and Dolby Cinema badge</sub><br><br>
+      <img src="./assets/enhanced/mediainfo-rendering-dolby-cinema.jpg" alt="Media Info Rendering with Dolby Cinema" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <b>Interactive DVD &amp; Blu-ray Menus</b><br>
-      <sub>Working click/remote disc menus, 1-click Disc Titles, and clean bottom clearance</sub><br><br>
-      <img src="./assets/enhanced/dvd-interactive-menu.jpg" alt="Interactive DVD Setup Menu and Floating Disc Remote" width="100%">
+      <b>Audio Tracks &amp; Output Device Popover</b><br>
+      <sub>Switch DAC outputs and audio tracks with language tags, codec badges, and auto-hide</sub><br><br>
+      <img src="./assets/enhanced/audio-popover-tracks.jpg" alt="Audio Tracks and Output Device Popover" width="100%">
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <b>Quick Audio Output, DoP &amp; Video FX Menu</b><br>
-      <sub>Switch DAC output devices, Exclusive / DoP modes, and Venue Immersion straight from right-click</sub><br><br>
-      <img src="./assets/enhanced/audio-output-dop-menu.jpg" alt="Quick Audio Output Device and Hi-Res DoP Menu" width="100%">
+      <b>Custom Font Family, Weight &amp; Size</b><br>
+      <sub>9 built-in fonts + custom fonts, discrete weight selector, size slider, and live preview</sub><br><br>
+      <img src="./assets/enhanced/typography-settings-appearance.jpg" alt="Typography Settings in Appearance Tab" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <b>Dolby Atmos 7.1 Clean Playback</b><br>
-      <sub>Uncluttered playback bar with PiP toggle, corner badges, and crisp vector logos</sub><br><br>
-      <img src="./assets/enhanced/dolby-atmos-playback.jpg" alt="Dolby Atmos 7.1 Playback" width="100%">
+      <b>Video / HDR Settings (Scaled Typography)</b><br>
+      <sub>Every heading, dropdown, slider, and sub-label scales crisply with your font choices</sub><br><br>
+      <img src="./assets/enhanced/video-hdr-settings.jpg" alt="Video and HDR Settings with Custom Font" width="100%">
     </td>
   </tr>
 </table>

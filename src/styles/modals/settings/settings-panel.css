@@ -424,7 +424,7 @@ body.settings-open .player-controls-wrapper--docked {
   }
 
   .settings-side-panel .settings-footer__edition {
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
 }
 
