@@ -834,11 +834,26 @@ export const VideoHdrSettingsTab: React.FC = () => {
           >
             <option value="auto-safe">Auto-Safe (Recommended)</option>
             <option value="auto-copy">Auto-Copy</option>
-            <option value="d3d11va">D3D11VA</option>
-            <option value="d3d11va-copy">D3D11VA Copy</option>
-            <option value="nvdec">NVDEC (NVIDIA)</option>
-            <option value="nvdec-copy">NVDEC Copy</option>
-            <option value="d3d12va-copy">D3D12VA Copy</option>
+            {isLinux ? (
+              <>
+                <option value="vaapi">VA-API (Intel / AMD)</option>
+                <option value="vaapi-copy">VA-API Copy</option>
+                <option value="nvdec">NVDEC (NVIDIA)</option>
+                <option value="nvdec-copy">NVDEC Copy</option>
+                <option value="vulkan">Vulkan Video</option>
+                <option value="vulkan-copy">Vulkan Copy</option>
+                <option value="vdpau">VDPAU</option>
+                <option value="vdpau-copy">VDPAU Copy</option>
+              </>
+            ) : (
+              <>
+                <option value="d3d11va">D3D11VA</option>
+                <option value="d3d11va-copy">D3D11VA Copy</option>
+                <option value="nvdec">NVDEC (NVIDIA)</option>
+                <option value="nvdec-copy">NVDEC Copy</option>
+                <option value="d3d12va-copy">D3D12VA Copy</option>
+              </>
+            )}
             <option value="no">Software (CPU)</option>
           </select>
         </div>

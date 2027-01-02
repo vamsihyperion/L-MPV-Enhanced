@@ -747,18 +747,125 @@ fn parse_gpu_engine_instance(name: &str) -> Option<(u32, u64, u32)> {
 }
 
 /// Synchronous collection of hardware and rendering metrics (runs on background thread pool).
+#[cfg(target_os = "linux")]
+mod linux_hardware {
+    use std::sync::Mutex;
+
+    struct CpuPrev {
+        total: u64,
+        idle: u64,
+        proc_ticks: u64,
+    }
+
+    static PREV_CPU: Mutex<Option<CpuPrev>> = Mutex::new(None);
+
+    fn read_system_cpu_ticks() -> Option<(u64, u64)> {
+        let stat = std::fs::read_to_string("/proc/stat").ok()?;
+        let line = stat.lines().next()?;
+        let mut parts = line.split_whitespace();
+        if parts.next()? != "cpu" {
+            return None;
+        }
+        let nums: Vec<u64> = parts.filter_map(|p| p.parse::<u64>().ok()).collect();
+        if nums.len() < 4 {
+            return None;
+        }
+        let idle = nums[3].saturating_add(*nums.get(4).unwrap_or(&0));
+        let total: u64 = nums.iter().copied().sum();
+        Some((total, idle))
+    }
+
+    fn read_proc_cpu_ticks() -> Option<u64> {
+        let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+        let after_comm = stat.rsplit_once(')')?.1;
+        let fields: Vec<&str> = after_comm.split_whitespace().collect();
+        // After ") ", field index 11 = utime, 12 = stime.
+        let utime = fields.get(11)?.parse::<u64>().ok()?;
+        let stime = fields.get(12)?.parse::<u64>().ok()?;
+        Some(utime.saturating_add(stime))
+    }
+
+    pub fn sample_cpu() -> (f64, f64) {
+        let Some((total, idle)) = read_system_cpu_ticks() else {
+            return (0.0, 0.0);
+        };
+        let proc_ticks = read_proc_cpu_ticks().unwrap_or(0);
+        let mut guard = PREV_CPU.lock().unwrap_or_else(|e| e.into_inner());
+        let res = if let Some(ref prev) = *guard {
+            let dt = total.saturating_sub(prev.total);
+            let di = idle.saturating_sub(prev.idle);
+            let dp = proc_ticks.saturating_sub(prev.proc_ticks);
+            if dt > 0 {
+                let total_pct = ((dt.saturating_sub(di)) as f64 / dt as f64 * 100.0).clamp(0.0, 100.0);
+                let app_pct = (dp as f64 / dt as f64 * 100.0).clamp(0.0, 100.0);
+                (app_pct, total_pct)
+            } else {
+                (0.0, 0.0)
+            }
+        } else {
+            (0.0, 0.0)
+        };
+        *guard = Some(CpuPrev {
+            total,
+            idle,
+            proc_ticks,
+        });
+        res
+    }
+
+    pub fn sample_ram() -> (u64, u64, u64) {
+        let app_bytes = std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .and_then(|s| {
+                s.lines().find_map(|l| {
+                    l.strip_prefix("VmRSS:")
+                        .and_then(|v| v.split_whitespace().next())
+                        .and_then(|n| n.parse::<u64>().ok())
+                        .map(|kb| kb.saturating_mul(1024))
+                })
+            })
+            .unwrap_or(0);
+
+        let (mut mem_total_kb, mut mem_avail_kb) = (0u64, 0u64);
+        if let Ok(info) = std::fs::read_to_string("/proc/meminfo") {
+            for line in info.lines() {
+                if let Some(rest) = line.strip_prefix("MemTotal:") {
+                    mem_total_kb = rest
+                        .split_whitespace()
+                        .next()
+                        .and_then(|n| n.parse::<u64>().ok())
+                        .unwrap_or(0);
+                } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+                    mem_avail_kb = rest
+                        .split_whitespace()
+                        .next()
+                        .and_then(|n| n.parse::<u64>().ok())
+                        .unwrap_or(0);
+                }
+            }
+        }
+        let total_bytes = mem_total_kb.saturating_mul(1024);
+        let used_bytes = mem_total_kb.saturating_sub(mem_avail_kb).saturating_mul(1024);
+        (app_bytes, used_bytes, total_bytes)
+    }
+}
+
 fn collect_rendering_and_system_stats(
     mpv: &crate::mpv_manager::MpvManager,
 ) -> RenderingAndSystemStats {
     // ─── Hardware metrics ───
     #[cfg(windows)]
     let (cpu_app_percent, cpu_total_percent) = win_hardware::sample_cpu();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    let (cpu_app_percent, cpu_total_percent) = linux_hardware::sample_cpu();
+    #[cfg(not(any(windows, target_os = "linux")))]
     let (cpu_app_percent, cpu_total_percent) = (0.0, 0.0);
 
     #[cfg(windows)]
     let (ram_app_bytes, ram_total_used_bytes, ram_total_bytes) = win_hardware::sample_ram();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    let (ram_app_bytes, ram_total_used_bytes, ram_total_bytes) = linux_hardware::sample_ram();
+    #[cfg(not(any(windows, target_os = "linux")))]
     let (ram_app_bytes, ram_total_used_bytes, ram_total_bytes) = (0, 0, 0);
 
     let preferred_adapter = mpv.get_property_string("d3d11-adapter").ok();
