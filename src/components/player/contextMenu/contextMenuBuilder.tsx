@@ -231,6 +231,9 @@ export interface ContextMenuBuilderParams {
     audio_spdif?: string;
   } | null;
   handleSetDvSafeMode?: (enabled: boolean) => void;
+  handleAutoCrop?: () => void;
+  handleResetCrop?: () => void;
+  handleInspectDynamicHdr?: () => void;
   handleSetHwdec?: (mode: string, label: string) => void;
   handleSetVideoSync?: (mode: string, label: string) => void;
   handleSetHdrOption?: (key: string, value: string, label: string) => void;
@@ -415,6 +418,9 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
     handleSetVideoProperty,
     handleSetYtdlQuality: _handleSetYtdlQuality,
     handleSetDvSafeMode,
+    handleAutoCrop,
+    handleResetCrop,
+    handleInspectDynamicHdr,
     handleCopyFilePath,
     handleCopyVideoMetadata,
     handleCheckForUpdates: _handleCheckForUpdates,
@@ -1424,6 +1430,33 @@ export function buildContextMenuItems(params: ContextMenuBuilderParams): MenuIte
                           `Aspect Ratio: ${opt.label}`
                         ),
                     })),
+                  ]
+                : []),
+              ...(handleAutoCrop && handleResetCrop
+                ? [
+                    { type: "divider" as const },
+                    {
+                      type: "item" as const,
+                      label: "Auto-Crop Black Bars",
+                      info: "Detects and trims baked-in letterbox/pillarbox bars using bundled FFmpeg cropdetect.",
+                      action: handleAutoCrop,
+                    },
+                    {
+                      type: "item" as const,
+                      label: "Reset Crop",
+                      info: "Removes any active auto-crop filter.",
+                      action: handleResetCrop,
+                    },
+                  ]
+                : []),
+              ...(handleInspectDynamicHdr
+                ? [
+                    {
+                      type: "item" as const,
+                      label: "Inspect Dynamic HDR (dovi_tool / HDR10+)",
+                      info: "Non-destructively checks HEVC bitstream with optional dovi_tool / hdr10plus_parser if installed.",
+                      action: handleInspectDynamicHdr,
+                    },
                   ]
                 : []),
               { type: "divider" as const },

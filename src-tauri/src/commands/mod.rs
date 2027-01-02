@@ -9,6 +9,7 @@
 mod config;
 pub(crate) mod background_io;
 mod dir_scan;
+mod dovi_inspector;
 mod dto;
 pub(crate) mod ebu128;
 mod explorer;
@@ -43,6 +44,7 @@ pub use types::*;
 
 // ─── IPC Command Re-exports ──────────────────────────────
 pub use config::*;
+pub use dovi_inspector::*;
 pub use explorer::*;
 pub use history::*;
 pub use metadata::*;

@@ -1061,6 +1061,55 @@ export function ContextMenu({
     handleClose();
   }, [handleClose]);
 
+  const handleAutoCrop = useCallback(async () => {
+    const path = mediaInfo?.path || "";
+    if (!path || path.includes("://")) {
+      showOsd?.("Auto-crop requires a local video file");
+      handleClose();
+      return;
+    }
+    showOsd?.("Detecting black bars...");
+    handleClose();
+    try {
+      const rect = await invoke<{ w: number; h: number; x: number; y: number; filter: string } | null>(
+        "detect_and_apply_video_crop",
+        { path },
+      );
+      if (rect) {
+        showOsd?.(`Auto-crop applied (${rect.w}×${rect.h})`);
+      } else {
+        showOsd?.("No baked-in black bars detected");
+      }
+    } catch (e) {
+      showOsd?.(`Auto-crop failed: ${String(e)}`);
+    }
+  }, [mediaInfo?.path, showOsd, handleClose]);
+
+  const handleResetCrop = useCallback(async () => {
+    try {
+      await invoke("clear_video_crop");
+      showOsd?.("Auto-crop cleared");
+    } catch {}
+    handleClose();
+  }, [showOsd, handleClose]);
+
+  const handleInspectDynamicHdr = useCallback(async () => {
+    const path = mediaInfo?.path || "";
+    if (!path || path.includes("://")) {
+      showOsd?.("Dynamic HDR inspection requires a local video file");
+      handleClose();
+      return;
+    }
+    showOsd?.("Inspecting Dolby Vision / HDR10+ bitstream...");
+    handleClose();
+    try {
+      const res = await invoke<{ summary: string }>("inspect_video_dynamic_hdr", { path });
+      showOsd?.(res.summary);
+    } catch (e) {
+      showOsd?.(`Inspection failed: ${String(e)}`);
+    }
+  }, [mediaInfo?.path, showOsd, handleClose]);
+
   const handleCopyFilePath = useCallback(async () => {
     const path = mediaInfo?.path || "";
     if (!path) {
@@ -1344,6 +1393,9 @@ export function ContextMenu({
         handleSetVideoProperty,
         handleSetYtdlQuality,
         handleSetDvSafeMode,
+        handleAutoCrop,
+        handleResetCrop,
+        handleInspectDynamicHdr,
         handleCopyFilePath,
         handleCopyVideoMetadata,
         handleCheckForUpdates,
@@ -1401,6 +1453,9 @@ export function ContextMenu({
       handleSetVideoProperty,
       handleSetYtdlQuality,
       handleSetDvSafeMode,
+      handleAutoCrop,
+      handleResetCrop,
+      handleInspectDynamicHdr,
       handleCopyFilePath,
       handleCopyVideoMetadata,
       handleCheckForUpdates,
