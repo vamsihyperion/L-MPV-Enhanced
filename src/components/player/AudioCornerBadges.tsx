@@ -1,6 +1,13 @@
 import React from "react";
 import type { MediaInfo, TrackInfo } from "../../contexts/PlayerStateContext";
 import { useMediaInfoAudioFormats } from "../../hooks/useMediaInfoAudioFormats";
+import { useMediaInfoVideoMeta } from "../../hooks/useMediaInfoVideoMeta";
+import {
+  detectDolbyCinema,
+  isDolbyAtmosAudio,
+  VIDEO_BADGE_ASSETS,
+  type MediaInfoVideoMeta,
+} from "../../utils/videoBadgeResolver";
 import { AudioChannelBadge, AudioCodecBadge } from "../common/AudioBadges";
 
 export interface AudioCornerBadgesProps {
@@ -80,41 +87,60 @@ const ImaxBadgeSvg: React.FC<{ info: ImaxBadgeInfo }> = ({ info }) => (
   </svg>
 );
 
-function detectVideoMetaBadges(mediaInfo: MediaInfo | null): Array<{ label: string; bg: string; fg: string; border: string }> {
-  if (!mediaInfo) return [];
-  const badges: Array<{ label: string; bg: string; fg: string; border: string }> = [];
+interface VideoBadgeFlags {
+  resLabel: "8K" | "4K" | null;
+  isDolbyVision: boolean;
+  isHdr10Plus: boolean;
+  textPill: { label: string; bg: string; fg: string; border: string } | null;
+}
+
+function detectVideoMetaFlags(
+  mediaInfo: MediaInfo | null,
+  videoMeta: MediaInfoVideoMeta | null,
+): VideoBadgeFlags {
+  if (!mediaInfo) {
+    return { resLabel: null, isDolbyVision: false, isHdr10Plus: false, textPill: null };
+  }
   const w = (mediaInfo.source_width ?? 0) > 0 ? mediaInfo.source_width! : mediaInfo.width;
   const h = (mediaInfo.source_height ?? 0) > 0 ? mediaInfo.source_height! : mediaInfo.height;
-  if (w >= 7600 || h >= 4000) {
-    badges.push({ label: "8K", bg: "rgba(15, 23, 42, 0.86)", fg: "#F8FAFC", border: "rgba(148, 163, 184, 0.55)" });
-  } else if (w >= 3800 || h >= 2000) {
-    badges.push({ label: "4K", bg: "rgba(15, 23, 42, 0.86)", fg: "#F8FAFC", border: "rgba(148, 163, 184, 0.55)" });
-  }
+  const resLabel: "8K" | "4K" | null =
+    w >= 7600 || h >= 4000 ? "8K" : w >= 3800 || h >= 2000 ? "4K" : null;
 
   const hdr = (mediaInfo.hdr_info || "").trim();
   const hdrLower = hdr.toLowerCase();
   const pathLower = (mediaInfo.path || "").toLowerCase();
-  const isDovi =
+
+  // Prefer MediaInfo Video stream metadata over filename / mpv fallback hints.
+  const isDolbyVision =
+    Boolean(videoMeta?.isDolbyVision) ||
     hdrLower.includes("dolby") ||
     hdrLower.includes("dovi") ||
     /(dolby[\s._-]*vision|\bdovi\b|\bdvhe\b|\bdvav\b|\bdav1\b)/.test(pathLower);
-  if (isDovi) {
-    badges.push({ label: "DOLBY VISION", bg: "rgba(56, 15, 74, 0.88)", fg: "#F5D0FE", border: "rgba(217, 70, 239, 0.65)" });
-  } else if (hdrLower.includes("hdr10+") || /\bhdr10\+|\bhdr10plus\b/.test(pathLower)) {
-    badges.push({ label: "HDR10+", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
-  } else if (
-    hdrLower.includes("hdr10") ||
-    hdrLower === "pq" ||
-    hdrLower === "smpte2084" ||
-    /\bhdr10\b/.test(pathLower)
-  ) {
-    badges.push({ label: "HDR10", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
-  } else if (hdrLower.includes("hlg") || /\bhlg\b/.test(pathLower)) {
-    badges.push({ label: "HLG", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
-  } else if (hdrLower.includes("hdr") || /\bhdr\b/.test(pathLower)) {
-    badges.push({ label: "HDR", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" });
+
+  const isHdr10Plus =
+    !isDolbyVision &&
+    (Boolean(videoMeta?.isHdr10Plus) ||
+      hdrLower.includes("hdr10+") ||
+      /\bhdr10\+|\bhdr10plus\b/.test(pathLower));
+
+  let textPill: VideoBadgeFlags["textPill"] = null;
+  if (!isDolbyVision && !isHdr10Plus) {
+    if (
+      Boolean(videoMeta?.isHdr10) ||
+      hdrLower.includes("hdr10") ||
+      hdrLower === "pq" ||
+      hdrLower === "smpte2084" ||
+      /\bhdr10\b/.test(pathLower)
+    ) {
+      textPill = { label: "HDR10", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" };
+    } else if (Boolean(videoMeta?.isHlg) || hdrLower.includes("hlg") || /\bhlg\b/.test(pathLower)) {
+      textPill = { label: "HLG", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" };
+    } else if (hdrLower.includes("hdr") || /\bhdr\b/.test(pathLower)) {
+      textPill = { label: "HDR", bg: "rgba(6, 52, 29, 0.88)", fg: "#86EFAC", border: "rgba(34, 197, 94, 0.65)" };
+    }
   }
-  return badges;
+
+  return { resLabel, isDolbyVision, isHdr10Plus, textPill };
 }
 
 /**
@@ -131,6 +157,7 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
   const activeIdx = audioTracks.findIndex((t) => t.selected);
   const activeAudioTrack = activeIdx >= 0 ? audioTracks[activeIdx] : undefined;
   const miFormats = useMediaInfoAudioFormats(mediaInfo?.path);
+  const videoMeta = useMediaInfoVideoMeta(mediaInfo?.path);
   const miMeta = activeIdx >= 0 ? miFormats[activeIdx] : miFormats[0];
   const codec = mediaInfo?.audio_codec?.trim() || activeAudioTrack?.codec?.trim() || "";
   const fileName = mediaInfo?.path ? mediaInfo.path.split(/[/\\]/).pop() || "" : "";
@@ -151,10 +178,31 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
     .join(" ");
   const channels =
     mediaInfo?.audio_channels?.trim() || activeAudioTrack?.channels?.trim() || "";
-  const imax = detectImaxBadge(mediaInfo);
-  const videoBadges = detectVideoMetaBadges(mediaInfo);
+  const hasVideo =
+    (mediaInfo?.width ?? 0) > 0 && (mediaInfo?.height ?? 0) > 0 ||
+    (mediaInfo?.source_width ?? 0) > 0 && (mediaInfo?.source_height ?? 0) > 0 ||
+    tracks.some((t) => t.type === "video");
+  const imax = hasVideo ? detectImaxBadge(mediaInfo) : null;
+  const videoFlags = detectVideoMetaFlags(mediaInfo, videoMeta);
+  const isDolbyCinema = detectDolbyCinema({
+    hasVideo,
+    isDolbyVision: videoFlags.isDolbyVision,
+    audioCodec: codec,
+    audioHint: hint,
+  });
+  const isAtmos = isDolbyAtmosAudio(codec, hint);
 
-  if (!codec && !channels && !imax && videoBadges.length === 0) return null;
+  if (
+    !codec &&
+    !channels &&
+    !imax &&
+    !videoFlags.resLabel &&
+    !videoFlags.isDolbyVision &&
+    !videoFlags.isHdr10Plus &&
+    !videoFlags.textPill
+  ) {
+    return null;
+  }
 
   return (
     <div
@@ -175,12 +223,22 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
         filter: "drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75))",
       }}
     >
+      {isDolbyCinema && (
+        <img
+          src={VIDEO_BADGE_ASSETS.dolbyCinema}
+          alt="Dolby Cinema"
+          style={{ height: 28, width: "auto", objectFit: "contain", display: "block" }}
+          draggable={false}
+        />
+      )}
       {imax && <ImaxBadgeSvg info={imax} />}
-      {videoBadges.length > 0 && (
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-          {videoBadges.map((b) => (
+      {(videoFlags.resLabel ||
+        (!isDolbyCinema && videoFlags.isDolbyVision) ||
+        videoFlags.isHdr10Plus ||
+        videoFlags.textPill) && (
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          {videoFlags.resLabel && (
             <span
-              key={b.label}
               style={{
                 fontSize: 9.5,
                 fontWeight: 800,
@@ -188,25 +246,75 @@ export const AudioCornerBadges: React.FC<AudioCornerBadgesProps> = ({
                 lineHeight: 1,
                 padding: "3px 6px",
                 borderRadius: 4,
-                background: b.bg,
-                color: b.fg,
-                border: `1px solid ${b.border}`,
+                background: "rgba(15, 23, 42, 0.86)",
+                color: "#F8FAFC",
+                border: "1px solid rgba(148, 163, 184, 0.55)",
               }}
             >
-              {b.label}
+              {videoFlags.resLabel}
             </span>
-          ))}
+          )}
+          {!isDolbyCinema && videoFlags.isDolbyVision && (
+            <img
+              src={VIDEO_BADGE_ASSETS.dolbyVision}
+              alt="Dolby Vision"
+              style={{ height: 15, width: "auto", objectFit: "contain", display: "block" }}
+              draggable={false}
+            />
+          )}
+          {videoFlags.isHdr10Plus && (
+            <img
+              src={VIDEO_BADGE_ASSETS.hdr10Plus}
+              alt="HDR10+"
+              style={{ height: 20, width: "auto", objectFit: "contain", display: "block" }}
+              draggable={false}
+            />
+          )}
+          {videoFlags.textPill && (
+            <span
+              style={{
+                fontSize: 9.5,
+                fontWeight: 800,
+                letterSpacing: "0.06em",
+                lineHeight: 1,
+                padding: "3px 6px",
+                borderRadius: 4,
+                background: videoFlags.textPill.bg,
+                color: videoFlags.textPill.fg,
+                border: `1px solid ${videoFlags.textPill.border}`,
+              }}
+            >
+              {videoFlags.textPill.label}
+            </span>
+          )}
         </div>
       )}
-      {codec && (
-        <AudioCodecBadge
-          codec={codec}
-          hint={hint}
-          channels={channels}
-          height={20}
-          fallbackText={false}
-        />
-      )}
+      {codec &&
+        (isAtmos ? (
+          <img
+            src={
+              hasVideo
+                ? VIDEO_BADGE_ASSETS.dolbyAtmosHorizontal
+                : VIDEO_BADGE_ASSETS.dolbyAtmosVertical
+            }
+            alt="Dolby Atmos"
+            style={{
+              height: hasVideo ? 15 : 28,
+              width: "auto",
+              objectFit: "contain",
+              display: "block",
+            }}
+            draggable={false}
+          />
+        ) : (
+          <AudioCodecBadge
+            codec={codec}
+            hint={hint}
+            channels={channels}
+            height={20}
+            fallbackText={false}
+          />
+        ))}
       {channels && (
         <AudioChannelBadge channels={channels} hint={hint} height={18} withText />
       )}
